@@ -506,9 +506,9 @@ function applyAlertViewMode() {
   renderAlertPageTables();
 }
 
-function initAppData() {
+async function initAppData() {
   const pitOnly = isPitStopRole(currentUser);
-  loadMasterCache();
+  await loadMasterCache();
   handleTrxTipeChange();
   if (!pitOnly) {
     refreshDashboard();
@@ -806,6 +806,21 @@ async function loadMasterCache() {
 // ============================================================================
 // KASIR IN / OUT / MUTASI / PAKAI_MUTASI / PIT_OUT & RINGKASAN 1 LAYAR
 // ============================================================================
+function extractNoLambung(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return '';
+
+  // Prioritas pola kode lambung umum: CMT118, HD465-01, PC500_02, EX-12, DT05, dsb.
+  const tokens = raw.split(/[\s/,;|()]+/);
+  for (const tok of tokens) {
+    const clean = tok.trim().toUpperCase();
+    if (/^[A-Z]{2,6}[-_]?\d{1,4}[A-Z0-9-]*$/.test(clean) && /\d/.test(clean)) {
+      return clean;
+    }
+  }
+  return '';
+}
+
 function handleTrxTipeChange() {
   const tipeEl = document.getElementById('trxTipe');
   const infoEl = document.getElementById('trxMutasiInfo');
@@ -1057,10 +1072,15 @@ async function processCheckout() {
   const activeUser = currentUser || loadSessionUser();
   if (!activeUser) return alert('Sesi pengguna tidak ditemukan, silakan login ulang.');
 
+  const kepadaVal = document.getElementById('trxKepada').value || APP_CONFIG.DEFAULT_KEPADA;
+  const ketVal = document.getElementById('trxKeterangan').value || '';
+  const detectedLambung = extractNoLambung(`${kepadaVal} ${ketVal}`);
+
   const payload = {
     tipe: document.getElementById('trxTipe').value,
-    keterangan: document.getElementById('trxKeterangan').value,
-    kepada: document.getElementById('trxKepada').value || APP_CONFIG.DEFAULT_KEPADA,
+    keterangan: ketVal,
+    kepada: kepadaVal,
+    noLambung: detectedLambung,
     karyawan: document.getElementById('trxKaryawan').value || '',
     user: activeUser.nama || activeUser.username,
     items: cartItems.map(c => {
@@ -1073,7 +1093,8 @@ async function processCheckout() {
         qtyDiterima: qtyNum,
         selisihManual: '',
         noPo: c.noPo || '',
-        keteranganItem: document.getElementById('trxKeterangan').value || ''
+        noLambung: detectedLambung,
+        keteranganItem: ketVal
       };
     })
   };
@@ -1090,7 +1111,7 @@ async function processCheckout() {
       renderCart();
       document.getElementById('trxKeterangan').value = '';
       document.getElementById('trxKaryawan').value = '';
-      loadMasterCache();
+      await loadMasterCache();
       if (!isPitStopRole(activeUser)) {
         loadDailyStock();
         refreshDashboard();
@@ -1447,17 +1468,26 @@ async function processStockOpname() {
 }
 
 // ============================================================================
-// RECAP LAPORAN (DENGAN TRACK PEMAKAIAN PER UNIT) & EKSPOR EXCEL / PDF
+// RECAP LAPORAN (FILTER BY NO. LAMBUNG / UNIT) & EKSPOR EXCEL / PDF
 // ============================================================================
 function resolveRowUnitLabel(row) {
+  if (row && row.noLambung) {
+    const directLambung = String(row.noLambung).trim();
+    if (directLambung && directLambung !== '-') return directLambung.toUpperCase();
+  }
+  if (row && row.unit) {
+    const directUnit = String(row.unit).trim();
+    if (directUnit && directUnit !== '-') return directUnit.toUpperCase();
+  }
+
+  const fromText = extractNoLambung(`${(row && row.kepada) || ''} ${(row && row.keterangan) || ''}`);
+  if (fromText) return fromText;
+
   const masterMatch = masterCache.find(
-    m => String(m.partNumber || '').toUpperCase() === String(row.partNumber || '').toUpperCase()
+    m => String(m.partNumber || '').trim().toUpperCase() === String((row && row.partNumber) || '').trim().toUpperCase()
   );
-  const unitFromMaster = masterMatch && masterMatch.typeUnit ? String(masterMatch.typeUnit).trim() : '';
-  const ket = String(row.keterangan || '').trim();
-  if (unitFromMaster) return unitFromMaster;
-  const unitMatch = ket.match(/\b(PC\d+|HD\d+|EX\d+|UNIT[\s-]?\d+|DT[\s-]?\d+|DOZER[\s-]?\d+)\b/i);
-  return unitMatch ? unitMatch[1].toUpperCase() : '-';
+  const typeUnit = masterMatch && masterMatch.typeUnit ? String(masterMatch.typeUnit).trim() : '';
+  return typeUnit ? typeUnit.toUpperCase() : '-';
 }
 
 function resetRecapFilter() {
@@ -1481,6 +1511,10 @@ async function loadRecap() {
   if (!tbody) return;
 
   try {
+    if (!masterCache || masterCache.length === 0) {
+      await loadMasterCache();
+    }
+
     const unitQuery = String(document.getElementById('recapUnit')?.value || '').trim().toLowerCase();
     const filter = {
       startDate: document.getElementById('recapStartDate')?.value || '',
@@ -1488,10 +1522,9 @@ async function loadRecap() {
       tipe: document.getElementById('recapTipe')?.value || 'ALL',
       keyword: document.getElementById('recapKeyword')?.value || ''
     };
-    const rows = await window.WmsDb.getRecapTransactions(filter);
-    let list = Array.isArray(rows) ? rows : [];
 
-    list = list.map(r => ({
+    const rows = await window.WmsDb.getRecapTransactions(filter);
+    let list = (Array.isArray(rows) ? rows : []).map(r => ({
       ...r,
       unitLabel: resolveRowUnitLabel(r)
     }));
@@ -1499,11 +1532,17 @@ async function loadRecap() {
     if (unitQuery) {
       list = list.filter(r => {
         const masterMatch = masterCache.find(
-          m => String(m.partNumber || '').toUpperCase() === String(r.partNumber || '').toUpperCase()
+          m => String(m.partNumber || '').trim().toUpperCase() === String(r.partNumber || '').trim().toUpperCase()
         );
         const masterUnit = (masterMatch && masterMatch.typeUnit) || '';
-        return [r.unitLabel, masterUnit, r.keterangan, r.partNumber, r.namaPart]
-          .some(v => String(v || '').toLowerCase().includes(unitQuery));
+        return [
+          r.unitLabel,
+          r.noLambung,
+          r.unit,
+          r.kepada,
+          r.keterangan,
+          masterUnit
+        ].some(v => String(v || '').toLowerCase().includes(unitQuery));
       });
     }
 
@@ -1512,7 +1551,7 @@ async function loadRecap() {
     if (summaryEl) {
       if (unitQuery) {
         const totalQtyUnit = recapCache.reduce((acc, item) => acc + (Number(item.qty) || 0), 0);
-        summaryEl.innerHTML = `Unit <strong>"${escapeHtml(document.getElementById('recapUnit').value.trim())}"</strong>: <strong>${recapCache.length}</strong> transaksi • Total Qty: <strong>${totalQtyUnit}</strong>`;
+        summaryEl.innerHTML = `No. Lambung / Unit <strong>"${escapeHtml(document.getElementById('recapUnit').value.trim())}"</strong>: <strong>${recapCache.length}</strong> transaksi • Total Qty: <strong>${totalQtyUnit}</strong>`;
       } else {
         summaryEl.innerText = `${recapCache.length} transaksi ditemukan`;
       }
@@ -1552,7 +1591,7 @@ function exportRecapExcel() {
     Tipe: r.tipe,
     Part_Number: r.partNumber,
     Nama_Part: r.namaPart,
-    Unit: r.unitLabel || resolveRowUnitLabel(r),
+    No_Lambung_Unit: r.unitLabel || resolveRowUnitLabel(r),
     Lokasi: r.lokasi,
     Qty: r.qty,
     Qty_Diterima: r.qtyDiterima,
@@ -1580,7 +1619,7 @@ function exportRecapPDF() {
 
   doc.autoTable({
     startY: 20,
-    head: [['No. Trx', 'Waktu', 'Tipe', 'Part Number', 'Nama Part', 'Unit', 'Lokasi', 'Qty', 'Terima', 'Selisih', 'Sebelum', 'Sesudah', 'Keterangan', 'User']],
+    head: [['No. Trx', 'Waktu', 'Tipe', 'Part Number', 'Nama Part', 'No. Lambung', 'Lokasi', 'Qty', 'Terima', 'Selisih', 'Sebelum', 'Sesudah', 'Keterangan', 'User']],
     body: recapCache.map(r => [
       r.noTrx, r.waktu, r.tipe, r.partNumber, r.namaPart, r.unitLabel || resolveRowUnitLabel(r), r.lokasi,
       r.qty, r.qtyDiterima, r.selisihTerima, r.stockSebelum, r.stockSesudah, r.keterangan, r.user
