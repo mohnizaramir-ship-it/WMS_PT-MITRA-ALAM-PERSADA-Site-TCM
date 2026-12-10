@@ -1,16 +1,16 @@
 /* ============================================================================
-   TEMA TERPADU WMS PT MITRA ALAM PERSADA - SITE TCM
-   Palet: Royal Blue (#1c3faa / #142e82) + Clean Light Surface (#f1f5f9 / #fff)
+   TEMA BIRU ROYAL + CLEAN LIGHT SURFACE (MOBILE & DESKTOP)
+   WMS PT Mitra Alam Persada - Site TCM
 ============================================================================ */
 :root {
   --royal-blue: #1c3faa;
-  --royal-blue-dark: #142e82;
-  --royal-blue-soft: #294ec2;
+  --royal-blue-dark: #132b7a;
+  --royal-blue-mid: #2563eb;
   --peach-accent: #fbceb5;
   --peach-accent-hover: #f7bca0;
   --bg-surface: #f1f5f9;
   --card-surface: #ffffff;
-  --text-main: #1e293b;
+  --text-main: #0f172a;
   --text-muted-soft: #64748b;
   --border-soft: #e2e8f0;
 }
@@ -24,14 +24,14 @@ html, body {
 }
 
 /* ============================================================================
-   HALAMAN LOGIN (1 TEMA DENGAN DASHBOARD)
+   HALAMAN LOGIN
 ============================================================================ */
 .login-wrapper {
   min-height: 100vh;
   background:
-    radial-gradient(circle at 18% 20%, rgba(59, 130, 246, 0.35), transparent 45%),
-    radial-gradient(circle at 82% 80%, rgba(14, 165, 233, 0.25), transparent 45%),
-    linear-gradient(155deg, var(--royal-blue-dark) 0%, var(--royal-blue) 52%, #1d4ed8 100%);
+    radial-gradient(circle at 18% 18%, rgba(59, 130, 246, 0.36), transparent 45%),
+    radial-gradient(circle at 84% 82%, rgba(14, 165, 233, 0.25), transparent 45%),
+    linear-gradient(160deg, var(--royal-blue-dark) 0%, var(--royal-blue) 55%, #1d4ed8 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -39,16 +39,16 @@ html, body {
 }
 
 .login-card {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 28px;
-  padding: 2.5rem 2.25rem;
+  padding: 2.25rem 2rem;
   width: 100%;
   max-width: 400px;
   color: #ffffff;
-  box-shadow: 0 24px 48px rgba(9, 20, 66, 0.38);
+  box-shadow: 0 24px 48px rgba(8, 18, 58, 0.42);
 }
 
 .brand-logo-login {
@@ -63,25 +63,50 @@ html, body {
 }
 
 .login-subtitle {
-  font-size: 0.92rem;
-  color: rgba(255, 255, 255, 0.85);
-  font-weight: 400;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.86);
+  letter-spacing: 0.4px;
+}
+
+.login-site-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.78rem;
+  color: #e0f2fe;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
+.login-input-wrap {
+  position: relative;
+}
+
+.login-input-icon {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: rgba(255, 255, 255, 0.78);
+  pointer-events: none;
+  z-index: 2;
 }
 
 .login-pill-input {
   height: 50px;
   border-radius: 999px !important;
   background: rgba(255, 255, 255, 0.14) !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
   color: #ffffff !important;
-  padding-left: 22px !important;
-  padding-right: 22px !important;
-  font-size: 0.95rem;
+  padding-left: 44px !important;
+  padding-right: 20px !important;
+  font-size: 0.94rem;
   transition: all 0.2s ease;
 }
 
 .login-pill-input::placeholder {
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(255, 255, 255, 0.75);
 }
 
 .login-pill-input:focus {
@@ -101,6 +126,7 @@ html, body {
   color: rgba(255, 255, 255, 0.85);
   padding: 4px 6px;
   cursor: pointer;
+  z-index: 2;
 }
 
 .btn-toggle-pass:hover {
@@ -125,12 +151,12 @@ html, body {
 }
 
 .login-footer-note {
-  font-size: 0.82rem;
-  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.74);
 }
 
 /* ============================================================================
-   SHELL UTAMA & SIDEBAR BIRU ROYAL
+   SHELL UTAMA & SIDEBAR
 ============================================================================ */
 .app-shell {
   min-height: 100vh;
@@ -238,7 +264,7 @@ html, body {
 }
 
 /* ============================================================================
-   AREA KONTEN UTAMA BERSIH (KANVAS TERANG MEMBULAT)
+   KONTEN UTAMA BERSIH
 ============================================================================ */
 .main-content,
 .main-content-col {
@@ -259,17 +285,174 @@ html, body {
 }
 
 /* ============================================================================
-   TOPBAR & DRAWER MOBILE
+   TOPBAR, DRAWER, BOTTOM NAV & SCANNER (MOBILE)
 ============================================================================ */
 .mobile-topbar {
   display: none;
-  background: var(--royal-blue);
+  background: linear-gradient(90deg, var(--royal-blue-dark) 0%, var(--royal-blue) 100%);
   color: #ffffff;
   padding: 12px 16px;
   position: sticky;
   top: 0;
   z-index: 1030;
-  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.22);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
+}
+
+.btn-mobile-menu {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+}
+
+.btn-mobile-menu:hover {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.mobile-role-pill {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-weight: 700;
+}
+
+.quick-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.quick-hub-btn {
+  background: #ffffff;
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  padding: 10px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #1e293b;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.quick-hub-btn:active {
+  transform: scale(0.96);
+  border-color: var(--royal-blue);
+}
+
+.quick-hub-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: var(--royal-blue);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+}
+
+.section-mini-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.mobile-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  z-index: 1035;
+  padding: 0 6px;
+}
+
+.bottom-nav-item {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 6px 8px;
+  border-radius: 12px;
+  min-width: 54px;
+  cursor: pointer;
+}
+
+.bottom-nav-item i {
+  font-size: 1.15rem;
+}
+
+.bottom-nav-item.active {
+  color: var(--royal-blue);
+}
+
+.bottom-nav-center {
+  background: var(--royal-blue);
+  color: #ffffff !important;
+  width: 50px;
+  height: 50px;
+  border-radius: 16px !important;
+  margin-top: -16px;
+  box-shadow: 0 8px 18px rgba(28, 63, 170, 0.34);
+}
+
+.bottom-nav-center.active {
+  background: var(--royal-blue-dark);
+  color: #ffffff !important;
+}
+
+.filter-chip {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  border-radius: 999px;
+  padding: 5px 13px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.filter-chip.active {
+  background: var(--royal-blue);
+  border-color: var(--royal-blue);
+  color: #ffffff;
+}
+
+.scanner-box {
+  min-height: 240px;
+  background: #0f172a;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scanner-video {
+  width: 100%;
+  max-height: 300px;
+  object-fit: cover;
 }
 
 @media (max-width: 991.98px) {
@@ -305,12 +488,12 @@ html, body {
   }
   .main-content-col {
     width: 100% !important;
-    padding: 16px !important;
+    padding: 16px 16px 84px 16px !important;
   }
 }
 
 /* ============================================================================
-   KARTU GENERAL REPORT & PANEL TABEL (GAYA REFERENSI DASHBOARD)
+   KARTU REPORT & PANEL
 ============================================================================ */
 .btn-reload-clean {
   background: #ffffff;
@@ -330,7 +513,7 @@ html, body {
 
 .report-card {
   background: var(--card-surface);
-  border: 1px solid rgba(226, 232, 240, 0.85);
+  border: 1px solid rgba(226, 232, 240, 0.9);
   border-radius: 16px;
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
   transition: transform 0.2s ease, box-shadow 0.2s ease;

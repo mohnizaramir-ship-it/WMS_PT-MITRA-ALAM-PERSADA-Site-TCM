@@ -15,12 +15,13 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.6.0/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 </head>
 
 <body>
 
 <!-- =========================================================
-     LOGIN (SEIRAMA DENGAN TEMA BIRU ROYAL DASHBOARD)
+     LOGIN (BIRU ROYAL & KARTU MODERN)
 ========================================================= -->
 <div id="loginSection" class="login-wrapper">
   <div class="login-card">
@@ -32,49 +33,58 @@
         class="brand-logo-login mb-3"
         onerror="this.style.display='none'"
       >
-      <h4 class="fw-bold mt-1 mb-1 text-white tracking-wide">PT MITRA ALAM PERSADA</h4>
-      <div class="login-subtitle">Warehouse Logistics System • Site TCM</div>
+      <h4 class="fw-bold mt-1 mb-1 text-white">PT MITRA ALAM PERSADA</h4>
+      <div class="login-subtitle">WMS LOGISTICS • SITE TCM</div>
+      <div class="login-site-pill mt-2">
+        <i class="bi bi-geo-alt-fill me-1"></i> Kutai Barat, Site TCM
+      </div>
     </div>
 
     <form id="loginForm" onsubmit="handleLogin(event)">
       <div class="mb-3">
-        <label for="loginUser" class="visually-hidden">Username</label>
-        <input
-          type="text"
-          id="loginUser"
-          class="form-control login-pill-input"
-          placeholder="Username"
-          required
-          autocomplete="username"
-        >
+        <label for="loginUser" class="visually-hidden">Username / ID Karyawan</label>
+        <div class="login-input-wrap">
+          <i class="bi bi-person login-input-icon"></i>
+          <input
+            type="text"
+            id="loginUser"
+            class="form-control login-pill-input"
+            placeholder="Username / ID Karyawan"
+            required
+            autocomplete="username"
+          >
+        </div>
       </div>
 
-      <div class="mb-4 position-relative">
+      <div class="mb-4">
         <label for="loginPass" class="visually-hidden">Password</label>
-        <input
-          type="password"
-          id="loginPass"
-          class="form-control login-pill-input pe-5"
-          placeholder="Password"
-          required
-          autocomplete="current-password"
-        >
-        <button
-          type="button"
-          class="btn-toggle-pass"
-          aria-label="Tampilkan atau sembunyikan password"
-          onclick="const p=document.getElementById('loginPass'); const i=this.querySelector('i'); if(p.type==='password'){p.type='text'; i.className='bi bi-eye-slash-fill';}else{p.type='password'; i.className='bi bi-eye-fill';}"
-        >
-          <i class="bi bi-eye-fill"></i>
-        </button>
+        <div class="login-input-wrap position-relative">
+          <i class="bi bi-lock login-input-icon"></i>
+          <input
+            type="password"
+            id="loginPass"
+            class="form-control login-pill-input pe-5"
+            placeholder="Password"
+            required
+            autocomplete="current-password"
+          >
+          <button
+            type="button"
+            class="btn-toggle-pass"
+            aria-label="Tampilkan atau sembunyikan password"
+            onclick="const p=document.getElementById('loginPass'); const i=this.querySelector('i'); if(p.type==='password'){p.type='text'; i.className='bi bi-eye-slash-fill';}else{p.type='password'; i.className='bi bi-eye-fill';}"
+          >
+            <i class="bi bi-eye-fill"></i>
+          </button>
+        </div>
       </div>
 
       <button type="submit" id="btnLogin" class="btn login-pill-btn w-100 fw-bold">
-        <i class="bi bi-shield-lock-fill me-1"></i> MASUK SISTEM
+        MASUK SISTEM <i class="bi bi-arrow-right ms-1"></i>
       </button>
 
       <div class="text-center mt-4 pt-2 login-footer-note">
-        <span>— Sistem Logistik &amp; Inventori Gudang —</span>
+        <span><i class="bi bi-shield-check me-1"></i> Sistem Logistik &amp; Inventori Gudang • Site TCM</span>
       </div>
     </form>
   </div>
@@ -95,17 +105,19 @@
   <!-- TOPBAR MOBILE -->
   <div class="mobile-topbar">
     <div class="d-flex align-items-center gap-2">
-      <button type="button" class="btn btn-light btn-sm rounded-3" onclick="toggleMobileSidebar()">
-        <i class="bi bi-list fs-5 text-primary"></i>
+      <button type="button" class="btn btn-mobile-menu btn-sm" onclick="toggleMobileSidebar()">
+        <i class="bi bi-list fs-5"></i>
       </button>
 
       <div>
-        <div class="fw-bold small text-white lh-1">LOGISTIK MAP</div>
+        <div class="fw-bold small text-white lh-1">Halo, LOGISTIK MAP</div>
         <small id="mobileRoleSubtitle" class="text-white-50">Gudang Induk • Site TCM</small>
       </div>
     </div>
 
-    <span id="mobileRoleBadge" class="badge bg-white text-primary fw-bold">ADMIN</span>
+    <div class="d-flex align-items-center gap-2">
+      <span id="mobileRoleBadge" class="badge mobile-role-pill">ADMIN</span>
+    </div>
   </div>
 
 
@@ -208,7 +220,7 @@
       ==================================================== -->
       <section id="page-dashboard" class="app-page">
 
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
           <div>
             <h4 class="fw-bold text-dark mb-1">General Report &amp; Dashboard Gudang</h4>
             <div id="dashboardRoleNote" class="text-muted small">
@@ -221,10 +233,33 @@
           </button>
         </div>
 
+        <!-- Akses Cepat Mobile (Seirama Ilustrasi) -->
+        <div class="d-lg-none mb-3">
+          <div class="section-mini-title mb-2">Akses Cepat Gudang</div>
+          <div class="quick-hub-grid">
+            <button type="button" class="quick-hub-btn" onclick="switchPage('kasir')">
+              <span class="quick-hub-icon"><i class="bi bi-box-arrow-up-right"></i></span>
+              <span>Kasir / Issue</span>
+            </button>
+            <button type="button" class="quick-hub-btn" onclick="switchPage('master')">
+              <span class="quick-hub-icon"><i class="bi bi-box-seam"></i></span>
+              <span>Master Barang</span>
+            </button>
+            <button type="button" class="quick-hub-btn" onclick="switchPage('dailystock')">
+              <span class="quick-hub-icon"><i class="bi bi-calendar3"></i></span>
+              <span>Daily Stock</span>
+            </button>
+            <button type="button" class="quick-hub-btn" onclick="switchPage('opname')">
+              <span class="quick-hub-icon"><i class="bi bi-clipboard-check"></i></span>
+              <span>Stock Opname</span>
+            </button>
+          </div>
+        </div>
+
         <div class="row g-3 mb-4">
 
           <div class="col-6 col-xl-3">
-            <div class="card report-card h-100">
+            <div class="card report-card h-100" onclick="switchPage('master')" style="cursor:pointer;">
               <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                   <span class="report-icon icon-blue"><i class="bi bi-box-seam"></i></span>
@@ -237,7 +272,7 @@
           </div>
 
           <div class="col-6 col-xl-3">
-            <div class="card report-card h-100">
+            <div class="card report-card h-100" onclick="switchPage('totalfisik')" style="cursor:pointer;">
               <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                   <span class="report-icon icon-green"><i class="bi bi-layers"></i></span>
@@ -250,7 +285,7 @@
           </div>
 
           <div class="col-6 col-xl-3">
-            <div class="card report-card h-100">
+            <div class="card report-card h-100" onclick="switchPage('alert')" style="cursor:pointer;">
               <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                   <span class="report-icon icon-amber"><i class="bi bi-exclamation-circle"></i></span>
@@ -263,7 +298,7 @@
           </div>
 
           <div class="col-6 col-xl-3">
-            <div class="card report-card h-100">
+            <div class="card report-card h-100" onclick="switchPage('alert')" style="cursor:pointer;">
               <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                   <span class="report-icon icon-red"><i class="bi bi-archive"></i></span>
@@ -561,6 +596,9 @@
                 placeholder="Cari Part Number atau Nama Barang..."
                 oninput="searchPartForKasir(this.value)"
               >
+              <button type="button" class="btn btn-outline-primary" onclick="openBarcodeScanner('kasir')" title="Scan Barcode / QR">
+                <i class="bi bi-qr-code-scan"></i> <span class="d-none d-sm-inline">Scan</span>
+              </button>
               <button type="button" class="btn btn-primary" onclick="addPartByExactCode()">
                 <i class="bi bi-plus-lg"></i> Tambah
               </button>
@@ -745,10 +783,19 @@
           <div class="card-body">
 
             <input
-              class="form-control mb-3"
+              id="katalogSearchInput"
+              class="form-control mb-2"
               placeholder="Cari Part Number, Nama Barang, Unit, atau Lokasi..."
               oninput="renderKatalog(this.value)"
             >
+
+            <div id="katalogFilterChips" class="d-flex flex-wrap gap-2 mb-3">
+              <button type="button" class="filter-chip active" data-chip="" onclick="selectKatalogChip('', this)">Semua</button>
+              <button type="button" class="filter-chip" data-chip="filter" onclick="selectKatalogChip('filter', this)">Filter</button>
+              <button type="button" class="filter-chip" data-chip="bearing" onclick="selectKatalogChip('bearing', this)">Bearing</button>
+              <button type="button" class="filter-chip" data-chip="seal" onclick="selectKatalogChip('seal', this)">Seal / O-Ring</button>
+              <button type="button" class="filter-chip" data-chip="belt" onclick="selectKatalogChip('belt', this)">Belt</button>
+            </div>
 
             <div id="katalogGrid" class="row g-3">
               <div class="col-12 text-center text-muted py-4">Memuat katalog...</div>
@@ -923,12 +970,17 @@
 
             <div class="mt-3">
               <label class="form-label fw-semibold">Cari Part Number / Nama Barang</label>
-              <input
-                id="soSearchInput"
-                class="form-control"
-                placeholder="Ketik untuk mencari barang..."
-                oninput="searchPartForOpname(this.value)"
-              >
+              <div class="input-group">
+                <input
+                  id="soSearchInput"
+                  class="form-control"
+                  placeholder="Ketik untuk mencari barang..."
+                  oninput="searchPartForOpname(this.value)"
+                >
+                <button type="button" class="btn btn-outline-primary" onclick="openBarcodeScanner('opname')" title="Scan Barcode / QR">
+                  <i class="bi bi-qr-code-scan"></i> <span class="d-none d-sm-inline">Scan</span>
+                </button>
+              </div>
               <div id="soSearchDropdown" class="list-group mt-1"></div>
             </div>
 
@@ -1067,6 +1119,62 @@
       </section>
 
     </main>
+  </div>
+
+  <!-- BOTTOM NAVIGATION BAR (MOBILE) -->
+  <nav id="mobileBottomNav" class="mobile-bottom-nav d-lg-none" aria-label="Navigasi Bawah">
+    <button type="button" class="bottom-nav-item active" data-nav="dashboard" onclick="switchPage('dashboard', this)">
+      <i class="bi bi-house-door-fill"></i>
+      <span>Beranda</span>
+    </button>
+    <button type="button" class="bottom-nav-item" data-nav="kasir" onclick="switchPage('kasir', this)">
+      <i class="bi bi-cart-check-fill"></i>
+      <span>Kasir</span>
+    </button>
+    <button type="button" class="bottom-nav-item bottom-nav-center" data-nav="opname" onclick="switchPage('opname', this)">
+      <i class="bi bi-clipboard-check-fill"></i>
+      <span>Opname</span>
+    </button>
+    <button type="button" class="bottom-nav-item" data-nav="katalog" onclick="switchPage('katalog', this)">
+      <i class="bi bi-grid-fill"></i>
+      <span>Katalog</span>
+    </button>
+    <button type="button" class="bottom-nav-item" data-nav="recap" onclick="switchPage('recap', this)">
+      <i class="bi bi-journal-text"></i>
+      <span>Riwayat</span>
+    </button>
+  </nav>
+
+</div>
+
+
+<!-- =========================================================
+     MODAL SCAN BARCODE / QR
+========================================================= -->
+<div class="modal fade" id="barcodeScannerModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 id="barcodeScannerTitle" class="modal-title fw-bold">
+          <i class="bi bi-qr-code-scan me-1"></i> Scan Barcode / QR Part
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" onclick="stopBarcodeScanner()"></button>
+      </div>
+      <div class="modal-body">
+        <div id="barcodeReaderContainer" class="scanner-box">
+          <div id="qr-reader"></div>
+          <video id="nativeBarcodeVideo" class="scanner-video d-none" playsinline muted></video>
+        </div>
+        <div id="barcodeScannerStatus" class="small text-muted text-center mt-2">
+          Arahkan kamera ke barcode atau QR code sparepart...
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" onclick="stopBarcodeScanner()">
+          Tutup Kamera
+        </button>
+      </div>
+    </div>
   </div>
 </div>
 

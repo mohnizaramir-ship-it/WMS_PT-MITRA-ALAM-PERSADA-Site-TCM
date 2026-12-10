@@ -13,6 +13,11 @@ let cartItems = [];
 let soItems = [];
 let recapCache = [];
 let editMasterModalInstance = null;
+let barcodeScannerModalInstance = null;
+let barcodeScanTarget = null;
+let html5QrScannerInstance = null;
+let nativeScannerStream = null;
+let nativeScannerRafId = null;
 
 function isPitStopRole(user) {
   const u = user || currentUser || loadSessionUser();
@@ -27,6 +32,12 @@ function toggleMobileSidebar(forceState) {
   const shouldOpen = typeof forceState === 'boolean' ? forceState : !sidebar.classList.contains('mobile-open');
   sidebar.classList.toggle('mobile-open', shouldOpen);
   backdrop.classList.toggle('show', shouldOpen);
+}
+
+function syncBottomNav(pageId) {
+  document.querySelectorAll('#mobileBottomNav .bottom-nav-item').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-nav') === pageId);
+  });
 }
 
 function applyRolePermissions(user) {
@@ -59,6 +70,15 @@ function applyRolePermissions(user) {
       menuEl.classList.toggle('d-none', !visibleForPit.includes(id));
     } else {
       menuEl.classList.remove('d-none');
+    }
+  });
+
+  document.querySelectorAll('#mobileBottomNav .bottom-nav-item').forEach(btn => {
+    const navKey = btn.getAttribute('data-nav');
+    if (pitOnly) {
+      btn.classList.toggle('d-none', !visibleForPit.includes(navKey));
+    } else {
+      btn.classList.remove('d-none');
     }
   });
 
@@ -182,11 +202,142 @@ document.addEventListener('DOMContentLoaded', function() {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
+  const scannerModalEl = document.getElementById('barcodeScannerModal');
+  if (scannerModalEl) {
+    scannerModalEl.addEventListener('hidden.bs.modal', stopBarcodeScanner);
+  }
   const savedUser = loadSessionUser();
   if (savedUser && (savedUser.nama || savedUser.username)) {
     activateMainAppUI(savedUser, loadSavedPage());
   }
 });
+
+// ============================================================================
+// SCAN BARCODE / QR (KASIR & STOCK OPNAME)
+// ============================================================================
+function setBarcodeStatus(msg) {
+  const el = document.getElementById('barcodeScannerStatus');
+  if (el) el.innerText = msg;
+}
+
+function handleScannedCode(decodedText) {
+  const cleanCode = String(decodedText || '').trim().toUpperCase();
+  if (!cleanCode) return;
+
+  const target = barcodeScanTarget;
+  stopBarcodeScanner();
+  if (barcodeScannerModalInstance) {
+    barcodeScannerModalInstance.hide();
+  }
+
+  if (target === 'kasir') {
+    const inputEl = document.getElementById('kasirSearchInput');
+    if (inputEl) inputEl.value = cleanCode;
+    addPartByExactCode();
+  } else if (target === 'opname') {
+    const inputEl = document.getElementById('soSearchInput');
+    if (inputEl) inputEl.value = cleanCode;
+    addPartToOpname(cleanCode);
+  }
+}
+
+async function startNativeBarcodeFallback(videoEl) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !('BarcodeDetector' in window)) {
+    setBarcodeStatus('Kamera/scanner tidak didukung pada browser ini. Gunakan ketik manual atau scanner USB.');
+    return;
+  }
+
+  try {
+    videoEl.classList.remove('d-none');
+    const detector = new window.BarcodeDetector({
+      formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'data_matrix']
+    });
+    nativeScannerStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } },
+      audio: false
+    });
+    videoEl.srcObject = nativeScannerStream;
+    await videoEl.play();
+    setBarcodeStatus('Kamera aktif — arahkan ke barcode atau QR code...');
+
+    const scanFrame = async () => {
+      if (!nativeScannerStream || videoEl.readyState < 2) {
+        nativeScannerRafId = requestAnimationFrame(scanFrame);
+        return;
+      }
+      try {
+        const codes = await detector.detect(videoEl);
+        if (codes && codes.length > 0 && codes[0].rawValue) {
+          handleScannedCode(codes[0].rawValue);
+          return;
+        }
+      } catch (e) {}
+      nativeScannerRafId = requestAnimationFrame(scanFrame);
+    };
+    nativeScannerRafId = requestAnimationFrame(scanFrame);
+  } catch (err) {
+    setBarcodeStatus('Gagal mengakses kamera: ' + (err && err.message ? err.message : 'Izin kamera ditolak.'));
+  }
+}
+
+async function openBarcodeScanner(target) {
+  barcodeScanTarget = target;
+  const modalEl = document.getElementById('barcodeScannerModal');
+  const titleEl = document.getElementById('barcodeScannerTitle');
+  const qrBox = document.getElementById('qr-reader');
+  const videoEl = document.getElementById('nativeBarcodeVideo');
+
+  if (titleEl) {
+    titleEl.innerHTML = target === 'opname'
+      ? '<i class="bi bi-qr-code-scan me-1"></i> Scan Barcode Stock Opname'
+      : '<i class="bi bi-qr-code-scan me-1"></i> Scan Barcode Kasir / Transaksi';
+  }
+  if (qrBox) qrBox.innerHTML = '';
+  if (videoEl) videoEl.classList.add('d-none');
+  setBarcodeStatus('Menyiapkan kamera...');
+
+  barcodeScannerModalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
+  barcodeScannerModalInstance.show();
+
+  if (window.Html5Qrcode) {
+    try {
+      html5QrScannerInstance = new window.Html5Qrcode('qr-reader');
+      await html5QrScannerInstance.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 240, height: 180 } },
+        (decodedText) => handleScannedCode(decodedText),
+        () => {}
+      );
+      setBarcodeStatus('Kamera aktif — arahkan ke barcode atau QR code...');
+      return;
+    } catch (err) {
+      html5QrScannerInstance = null;
+    }
+  }
+
+  await startNativeBarcodeFallback(videoEl);
+}
+
+function stopBarcodeScanner() {
+  if (nativeScannerRafId) {
+    cancelAnimationFrame(nativeScannerRafId);
+    nativeScannerRafId = null;
+  }
+  if (nativeScannerStream) {
+    nativeScannerStream.getTracks().forEach(track => track.stop());
+    nativeScannerStream = null;
+  }
+  const videoEl = document.getElementById('nativeBarcodeVideo');
+  if (videoEl) {
+    videoEl.srcObject = null;
+    videoEl.classList.add('d-none');
+  }
+  if (html5QrScannerInstance) {
+    const inst = html5QrScannerInstance;
+    html5QrScannerInstance = null;
+    inst.stop().then(() => inst.clear()).catch(() => {});
+  }
+}
 
 // ============================================================================
 // AUTHENTICATION & NAVIGATION
@@ -202,7 +353,7 @@ async function handleLogin(e) {
   try {
     const res = await window.WmsDb.loginUser(u, p);
     btn.disabled = false;
-    btn.innerHTML = '<i class="bi bi-shield-lock-fill me-1"></i> MASUK SISTEM';
+    btn.innerHTML = 'MASUK SISTEM <i class="bi bi-arrow-right ms-1"></i>';
     if (res && res.success) {
       saveSessionUser(res.user);
       const defaultPage = isPitStopRole(res.user) ? 'katalog' : 'dashboard';
@@ -213,12 +364,13 @@ async function handleLogin(e) {
     }
   } catch (err) {
     btn.disabled = false;
-    btn.innerHTML = '<i class="bi bi-shield-lock-fill me-1"></i> MASUK SISTEM';
+    btn.innerHTML = 'MASUK SISTEM <i class="bi bi-arrow-right ms-1"></i>';
     showAppError(err);
   }
 }
 
 function logout() {
+  stopBarcodeScanner();
   toggleMobileSidebar(false);
   try {
     sessionStorage.removeItem(SESSION_USER_KEY);
@@ -249,21 +401,25 @@ function switchPage(pageId, el, skipDataReload) {
   }
 
   saveActivePage(safePage);
+  syncBottomNav(safePage);
 
   document.querySelectorAll('.app-page').forEach(p => p.classList.add('d-none'));
   const targetPage = document.getElementById('page-' + safePage);
   if (targetPage) targetPage.classList.remove('d-none');
 
   document.querySelectorAll('.nav-link-custom').forEach(n => n.classList.remove('active'));
-  const activeNav = el || document.querySelector(`.nav-link-custom[onclick*="'${safePage}'"]`);
+  const activeNav = (el && el.classList && el.classList.contains('nav-link-custom'))
+    ? el
+    : document.querySelector(`.nav-link-custom[onclick*="'${safePage}'"]`);
   if (activeNav) activeNav.classList.add('active');
 
   if (safePage === 'kasir') handleTrxTipeChange();
   if (safePage === 'totalfisik') renderTotalFisikBreakdown();
+  if (safePage === 'alert') renderAlertPageTables();
   if (!skipDataReload) {
     if (safePage === 'dashboard' || safePage === 'alert') refreshDashboard();
     if (safePage === 'dailystock') loadDailyStock();
-    if (safePage === 'katalog') renderKatalog('');
+    if (safePage === 'katalog') renderKatalog(document.getElementById('katalogSearchInput')?.value || '');
     if (safePage === 'recap') loadRecap();
   }
 }
@@ -475,8 +631,34 @@ function exportDailyStockExcel() {
 }
 
 // ============================================================================
-// DASHBOARD & MOVING POPUP
+// DASHBOARD, ALERT PAGE & MOVING POPUP
 // ============================================================================
+function renderAlertPageTables() {
+  const rBody = document.getElementById('alertReorderBody');
+  const oBody = document.getElementById('alertOverBody');
+  const dBody = document.getElementById('alertDeadBody');
+  if (!rBody || !oBody || !dBody) return;
+
+  const data = dashboardCache || {};
+  rBody.innerHTML = (data.reorderList && data.reorderList.length)
+    ? data.reorderList.map(i => `
+        <tr><td class="fw-bold">${i.partNumber}</td><td><span class="badge bg-secondary">${i.lokasi}</span></td><td class="text-danger fw-bold">${i.stock}</td><td>${i.minStock}</td></tr>
+      `).join('')
+    : '<tr><td colspan="4" class="text-center text-muted py-3">Tidak ada item reorder</td></tr>';
+
+  oBody.innerHTML = (data.overStockList && data.overStockList.length)
+    ? data.overStockList.map(i => `
+        <tr><td class="fw-bold">${i.partNumber}</td><td><span class="badge bg-secondary">${i.lokasi}</span></td><td class="text-info fw-bold">${i.stock}</td><td>${i.maxStock}</td></tr>
+      `).join('')
+    : '<tr><td colspan="4" class="text-center text-muted py-3">Tidak ada item over stock</td></tr>';
+
+  dBody.innerHTML = (data.deadStockList && data.deadStockList.length)
+    ? data.deadStockList.map(i => `
+        <tr><td class="fw-bold">${i.partNumber}</td><td>${i.stock}</td><td>${i.lastUpdate}</td></tr>
+      `).join('')
+    : '<tr><td colspan="3" class="text-center text-muted py-3">Tidak ada item dead stock</td></tr>';
+}
+
 async function refreshDashboard() {
   try {
     const data = await window.WmsDb.getDashboardData();
@@ -500,6 +682,8 @@ async function refreshDashboard() {
     document.getElementById('deadStockTableBody').innerHTML = (data.deadStockList || []).map(i => `
       <tr><td class="fw-bold">${i.partNumber}</td><td>${i.stock}</td><td>${i.lastUpdate}</td></tr>
     `).join('');
+
+    renderAlertPageTables();
   } catch (err) {
     showAppError(err);
   }
@@ -536,7 +720,7 @@ async function loadMasterCache() {
     const list = await window.WmsDb.getAllMasterBarang();
     masterCache = Array.isArray(list) ? list : [];
     renderMasterTable(masterCache);
-    renderKatalog('');
+    renderKatalog(document.getElementById('katalogSearchInput')?.value || '');
     renderTotalFisikBreakdown();
   } catch (err) {
     showAppError(err);
@@ -553,19 +737,19 @@ function handleTrxTipeChange() {
 
   if (infoEl) {
     if (tipe === 'PIT_OUT') {
-      infoEl.className = 'alert alert-warning py-2 px-2 small mb-3 text-dark';
+      infoEl.className = 'alert alert-warning py-2 px-2 small mt-3 mb-0 text-dark';
       infoEl.innerHTML = '<strong>KELUAR GUDANG TAMBANG:</strong> Mengurangi total stok keseluruhan &amp; mencatat histori otomatis ke akun Gudang Induk.';
     } else if (tipe === 'MUTASI') {
-      infoEl.className = 'alert alert-warning py-2 px-2 small mb-3 text-dark';
+      infoEl.className = 'alert alert-warning py-2 px-2 small mt-3 mb-0 text-dark';
       infoEl.innerHTML = '<strong>MUTASI KE TAMBANG:</strong> Stok sistem utama tetap, saldo <em>Stok Mutasi Tambang</em> bertambah.';
     } else if (tipe === 'PAKAI_MUTASI') {
-      infoEl.className = 'alert alert-danger py-2 px-2 small mb-3';
+      infoEl.className = 'alert alert-danger py-2 px-2 small mt-3 mb-0';
       infoEl.innerHTML = '<strong>PEMAKAIAN UNIT (DARI MUTASI):</strong> Memotong stok sistem utama &amp; saldo <em>Stok Mutasi Tambang</em> saat barang terpakai ke unit.';
     } else if (tipe === 'IN') {
-      infoEl.className = 'alert alert-success py-2 px-2 small mb-3';
+      infoEl.className = 'alert alert-success py-2 px-2 small mt-3 mb-0';
       infoEl.innerHTML = '<strong>BARANG MASUK (IN):</strong> Menambah stok gudang induk sesuai Qty Diterima.';
     } else {
-      infoEl.className = 'alert alert-info py-2 px-2 small mb-3';
+      infoEl.className = 'alert alert-info py-2 px-2 small mt-3 mb-0';
       infoEl.innerHTML = '<strong>BARANG KELUAR (OUT):</strong> Memotong stok gudang induk langsung ke pemakaian.';
     }
   }
@@ -974,6 +1158,14 @@ async function handleUpdateMaster(e) {
   }
 }
 
+function selectKatalogChip(chipVal, btnEl) {
+  document.querySelectorAll('#katalogFilterChips .filter-chip').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  const input = document.getElementById('katalogSearchInput');
+  if (input) input.value = chipVal || '';
+  renderKatalog(chipVal || '');
+}
+
 function renderKatalog(kw) {
   const grid = document.getElementById('katalogGrid');
   if (!grid) return;
@@ -986,7 +1178,7 @@ function renderKatalog(kw) {
   }
 
   const filtered = q
-    ? pool.filter(m => [m.partNumber, m.namaPart, m.typeUnit, m.lokasi].some(v => String(v || '').toLowerCase().includes(q)))
+    ? pool.filter(m => [m.partNumber, m.namaPart, m.typeUnit, m.jenisPart, m.lokasi].some(v => String(v || '').toLowerCase().includes(q)))
     : pool;
 
   grid.innerHTML = filtered.slice(0, 60).map(m => {
@@ -1064,13 +1256,19 @@ function renderOpnameTable() {
   if (!tbody) return;
   tbody.innerHTML = soItems.map((s, idx) => {
     const selisih = (Number(s.fisik) || 0) - (Number(s.sistem) || 0);
+    const selisihText = selisih === 0
+      ? '<span class="badge bg-success-subtle text-success">Sesuai (0)</span>'
+      : (selisih > 0
+          ? `<span class="badge bg-primary-subtle text-primary">Selisih +${selisih} (Lebih)</span>`
+          : `<span class="badge bg-danger-subtle text-danger">Selisih ${selisih} (Kurang)</span>`);
+
     return `
       <tr>
         <td><div class="fw-bold">${s.partNumber}</div><div class="small text-muted">${s.namaPart}</div></td>
         <td><span class="badge bg-secondary">${s.lokasi}</span></td>
         <td class="fw-bold">${s.sistem} ${s.satuan}</td>
         <td><input type="number" min="0" class="form-control form-control-sm" value="${s.fisik}" oninput="soItems[${idx}].fisik = Number(this.value) || 0; renderOpnameTable()"></td>
-        <td class="fw-bold ${selisih === 0 ? 'text-muted' : (selisih > 0 ? 'text-success' : 'text-danger')}">${selisih > 0 ? '+' + selisih : selisih}</td>
+        <td>${selisihText}</td>
         <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="soItems.splice(${idx},1); renderOpnameTable()"><i class="bi bi-trash"></i></button></td>
       </tr>
     `;
