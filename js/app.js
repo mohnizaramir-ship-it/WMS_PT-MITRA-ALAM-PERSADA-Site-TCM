@@ -1,0 +1,1240 @@
+// ============================================================================
+// LOGIKA ANTARMUKA & PROSES WMS LOGISTIK (js/app.js)
+// ============================================================================
+const SESSION_USER_KEY = 'wms_map_tcm_session_user';
+const SESSION_PAGE_KEY = 'wms_map_tcm_active_page';
+
+let currentUser = null;
+let activePageId = 'dashboard';
+let masterCache = [];
+let dashboardCache = null;
+let dailyStockCache = null;
+let cartItems = [];
+let soItems = [];
+let recapCache = [];
+let editMasterModalInstance = null;
+
+function isPitStopRole(user) {
+  const u = user || currentUser || loadSessionUser();
+  const roleStr = String((u && u.role) || '').trim().toUpperCase();
+  return ['PIT', 'PITSTOP', 'PIT_STOP', 'GUDANG_TAMBANG', 'TAMBANG', 'PIT_TEAM'].includes(roleStr);
+}
+
+function toggleMobileSidebar(forceState) {
+  const sidebar = document.getElementById('sidebarCol');
+  const backdrop = document.getElementById('sidebarBackdrop');
+  if (!sidebar || !backdrop) return;
+  const shouldOpen = typeof forceState === 'boolean' ? forceState : !sidebar.classList.contains('mobile-open');
+  sidebar.classList.toggle('mobile-open', shouldOpen);
+  backdrop.classList.toggle('show', shouldOpen);
+}
+
+function applyRolePermissions(user) {
+  const pitOnly = isPitStopRole(user);
+  const roleLabel = String((user && user.role) || (pitOnly ? 'PITSTOP' : 'ADMIN')).toUpperCase();
+
+  const roleBadge = document.getElementById('roleBadge');
+  if (roleBadge) roleBadge.innerText = roleLabel;
+
+  const mobileRoleBadge = document.getElementById('mobileRoleBadge');
+  if (mobileRoleBadge) mobileRoleBadge.innerText = roleLabel;
+
+  const mobileSub = document.getElementById('mobileRoleSubtitle');
+  if (mobileSub) mobileSub.innerText = pitOnly ? 'Gudang Tambang • Site TCM' : 'Gudang Induk • Site TCM';
+
+  const dashNote = document.getElementById('dashboardRoleNote');
+  if (dashNote) {
+    dashNote.innerText = pitOnly
+      ? 'Mode Gudang Tambang: Katalog Pit Stop, Pengeluaran Stok, dan Balancing Stock Opname'
+      : 'Ringkasan stok & pergerakan barang PT Mitra Alam Persada';
+  }
+
+  const visibleForPit = ['katalog', 'kasir', 'opname'];
+  const allMenuIds = ['dashboard', 'dailystock', 'kasir', 'master', 'katalog', 'totalfisik', 'alert', 'opname', 'recap'];
+
+  allMenuIds.forEach(id => {
+    const menuEl = document.getElementById('menu-' + id);
+    if (!menuEl) return;
+    if (pitOnly) {
+      menuEl.classList.toggle('d-none', !visibleForPit.includes(id));
+    } else {
+      menuEl.classList.remove('d-none');
+    }
+  });
+
+  const katalogTitle = document.getElementById('katalogPageTitle');
+  const katalogSub = document.getElementById('katalogPageSubtitle');
+  if (katalogTitle && katalogSub) {
+    katalogTitle.innerText = pitOnly ? 'Katalog Sparepart Gudang Tambang (Pit Stop)' : 'Katalog Sparepart & Cek Lokasi';
+    katalogSub.innerText = pitOnly
+      ? 'Menampilkan barang yang tersedia di stok Pit Stop / Tambang'
+      : 'Cari barang, cek stok, dan lihat foto sparepart';
+  }
+
+  const kasirTitle = document.getElementById('kasirPageTitle');
+  const kasirSub = document.getElementById('kasirPageSubtitle');
+  const trxTipe = document.getElementById('trxTipe');
+  if (pitOnly) {
+    if (kasirTitle) kasirTitle.innerText = 'Transaksi Keluar Barang — Gudang Tambang';
+    if (kasirSub) kasirSub.innerText = 'Mengurangi total stok keseluruhan & tercatat otomatis di histori Gudang Induk';
+    if (trxTipe) {
+      trxTipe.innerHTML = '<option value="PIT_OUT">KELUAR BARANG (POTONG STOK &amp; CATAT KE GUDANG INDUK)</option>';
+      trxTipe.value = 'PIT_OUT';
+    }
+  } else {
+    if (kasirTitle) kasirTitle.innerText = 'Transaksi Barang Masuk / Keluar / Mutasi (Kasir)';
+    if (kasirSub) kasirSub.innerText = 'Kelola keluar/masuk barang dan cetak form Barang Keluar';
+    if (trxTipe && trxTipe.options.length === 1) {
+      trxTipe.innerHTML = `
+        <option value="OUT">BARANG KELUAR (OUT / ISSUE)</option>
+        <option value="IN">BARANG MASUK (IN / RECEIVING)</option>
+        <option value="MUTASI">MUTASI KE WORKSHOP TAMBANG (STOK UTAMA TETAP)</option>
+        <option value="PAKAI_MUTASI">PEMAKAIAN UNIT DARI MUTASI TAMBANG (POTONG STOK)</option>
+      `;
+    }
+  }
+
+  const opnameTitle = document.getElementById('opnamePageTitle');
+  const opnameSub = document.getElementById('opnamePageSubtitle');
+  const soSistemHeader = document.getElementById('soSistemHeader');
+  if (pitOnly) {
+    if (opnameTitle) opnameTitle.innerText = 'Stock Opname & Balancing Gudang Tambang';
+    if (opnameSub) opnameSub.innerText = 'Balancing selisih fisik tambang & tercatat otomatis di histori Gudang Induk';
+    if (soSistemHeader) soSistemHeader.innerText = 'Stok Tambang Sistem';
+  } else {
+    if (opnameTitle) opnameTitle.innerText = 'Stock Opname & Berita Acara';
+    if (opnameSub) opnameSub.innerText = 'Hitung fisik barang dan sesuaikan selisih stok';
+    if (soSistemHeader) soSistemHeader.innerText = 'Stock Sistem';
+  }
+}
+
+function showAppError(err) {
+  const msg = (err && err.message) ? err.message : String(err || 'Terjadi kesalahan sistem.');
+  alert('Error Sistem: ' + msg);
+}
+
+function scrollAlertBox(boxId, direction) {
+  const el = document.getElementById(boxId);
+  if (!el) return;
+  const targetTop = direction === 'top' ? 0 : el.scrollHeight;
+  el.scrollTop = targetTop;
+  try {
+    el.scrollTo({ top: targetTop, behavior: 'smooth' });
+  } catch (e) {}
+}
+
+function formatLocalDateInput(dateObj) {
+  const d = dateObj instanceof Date ? dateObj : new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function saveSessionUser(user) {
+  try {
+    if (user) sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(user));
+    else sessionStorage.removeItem(SESSION_USER_KEY);
+  } catch (e) {}
+}
+
+function loadSessionUser() {
+  try {
+    const raw = sessionStorage.getItem(SESSION_USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveActivePage(pageId) {
+  activePageId = pageId || 'dashboard';
+  try {
+    sessionStorage.setItem(SESSION_PAGE_KEY, activePageId);
+  } catch (e) {}
+}
+
+function loadSavedPage() {
+  try {
+    return sessionStorage.getItem(SESSION_PAGE_KEY) || 'dashboard';
+  } catch (e) {
+    return 'dashboard';
+  }
+}
+
+function activateMainAppUI(user, targetPage) {
+  currentUser = user;
+  applyRolePermissions(currentUser);
+  document.getElementById('userDisplay').innerText = currentUser.nama || currentUser.username || 'User';
+  document.getElementById('loginSection').classList.add('d-none');
+  document.getElementById('mainApp').classList.remove('d-none');
+
+  const pitOnly = isPitStopRole(currentUser);
+  let pageToShow = targetPage || loadSavedPage() || (pitOnly ? 'katalog' : 'dashboard');
+  if (pitOnly && !['katalog', 'kasir', 'opname'].includes(pageToShow)) {
+    pageToShow = 'katalog';
+  }
+
+  const navEl = document.querySelector(`.nav-link-custom[onclick*="'${pageToShow}'"]`);
+  switchPage(pageToShow, navEl || null, true);
+  initAppData();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  const savedUser = loadSessionUser();
+  if (savedUser && (savedUser.nama || savedUser.username)) {
+    activateMainAppUI(savedUser, loadSavedPage());
+  }
+});
+
+// ============================================================================
+// AUTHENTICATION & NAVIGATION
+// ============================================================================
+async function handleLogin(e) {
+  e.preventDefault();
+  const u = document.getElementById('loginUser').value;
+  const p = document.getElementById('loginPass').value;
+  const btn = document.getElementById('btnLogin');
+  btn.disabled = true;
+  btn.innerText = 'Memverifikasi...';
+
+  try {
+    const res = await window.WmsDb.loginUser(u, p);
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-shield-lock-fill me-1"></i> MASUK SISTEM';
+    if (res && res.success) {
+      saveSessionUser(res.user);
+      const defaultPage = isPitStopRole(res.user) ? 'katalog' : 'dashboard';
+      saveActivePage(defaultPage);
+      activateMainAppUI(res.user, defaultPage);
+    } else {
+      alert((res && res.message) || 'Login gagal.');
+    }
+  } catch (err) {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-shield-lock-fill me-1"></i> MASUK SISTEM';
+    showAppError(err);
+  }
+}
+
+function logout() {
+  toggleMobileSidebar(false);
+  try {
+    sessionStorage.removeItem(SESSION_USER_KEY);
+    sessionStorage.removeItem(SESSION_PAGE_KEY);
+  } catch (e) {}
+  currentUser = null;
+  cartItems = [];
+  soItems = [];
+
+  const mainApp = document.getElementById('mainApp');
+  const loginSection = document.getElementById('loginSection');
+  if (mainApp) mainApp.classList.add('d-none');
+  if (loginSection) loginSection.classList.remove('d-none');
+
+  const loginForm = document.getElementById('loginForm');
+  if (loginForm) loginForm.reset();
+  const loginUserEl = document.getElementById('loginUser');
+  if (loginUserEl) loginUserEl.focus();
+}
+
+function switchPage(pageId, el, skipDataReload) {
+  toggleMobileSidebar(false);
+
+  const pitOnly = isPitStopRole(currentUser);
+  let safePage = pageId;
+  if (pitOnly && !['katalog', 'kasir', 'opname'].includes(safePage)) {
+    safePage = 'katalog';
+  }
+
+  saveActivePage(safePage);
+
+  document.querySelectorAll('.app-page').forEach(p => p.classList.add('d-none'));
+  const targetPage = document.getElementById('page-' + safePage);
+  if (targetPage) targetPage.classList.remove('d-none');
+
+  document.querySelectorAll('.nav-link-custom').forEach(n => n.classList.remove('active'));
+  const activeNav = el || document.querySelector(`.nav-link-custom[onclick*="'${safePage}'"]`);
+  if (activeNav) activeNav.classList.add('active');
+
+  if (safePage === 'kasir') handleTrxTipeChange();
+  if (safePage === 'totalfisik') renderTotalFisikBreakdown();
+  if (!skipDataReload) {
+    if (safePage === 'dashboard' || safePage === 'alert') refreshDashboard();
+    if (safePage === 'dailystock') loadDailyStock();
+    if (safePage === 'katalog') renderKatalog('');
+    if (safePage === 'recap') loadRecap();
+  }
+}
+
+function initAppData() {
+  const pitOnly = isPitStopRole(currentUser);
+  loadMasterCache();
+  handleTrxTipeChange();
+  if (!pitOnly) {
+    refreshDashboard();
+    loadDailyStock();
+    resetRecapFilter();
+  }
+}
+
+// ============================================================================
+// RINCIAN TOTAL FISIK
+// ============================================================================
+function renderTotalFisikBreakdown() {
+  const list = Array.isArray(masterCache) ? masterCache : [];
+  let grandTotal = 0;
+  const jenisMap = {};
+
+  list.forEach(item => {
+    const total = Number(item.stock) || 0;
+    const jenis = String(item.jenisPart || 'General').trim() || 'General';
+    grandTotal += total;
+
+    if (!jenisMap[jenis]) {
+      jenisMap[jenis] = { label: jenis, count: 0, total: 0 };
+    }
+    jenisMap[jenis].count += 1;
+    jenisMap[jenis].total += total;
+  });
+
+  const jenisSorted = Object.values(jenisMap).sort((a, b) => b.total - a.total || b.count - a.count);
+
+  document.getElementById('tfGrandTotal').innerText = grandTotal;
+  document.getElementById('tfJenisCount').innerText = jenisSorted.length;
+
+  const maxJenisVal = Math.max(1, ...jenisSorted.map(x => x.total));
+  const barColors = ['bg-primary', 'bg-success', 'bg-info', 'bg-warning', 'bg-danger', 'bg-dark'];
+
+  document.getElementById('tfJenisChartList').innerHTML = jenisSorted.length
+    ? jenisSorted.map((j, idx) => {
+        const pct = Math.round((j.total / maxJenisVal) * 100);
+        const color = barColors[idx % barColors.length];
+        return `
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small fw-bold mb-1">
+              <span>${j.label} <span class="text-muted fw-normal">(${j.count} item)</span></span>
+              <span>${j.total}</span>
+            </div>
+            <div class="chart-bar-track">
+              <div class="chart-bar-fill ${color}" style="width: ${pct}%;"></div>
+            </div>
+          </div>
+        `;
+      }).join('')
+    : '<div class="text-muted small">Belum ada data kategori jenis part.</div>';
+
+  document.getElementById('tfJenisTableBody').innerHTML = jenisSorted.length
+    ? jenisSorted.map(j => `
+        <tr>
+          <td class="fw-bold">${j.label}</td>
+          <td class="text-center">${j.count}</td>
+          <td class="text-end fw-bold text-primary">${j.total}</td>
+        </tr>
+      `).join('')
+    : '<tr><td colspan="3" class="text-center text-muted">Tidak ada data.</td></tr>';
+}
+
+// ============================================================================
+// DAILY STOCK HARIAN
+// ============================================================================
+function buildLeftDailyRowsHtml(items) {
+  if (!items || items.length === 0) {
+    return '<tr><td colspan="6" class="text-center text-muted py-3">Belum ada data pada sisi kiri sheet.</td></tr>';
+  }
+
+  const groupCounts = {};
+  items.forEach(item => {
+    const cat = item.kategori || 'GENERAL';
+    groupCounts[cat] = (groupCounts[cat] || 0) + 1;
+  });
+
+  const renderedCats = {};
+  return items.map(item => {
+    const cat = item.kategori || 'GENERAL';
+    let catCell = '';
+    if (!renderedCats[cat]) {
+      renderedCats[cat] = true;
+      catCell = `<td rowspan="${groupCounts[cat]}" class="daily-cat-cell">${cat}</td>`;
+    }
+
+    let statusClass = '';
+    if (item.isEmpty) statusClass = 'daily-empty-row';
+    else if (item.isOver) statusClass = 'daily-over-row';
+
+    return `
+      <tr class="${statusClass}">
+        ${catCell}
+        <td class="fw-bold">${item.partNumber}</td>
+        <td class="text-center fw-semibold">${item.item}</td>
+        <td class="daily-num-cell">${item.warehouse}</td>
+        <td class="daily-num-cell">${item.pitStop}</td>
+        <td class="daily-total-cell" title="${item.statusLabel}">${item.total}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function buildRightDailyRowsHtml(items) {
+  if (!items || items.length === 0) {
+    return '<tr><td colspan="5" class="text-center text-muted py-3">Belum ada data pada sisi kanan sheet.</td></tr>';
+  }
+
+  const groupCounts = {};
+  items.forEach(item => {
+    const cat = item.kategori || 'GENERAL';
+    groupCounts[cat] = (groupCounts[cat] || 0) + 1;
+  });
+
+  const renderedCats = {};
+  return items.map(item => {
+    const cat = item.kategori || 'GENERAL';
+    let catCell = '';
+    if (!renderedCats[cat]) {
+      renderedCats[cat] = true;
+      catCell = `<td rowspan="${groupCounts[cat]}" class="daily-cat-cell">${cat}</td>`;
+    }
+
+    let statusClass = '';
+    if (item.isEmpty) statusClass = 'daily-empty-row';
+    else if (item.isOver) statusClass = 'daily-over-row';
+
+    return `
+      <tr class="${statusClass}">
+        ${catCell}
+        <td class="text-center fw-bold">${item.item}</td>
+        <td class="daily-num-cell">${item.warehouse}</td>
+        <td class="daily-num-cell">${item.pitStop}</td>
+        <td class="daily-total-cell" title="${item.statusLabel}">${item.total}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function getClientFallbackBanner_() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const dd = pad(now.getDate());
+  const mm = pad(now.getMonth() + 1);
+  const yyyy = now.getFullYear();
+  const hour = now.getHours();
+  const isShift1 = hour >= 7 && hour < 19;
+  return `DAILY STOK ${dd}-${mm}-${yyyy} ${isShift1 ? 'SHIFT 1 (07:00 - 19:00)' : 'SHIFT 2 (19:00 - 07:00)'}`;
+}
+
+async function loadDailyStock() {
+  try {
+    const data = await window.WmsDb.getDailyStockReport();
+    if (!data) return;
+    dailyStockCache = data;
+    const s = data.summary || {};
+
+    document.getElementById('dsTotalItem').innerText = s.totalItem || 0;
+    document.getElementById('dsTotalWarehouse').innerText = s.totalWarehouse || 0;
+    document.getElementById('dsTotalPitStop').innerText = s.totalPitStop || 0;
+    document.getElementById('dsTotalAll').innerText = s.totalAll || 0;
+    document.getElementById('dsSheetBanner').innerText = data.bannerTitle || getClientFallbackBanner_();
+
+    const shiftLabel = data.shiftName ? `${data.shiftName} (${data.shiftRange || ''})` : '';
+    document.getElementById('dsConfigNote').innerText =
+      `Tanggal: ${data.tanggal || ''} • ${shiftLabel} | Sumber: "${data.sheetName || 'Daily_Stock_List'}" (Kosong: ${s.emptyCount || 0} | Over: ${s.overCount || 0})`;
+
+    document.getElementById('dailyStockLeftBody').innerHTML = buildLeftDailyRowsHtml(data.leftItems || []);
+    document.getElementById('dailyStockRightBody').innerHTML = buildRightDailyRowsHtml(data.rightItems || []);
+  } catch (err) {
+    showAppError(err);
+  }
+}
+
+function exportDailyStockExcel() {
+  if (!dailyStockCache || !dailyStockCache.allItems || dailyStockCache.allItems.length === 0) {
+    return alert('Belum ada data Daily Stock untuk diunduh!');
+  }
+
+  const rows = dailyStockCache.allItems.map(item => ({
+    Judul_Sheet: dailyStockCache.bannerTitle || getClientFallbackBanner_(),
+    Tanggal: dailyStockCache.tanggal || '',
+    Shift: dailyStockCache.shiftName || '',
+    Sisi: item.side === 'RIGHT' ? 'Kanan' : 'Kiri',
+    Kategori: item.kategori,
+    Part_Number: item.partNumber,
+    Item: item.item,
+    Warehouse: item.warehouse,
+    Pitstop: item.pitStop,
+    Total: item.total,
+    Status_Stok: item.statusLabel,
+    Satuan: item.satuan,
+    Lokasi_Rak: item.lokasi
+  }));
+
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Daily_Stock');
+  XLSX.writeFile(wb, `Daily_Stock_MAP_TCM_${formatLocalDateInput(new Date())}.xlsx`);
+}
+
+// ============================================================================
+// DASHBOARD & MOVING POPUP
+// ============================================================================
+async function refreshDashboard() {
+  try {
+    const data = await window.WmsDb.getDashboardData();
+    if (!data) return;
+    dashboardCache = data;
+    document.getElementById('dashTotalItem').innerText = data.totalItem || 0;
+    document.getElementById('dashTotalStock').innerText = data.totalStock || 0;
+    document.getElementById('dashReorderOver').innerText = `${data.reorderCount || 0} / ${data.overStockCount || 0}`;
+    document.getElementById('dashDeadStock').innerText = data.deadStockCount || 0;
+    document.getElementById('dashFastCount').innerText = data.fastMovingCount || 0;
+    document.getElementById('dashSlowCount').innerText = data.slowMovingCount || 0;
+
+    document.getElementById('reorderTableBody').innerHTML = (data.reorderList || []).map(i => `
+      <tr><td class="fw-bold">${i.partNumber}</td><td><span class="badge bg-secondary">${i.lokasi}</span></td><td class="text-danger fw-bold">${i.stock}</td><td>${i.minStock}</td></tr>
+    `).join('');
+
+    document.getElementById('overStockTableBody').innerHTML = (data.overStockList || []).map(i => `
+      <tr><td class="fw-bold">${i.partNumber}</td><td><span class="badge bg-secondary">${i.lokasi}</span></td><td class="text-info fw-bold">${i.stock}</td><td>${i.maxStock}</td></tr>
+    `).join('');
+
+    document.getElementById('deadStockTableBody').innerHTML = (data.deadStockList || []).map(i => `
+      <tr><td class="fw-bold">${i.partNumber}</td><td>${i.stock}</td><td>${i.lastUpdate}</td></tr>
+    `).join('');
+  } catch (err) {
+    showAppError(err);
+  }
+}
+
+function openMovementPopup(type) {
+  if (!dashboardCache) return;
+  const isFast = type === 'FAST';
+  const list = isFast ? (dashboardCache.fastMovingList || []) : (dashboardCache.slowMovingList || []);
+  const header = document.getElementById('movementModalHeader');
+  header.className = `modal-header text-white ${isFast ? 'bg-info' : 'bg-primary'}`;
+  document.getElementById('movementModalTitle').innerText = isFast
+    ? 'FAST MOVING (3 Hari Terakhir)'
+    : 'SLOW MOVING (7 Hari Terakhir)';
+
+  document.getElementById('movementTableBody').innerHTML = list.length
+    ? list.map(m => `
+        <tr>
+          <td class="fw-bold text-primary">${m.partNumber}</td>
+          <td>${m.namaPart}</td>
+          <td><span class="badge bg-dark">${m.lokasi}</span></td>
+          <td>${m.trxCount}x</td>
+          <td class="fw-bold">${m.totalMovedQty} ${m.satuan}</td>
+          <td class="fw-bold text-success">${m.stock} ${m.satuan}</td>
+        </tr>
+      `).join('')
+    : '<tr><td colspan="6" class="text-center text-muted">Belum ada data pergerakan.</td></tr>';
+
+  new bootstrap.Modal(document.getElementById('movementModal')).show();
+}
+
+async function loadMasterCache() {
+  try {
+    const list = await window.WmsDb.getAllMasterBarang();
+    masterCache = Array.isArray(list) ? list : [];
+    renderMasterTable(masterCache);
+    renderKatalog('');
+    renderTotalFisikBreakdown();
+  } catch (err) {
+    showAppError(err);
+  }
+}
+
+// ============================================================================
+// KASIR IN / OUT / MUTASI / PAKAI_MUTASI / PIT_OUT & PRINT FORM
+// ============================================================================
+function handleTrxTipeChange() {
+  const tipeEl = document.getElementById('trxTipe');
+  const infoEl = document.getElementById('trxMutasiInfo');
+  const tipe = tipeEl ? tipeEl.value : 'OUT';
+
+  if (infoEl) {
+    if (tipe === 'PIT_OUT') {
+      infoEl.className = 'alert alert-warning py-2 px-2 small mb-3 text-dark';
+      infoEl.innerHTML = '<strong>KELUAR GUDANG TAMBANG:</strong> Mengurangi total stok keseluruhan &amp; mencatat histori otomatis ke akun Gudang Induk.';
+    } else if (tipe === 'MUTASI') {
+      infoEl.className = 'alert alert-warning py-2 px-2 small mb-3 text-dark';
+      infoEl.innerHTML = '<strong>MUTASI KE TAMBANG:</strong> Stok sistem utama tetap, saldo <em>Stok Mutasi Tambang</em> bertambah.';
+    } else if (tipe === 'PAKAI_MUTASI') {
+      infoEl.className = 'alert alert-danger py-2 px-2 small mb-3';
+      infoEl.innerHTML = '<strong>PEMAKAIAN UNIT (DARI MUTASI):</strong> Memotong stok sistem utama &amp; saldo <em>Stok Mutasi Tambang</em> saat barang terpakai ke unit.';
+    } else if (tipe === 'IN') {
+      infoEl.className = 'alert alert-success py-2 px-2 small mb-3';
+      infoEl.innerHTML = '<strong>BARANG MASUK (IN):</strong> Menambah stok gudang induk sesuai Qty Diterima.';
+    } else {
+      infoEl.className = 'alert alert-info py-2 px-2 small mb-3';
+      infoEl.innerHTML = '<strong>BARANG KELUAR (OUT):</strong> Memotong stok gudang induk langsung ke pemakaian.';
+    }
+  }
+
+  renderCart();
+}
+
+function searchPartForKasir(kw) {
+  const drop = document.getElementById('kasirSearchDropdown');
+  if (!kw.trim()) { drop.innerHTML = ''; return; }
+  const q = kw.toLowerCase();
+  const tipe = document.getElementById('trxTipe').value;
+  const pitOnly = isPitStopRole(currentUser);
+
+  let pool = masterCache;
+  if (pitOnly || tipe === 'PIT_OUT') {
+    pool = masterCache.filter(i => (Number(i.stock) || 0) > 0);
+  }
+
+  const matches = pool.filter(i => i.partNumber.toLowerCase().includes(q) || i.namaPart.toLowerCase().includes(q)).slice(0, 8);
+  drop.innerHTML = matches.map(m => {
+    const stokTambang = Number(m.stockTambang) || 0;
+    const stokTotal = Number(m.stock) || 0;
+    const stokInduk = m.stockGudangInduk !== undefined ? m.stockGudangInduk : Math.max(0, stokTotal - stokTambang);
+    const badgeText = (pitOnly || tipe === 'PIT_OUT')
+      ? `Total Stok: ${stokTotal} ${m.satuan}`
+      : `Induk: ${stokInduk} | Pit: ${stokTambang}`;
+    return `
+      <button type="button" class="list-group-item list-group-item-action py-1 small" onclick="addPartToCart('${m.partNumber}')">
+        <strong>${m.partNumber}</strong> - ${m.namaPart} <span class="badge bg-info text-dark float-end">${badgeText}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function addPartByExactCode() {
+  const val = document.getElementById('kasirSearchInput').value.trim().toUpperCase();
+  if (val) addPartToCart(val);
+}
+
+function addPartToCart(partNumber) {
+  const item = masterCache.find(i => i.partNumber.toUpperCase() === partNumber);
+  if (!item) { alert(`Part Number ${partNumber} tidak ada di Master!`); return; }
+
+  const existing = cartItems.find(c => c.partNumber === item.partNumber);
+  if (existing) {
+    existing.qty += 1;
+  } else {
+    cartItems.push({ ...item, qty: 1, noPo: '' });
+  }
+  document.getElementById('kasirSearchInput').value = '';
+  document.getElementById('kasirSearchDropdown').innerHTML = '';
+  renderCart();
+}
+
+function renderCart() {
+  const tbody = document.getElementById('cartTableBody');
+  const tipe = document.getElementById('trxTipe') ? document.getElementById('trxTipe').value : 'OUT';
+  const pitOnly = isPitStopRole(currentUser);
+
+  tbody.innerHTML = cartItems.map((c, idx) => {
+    const stokTotal = Number(c.stock) || 0;
+    const stokTambang = Number(c.stockTambang) || 0;
+    const stokInduk = c.stockGudangInduk !== undefined ? c.stockGudangInduk : Math.max(0, stokTotal - stokTambang);
+    const qtyVal = c.qty !== undefined ? c.qty : 1;
+
+    let stokDisplay = `${stokTotal} ${c.satuan}`;
+    if (pitOnly || tipe === 'PIT_OUT') {
+      stokDisplay = `<div class="fw-bold text-danger">Total Stok: ${stokTotal} ${c.satuan}</div><div class="small text-muted">Saldo Pit: ${stokTambang} ${c.satuan}</div>`;
+    } else if (tipe === 'MUTASI') {
+      stokDisplay = `<div class="fw-bold text-primary">Siap Mutasi: ${stokInduk} ${c.satuan}</div><div class="small text-muted">Pit: ${stokTambang} | Total: ${stokTotal}</div>`;
+    } else {
+      stokDisplay = `<div class="fw-bold">Induk: ${stokInduk} ${c.satuan}</div><div class="small text-muted">Pit: ${stokTambang} | Total: ${stokTotal}</div>`;
+    }
+
+    return `
+      <tr>
+        <td>
+          <div class="fw-bold">${c.partNumber}</div>
+          <div class="small text-muted">${c.namaPart}</div>
+        </td>
+        <td>
+          <span class="badge bg-secondary">${c.lokasi}</span>
+          <div class="small text-muted">Min:${c.minStock} / Max:${c.maxStock || '-'}</div>
+        </td>
+        <td>${stokDisplay}</td>
+        <td><input type="number" min="1" class="form-control form-control-sm" value="${qtyVal}" oninput="cartItems[${idx}].qty = Number(this.value) || 1"></td>
+        <td style="height: 36px;"></td>
+        <td style="height: 36px;"></td>
+        <td><button class="btn btn-sm btn-outline-danger" onclick="cartItems.splice(${idx},1); renderCart()"><i class="bi bi-trash"></i></button></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function processCheckout() {
+  if (cartItems.length === 0) return alert('Keranjang masih kosong!');
+  const activeUser = currentUser || loadSessionUser();
+  if (!activeUser) return alert('Sesi pengguna tidak ditemukan, silakan login ulang.');
+
+  const payload = {
+    tipe: document.getElementById('trxTipe').value,
+    keterangan: document.getElementById('trxKeterangan').value,
+    kepada: document.getElementById('trxKepada').value || APP_CONFIG.DEFAULT_KEPADA,
+    karyawan: document.getElementById('trxKaryawan').value || '',
+    user: activeUser.nama || activeUser.username,
+    items: cartItems.map(c => {
+      const qtyNum = Number(c.qty) || 1;
+      return {
+        partNumber: c.partNumber,
+        qty: qtyNum,
+        qtyDiterima: qtyNum,
+        selisihManual: '',
+        noPo: c.noPo || '',
+        keteranganItem: document.getElementById('trxKeterangan').value || ''
+      };
+    })
+  };
+
+  try {
+    const res = await window.WmsDb.submitTransaction(payload);
+    if (res && res.success) {
+      printPerlengkapanKeluar(res);
+      cartItems = [];
+      renderCart();
+      document.getElementById('trxKeterangan').value = '';
+      document.getElementById('trxKaryawan').value = '';
+      loadMasterCache();
+      if (!isPitStopRole(activeUser)) {
+        loadDailyStock();
+        refreshDashboard();
+        loadRecap();
+      }
+    } else {
+      alert('Gagal: ' + ((res && res.message) || 'Transaksi gagal diproses.'));
+    }
+  } catch (err) {
+    showAppError(err);
+  }
+}
+
+function printPerlengkapanKeluar(trx) {
+  const printDiv = document.getElementById('printArea');
+  if (!printDiv) return;
+  printDiv.classList.remove('d-none');
+
+  const rowsHtml = (trx.items || []).map((item, idx) => `
+    <tr>
+      <td style="border: 1px solid #000; padding: 5px 7px; text-align: center;">${idx + 1}</td>
+      <td style="border: 1px solid #000; padding: 5px 7px;">${item.partNumber} - ${item.namaPart}</td>
+      <td style="border: 1px solid #000; padding: 5px 7px; text-align: center;">${item.qty}</td>
+      <td style="border: 1px solid #000; padding: 5px 7px; text-align: center;">${item.satuan || ''}</td>
+      <td style="border: 1px solid #000; padding: 5px 7px;">${item.keteranganItem || trx.keterangan || '-'}</td>
+    </tr>
+  `).join('');
+
+  printDiv.innerHTML = `
+    <div style="font-family: Arial, sans-serif; width: 100%; max-width: 195mm; min-height: 260mm; margin: 0 auto; color: #000; font-size: 11px; display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px;">
+          <div style="width: 58%;">
+            <div style="font-size: 15px; font-weight: 700; font-style: italic; color: #1e3a8a; margin-bottom: 4px;">
+              PT. Mitra Alam Persada
+            </div>
+            <table style="width: 100%; border-collapse: collapse; font-size: 10.5px;">
+              <tr>
+                <td style="width: 95px; padding: 1.5px 0;">Untuk Alamat</td>
+                <td style="width: 12px; padding: 1.5px 0;">:</td>
+                <td style="padding: 1.5px 0;">${trx.kepada || APP_CONFIG.DEFAULT_KEPADA}</td>
+              </tr>
+              <tr>
+                <td style="padding: 1.5px 0;">Nomor</td>
+                <td style="padding: 1.5px 0;">:</td>
+                <td style="padding: 1.5px 0; font-weight: 600;">${trx.noTransaksi}</td>
+              </tr>
+              <tr>
+                <td style="padding: 1.5px 0;">Tanggal</td>
+                <td style="padding: 1.5px 0;">:</td>
+                <td style="padding: 1.5px 0;">${trx.tanggal || trx.waktu}</td>
+              </tr>
+              <tr>
+                <td style="padding: 1.5px 0;">Status</td>
+                <td style="padding: 1.5px 0;">:</td>
+                <td style="padding: 1.5px 0;">${trx.statusLabel || trx.tipe}</td>
+              </tr>
+              <tr>
+                <td style="padding: 1.5px 0;">Keterangan</td>
+                <td style="padding: 1.5px 0;">:</td>
+                <td style="padding: 1.5px 0;">${trx.keterangan || '-'}</td>
+              </tr>
+            </table>
+          </div>
+
+          <div style="width: 40%; text-align: right; font-size: 10.5px; line-height: 1.45;">
+            <div style="font-weight: 700;">FORM PERLENGKAPAN KELUAR</div>
+            <div>Site TCM • Kutai Barat</div>
+            <div>Petugas: ${trx.user || '-'}</div>
+            ${trx.karyawan ? `<div>Penerima: ${trx.karyawan}</div>` : ''}
+          </div>
+        </div>
+
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px;">
+          <thead>
+            <tr style="background: #f1f5f9;">
+              <th style="border: 1px solid #000; padding: 6px; width: 42px;">No</th>
+              <th style="border: 1px solid #000; padding: 6px; text-align: left;">Part Number &amp; Nama Part</th>
+              <th style="border: 1px solid #000; padding: 6px; width: 70px;">Qty</th>
+              <th style="border: 1px solid #000; padding: 6px; width: 70px;">Satuan</th>
+              <th style="border: 1px solid #000; padding: 6px; text-align: left;">Keterangan</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; text-align: center; font-size: 10.5px; margin-top: 24px;">
+        <div style="width: 30%;">
+          <div>Dibuat Oleh,</div>
+          <div style="height: 55px;"></div>
+          <div>( ${trx.user || 'Storeman'} )</div>
+        </div>
+        <div style="width: 30%;">
+          <div>Disetujui Oleh,</div>
+          <div style="height: 55px;"></div>
+          <div>( Logistik )</div>
+        </div>
+        <div style="width: 30%;">
+          <div>Diterima Oleh,</div>
+          <div style="height: 55px;"></div>
+          <div>( ${trx.karyawan || 'Penerima'} )</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  window.print();
+}
+
+// ============================================================================
+// MASTER BARANG & KATALOG
+// ============================================================================
+function readFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleSaveMaster(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btnSaveMaster');
+  btn.disabled = true;
+  btn.innerText = 'Menyimpan...';
+
+  try {
+    const fileInput = document.getElementById('mFoto');
+    let fotoBase64 = '';
+    let fotoName = '';
+    if (fileInput && fileInput.files && fileInput.files[0]) {
+      fotoName = fileInput.files[0].name;
+      fotoBase64 = await readFileAsBase64(fileInput.files[0]);
+    }
+
+    const payload = {
+      partNumber: document.getElementById('mPartNum').value,
+      namaPart: document.getElementById('mNama').value,
+      typeUnit: document.getElementById('mUnit').value,
+      jenisPart: document.getElementById('mJenis').value,
+      lokasi: document.getElementById('mLokasi').value,
+      satuan: document.getElementById('mSatuan').value,
+      minStock: document.getElementById('mMinStock').value,
+      maxStock: document.getElementById('mMaxStock').value,
+      initialStock: document.getElementById('mInitStock').value,
+      dimensi: document.getElementById('mDimensi').value,
+      deskripsi: document.getElementById('mDeskripsi').value,
+      fotoBase64,
+      fotoName
+    };
+
+    const res = await window.WmsDb.saveMasterBarang(payload);
+    btn.disabled = false;
+    btn.innerText = 'Simpan Part';
+    alert(res.message || 'Selesai');
+    if (res.success) {
+      document.getElementById('formMaster').reset();
+      loadMasterCache();
+      refreshDashboard();
+    }
+  } catch (err) {
+    btn.disabled = false;
+    btn.innerText = 'Simpan Part';
+    showAppError(err);
+  }
+}
+
+function renderMasterTable(list) {
+  const tbody = document.getElementById('masterTableBody');
+  if (!tbody) return;
+  tbody.innerHTML = (list || []).map((m, idx) => {
+    let badge = '<span class="badge bg-success">Aman</span>';
+    if (m.stock <= m.minStock) badge = '<span class="badge bg-warning text-dark">Reorder</span>';
+    if (m.maxStock > 0 && m.stock > m.maxStock) badge = '<span class="badge bg-info text-dark">Over</span>';
+    return `
+      <tr>
+        <td class="fw-bold text-primary">${m.partNumber}</td>
+        <td>${m.namaPart}</td>
+        <td>${m.typeUnit}</td>
+        <td><span class="badge bg-secondary">${m.lokasi}</span></td>
+        <td class="fw-bold">${m.stock} ${m.satuan}</td>
+        <td>${m.minStock}</td>
+        <td>${m.maxStock || '-'}</td>
+        <td>${badge}</td>
+        <td class="text-center">
+          <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="openEditMasterModal(${idx})">
+            <i class="bi bi-pencil-square"></i>
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function filterMasterTable(kw) {
+  const q = String(kw || '').toLowerCase().trim();
+  if (!q) return renderMasterTable(masterCache);
+  const filtered = masterCache.filter(m =>
+    [m.partNumber, m.namaPart, m.typeUnit, m.jenisPart, m.lokasi].some(v => String(v || '').toLowerCase().includes(q))
+  );
+  renderMasterTable(filtered);
+}
+
+function openEditMasterModal(index) {
+  const item = masterCache[index];
+  if (!item) return;
+
+  document.getElementById('editOrigPartNum').value = item.partNumber;
+  document.getElementById('editRowNum').value = item.row || '';
+  document.getElementById('editPartNum').value = item.partNumber;
+  document.getElementById('editNama').value = item.namaPart;
+  document.getElementById('editUnit').value = item.typeUnit;
+  document.getElementById('editJenis').value = item.jenisPart;
+  document.getElementById('editLokasi').value = item.lokasi;
+  document.getElementById('editSatuan').value = item.satuan;
+  document.getElementById('editMinStock').value = item.minStock;
+  document.getElementById('editMaxStock').value = item.maxStock;
+  document.getElementById('editStock').value = item.stock;
+  document.getElementById('editDimensi').value = item.dimensi;
+  document.getElementById('editDeskripsi').value = item.deskripsi;
+  document.getElementById('editFoto').value = '';
+
+  const modalEl = document.getElementById('editMasterModal');
+  editMasterModalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
+  editMasterModalInstance.show();
+}
+
+async function handleUpdateMaster(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btnUpdateMaster');
+  btn.disabled = true;
+  btn.innerText = 'Menyimpan...';
+
+  try {
+    const fileInput = document.getElementById('editFoto');
+    let fotoBase64 = '';
+    let fotoName = '';
+    if (fileInput && fileInput.files && fileInput.files[0]) {
+      fotoName = fileInput.files[0].name;
+      fotoBase64 = await readFileAsBase64(fileInput.files[0]);
+    }
+
+    const payload = {
+      originalPartNumber: document.getElementById('editOrigPartNum').value,
+      row: document.getElementById('editRowNum').value,
+      partNumber: document.getElementById('editPartNum').value,
+      namaPart: document.getElementById('editNama').value,
+      typeUnit: document.getElementById('editUnit').value,
+      jenisPart: document.getElementById('editJenis').value,
+      lokasi: document.getElementById('editLokasi').value,
+      satuan: document.getElementById('editSatuan').value,
+      minStock: document.getElementById('editMinStock').value,
+      maxStock: document.getElementById('editMaxStock').value,
+      stock: document.getElementById('editStock').value,
+      dimensi: document.getElementById('editDimensi').value,
+      deskripsi: document.getElementById('editDeskripsi').value,
+      fotoBase64,
+      fotoName
+    };
+
+    const res = await window.WmsDb.updateMasterBarang(payload);
+    btn.disabled = false;
+    btn.innerText = 'Simpan Perubahan';
+    alert(res.message || 'Selesai');
+    if (res.success) {
+      if (editMasterModalInstance) editMasterModalInstance.hide();
+      loadMasterCache();
+      refreshDashboard();
+    }
+  } catch (err) {
+    btn.disabled = false;
+    btn.innerText = 'Simpan Perubahan';
+    showAppError(err);
+  }
+}
+
+function renderKatalog(kw) {
+  const grid = document.getElementById('katalogGrid');
+  if (!grid) return;
+  const q = String(kw || '').toLowerCase().trim();
+  const pitOnly = isPitStopRole(currentUser);
+
+  let pool = masterCache;
+  if (pitOnly) {
+    pool = masterCache.filter(m => (Number(m.stockTambang) || 0) > 0 || (Number(m.stock) || 0) > 0);
+  }
+
+  const filtered = q
+    ? pool.filter(m => [m.partNumber, m.namaPart, m.typeUnit, m.lokasi].some(v => String(v || '').toLowerCase().includes(q)))
+    : pool;
+
+  grid.innerHTML = filtered.slice(0, 60).map(m => {
+    const imgSrc = m.fotoUrl || 'https://placehold.co/400x200/e2e8f0/475569?text=No+Image';
+    const stokInfo = pitOnly
+      ? `<span class="badge bg-info text-dark">Pit: ${m.stockTambang} | Total: ${m.stock} ${m.satuan}</span>`
+      : `<span class="badge bg-primary">Stok: ${m.stock} ${m.satuan}</span>`;
+
+    return `
+      <div class="col-sm-6 col-md-4 col-lg-3">
+        <div class="card catalog-card h-100 bg-white">
+          <img src="${imgSrc}" class="card-img-top catalog-img" alt="${m.namaPart}" loading="lazy">
+          <div class="card-body d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex justify-content-between align-items-start gap-1 mb-1">
+                <span class="fw-bold text-primary small">${m.partNumber}</span>
+                <span class="badge bg-secondary">${m.lokasi || '-'}</span>
+              </div>
+              <h6 class="fw-bold mb-1">${m.namaPart}</h6>
+              <div class="small text-muted mb-2">${m.typeUnit} • ${m.jenisPart}</div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+              ${stokInfo}
+              <button type="button" class="btn btn-sm btn-outline-success" onclick="addPartToCart('${m.partNumber}'); switchPage('kasir')">
+                <i class="bi bi-cart-plus"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('') || '<div class="col-12 text-center text-muted py-4">Tidak ada barang yang cocok.</div>';
+}
+
+// ============================================================================
+// STOCK OPNAME
+// ============================================================================
+function searchPartForOpname(kw) {
+  const drop = document.getElementById('soSearchDropdown');
+  if (!drop) return;
+  if (!kw.trim()) { drop.innerHTML = ''; return; }
+  const q = kw.toLowerCase();
+  const matches = masterCache.filter(i => i.partNumber.toLowerCase().includes(q) || i.namaPart.toLowerCase().includes(q)).slice(0, 8);
+  drop.innerHTML = matches.map(m => `
+    <button type="button" class="list-group-item list-group-item-action py-1 small" onclick="addPartToOpname('${m.partNumber}')">
+      <strong>${m.partNumber}</strong> - ${m.namaPart} <span class="badge bg-secondary float-end">Stok: ${m.stock} | Pit: ${m.stockTambang}</span>
+    </button>
+  `).join('');
+}
+
+function addPartToOpname(partNumber) {
+  const item = masterCache.find(i => i.partNumber.toUpperCase() === String(partNumber).toUpperCase());
+  if (!item) return alert(`Part Number ${partNumber} tidak ditemukan.`);
+  if (soItems.some(s => s.partNumber === item.partNumber)) return alert('Part sudah ada di daftar Stock Opname.');
+
+  const pitMode = isPitStopRole(currentUser) || document.getElementById('soMode')?.value === 'PIT_BALANCE';
+  const sistemVal = pitMode ? (Number(item.stockTambang) || 0) : (Number(item.stock) || 0);
+
+  soItems.push({
+    partNumber: item.partNumber,
+    namaPart: item.namaPart,
+    lokasi: item.lokasi,
+    satuan: item.satuan,
+    sistem: sistemVal,
+    fisik: sistemVal
+  });
+
+  document.getElementById('soSearchInput').value = '';
+  document.getElementById('soSearchDropdown').innerHTML = '';
+  renderOpnameTable();
+}
+
+function renderOpnameTable() {
+  const tbody = document.getElementById('soTableBody');
+  if (!tbody) return;
+  tbody.innerHTML = soItems.map((s, idx) => {
+    const selisih = (Number(s.fisik) || 0) - (Number(s.sistem) || 0);
+    return `
+      <tr>
+        <td><div class="fw-bold">${s.partNumber}</div><div class="small text-muted">${s.namaPart}</div></td>
+        <td><span class="badge bg-secondary">${s.lokasi}</span></td>
+        <td class="fw-bold">${s.sistem} ${s.satuan}</td>
+        <td><input type="number" min="0" class="form-control form-control-sm" value="${s.fisik}" oninput="soItems[${idx}].fisik = Number(this.value) || 0; renderOpnameTable()"></td>
+        <td class="fw-bold ${selisih === 0 ? 'text-muted' : (selisih > 0 ? 'text-success' : 'text-danger')}">${selisih > 0 ? '+' + selisih : selisih}</td>
+        <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="soItems.splice(${idx},1); renderOpnameTable()"><i class="bi bi-trash"></i></button></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function processStockOpname() {
+  if (soItems.length === 0) return alert('Daftar Stock Opname masih kosong!');
+  const activeUser = currentUser || loadSessionUser();
+  if (!activeUser) return alert('Sesi pengguna tidak ditemukan.');
+
+  const mode = isPitStopRole(activeUser)
+    ? 'PIT_BALANCE'
+    : (document.getElementById('soMode')?.value || 'FULL');
+
+  const payload = {
+    mode,
+    catatan: document.getElementById('soCatatan')?.value || '',
+    user: activeUser.nama || activeUser.username,
+    items: soItems.map(s => ({
+      partNumber: s.partNumber,
+      fisik: Number(s.fisik) || 0
+    }))
+  };
+
+  try {
+    const res = await window.WmsDb.submitStockOpname(payload);
+    if (res && res.success) {
+      alert(`Stock Opname berhasil disimpan! No. BA: ${res.noBeritaAcara}`);
+      soItems = [];
+      renderOpnameTable();
+      if (document.getElementById('soCatatan')) document.getElementById('soCatatan').value = '';
+      loadMasterCache();
+      if (!isPitStopRole(activeUser)) {
+        loadDailyStock();
+        refreshDashboard();
+        loadRecap();
+      }
+    } else {
+      alert('Gagal: ' + ((res && res.message) || 'Stock Opname gagal.'));
+    }
+  } catch (err) {
+    showAppError(err);
+  }
+}
+
+// ============================================================================
+// RECAP LAPORAN & EKSPOR EXCEL / PDF
+// ============================================================================
+function resetRecapFilter() {
+  const todayStr = formatLocalDateInput(new Date());
+  const startEl = document.getElementById('recapStartDate');
+  const endEl = document.getElementById('recapEndDate');
+  const tipeEl = document.getElementById('recapTipe');
+  const kwEl = document.getElementById('recapKeyword');
+  if (startEl) startEl.value = todayStr;
+  if (endEl) endEl.value = todayStr;
+  if (tipeEl) tipeEl.value = 'ALL';
+  if (kwEl) kwEl.value = '';
+  loadRecap();
+}
+
+async function loadRecap() {
+  const tbody = document.getElementById('recapTableBody');
+  if (!tbody) return;
+  try {
+    const filter = {
+      startDate: document.getElementById('recapStartDate')?.value || '',
+      endDate: document.getElementById('recapEndDate')?.value || '',
+      tipe: document.getElementById('recapTipe')?.value || 'ALL',
+      keyword: document.getElementById('recapKeyword')?.value || ''
+    };
+    const rows = await window.WmsDb.getRecapTransactions(filter);
+    recapCache = Array.isArray(rows) ? rows : [];
+
+    tbody.innerHTML = recapCache.length
+      ? recapCache.map(r => `
+          <tr>
+            <td class="fw-bold text-nowrap">${r.noTrx}</td>
+            <td class="text-nowrap">${r.waktu}</td>
+            <td><span class="badge bg-primary">${r.tipe}</span></td>
+            <td class="fw-bold">${r.partNumber}</td>
+            <td>${r.namaPart}</td>
+            <td>${r.lokasi}</td>
+            <td class="text-end">${r.qty}</td>
+            <td class="text-end">${r.qtyDiterima}</td>
+            <td class="text-end">${r.selisihTerima}</td>
+            <td>${r.satuan}</td>
+            <td class="text-end">${r.stockSebelum}</td>
+            <td class="text-end fw-bold">${r.stockSesudah}</td>
+            <td>${r.keterangan}</td>
+            <td>${r.user}</td>
+          </tr>
+        `).join('')
+      : '<tr><td colspan="14" class="text-center text-muted py-3">Tidak ada data transaksi pada filter ini.</td></tr>';
+  } catch (err) {
+    showAppError(err);
+  }
+}
+
+function exportRecapExcel() {
+  if (!recapCache || recapCache.length === 0) return alert('Belum ada data recap untuk diunduh.');
+  const rows = recapCache.map(r => ({
+    No_Transaksi: r.noTrx,
+    Waktu: r.waktu,
+    Tipe: r.tipe,
+    Part_Number: r.partNumber,
+    Nama_Part: r.namaPart,
+    Lokasi: r.lokasi,
+    Qty: r.qty,
+    Qty_Diterima: r.qtyDiterima,
+    Selisih_Terima: r.selisihTerima,
+    Satuan: r.satuan,
+    Stock_Sebelum: r.stockSebelum,
+    Stock_Sesudah: r.stockSesudah,
+    Keterangan: r.keterangan,
+    User: r.user
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Recap_Transaksi');
+  XLSX.writeFile(wb, `Recap_WMS_MAP_TCM_${formatLocalDateInput(new Date())}.xlsx`);
+}
+
+function exportRecapPDF() {
+  if (!recapCache || recapCache.length === 0) return alert('Belum ada data recap untuk diunduh.');
+  const { jsPDF } = window.jspdf || {};
+  if (!jsPDF) return alert('Library jsPDF belum termuat.');
+
+  const doc = new jsPDF({ orientation: 'landscape' });
+  doc.setFontSize(13);
+  doc.text('RECAP TRANSAKSI WMS - PT MITRA ALAM PERSADA (SITE TCM)', 14, 14);
+
+  doc.autoTable({
+    startY: 20,
+    head: [['No. Trx', 'Waktu', 'Tipe', 'Part Number', 'Nama Part', 'Lokasi', 'Qty', 'Terima', 'Selisih', 'Sebelum', 'Sesudah', 'Keterangan', 'User']],
+    body: recapCache.map(r => [
+      r.noTrx, r.waktu, r.tipe, r.partNumber, r.namaPart, r.lokasi,
+      r.qty, r.qtyDiterima, r.selisihTerima, r.stockSebelum, r.stockSesudah, r.keterangan, r.user
+    ]),
+    styles: { fontSize: 7.5 }
+  });
+
+  doc.save(`Recap_WMS_MAP_TCM_${formatLocalDateInput(new Date())}.pdf`);
+}
+
+function exportAlertExcel(mode) {
+  if (!dashboardCache) return alert('Data alert belum dimuat.');
+  let rows = [];
+  if (mode === 'REORDER') {
+    rows = dashboardCache.reorderList || [];
+  } else if (mode === 'DEAD') {
+    rows = dashboardCache.deadStockList || [];
+  } else {
+    rows = [
+      ...(dashboardCache.reorderList || []),
+      ...(dashboardCache.overStockList || []),
+      ...(dashboardCache.deadStockList || [])
+    ];
+  }
+  if (!rows.length) return alert('Tidak ada item alert untuk mode ini.');
+
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Alert_Stok');
+  XLSX.writeFile(wb, `Alert_WMS_MAP_TCM_${mode}_${formatLocalDateInput(new Date())}.xlsx`);
+}
