@@ -14,12 +14,24 @@ let dailyStockCache = null;
 let cartItems = [];
 let soItems = [];
 let recapCache = [];
+let pendingTrxSummary = null;
+let trxSummaryModalInstance = null;
+let printPreviewModalInstance = null;
 let editMasterModalInstance = null;
 let barcodeScannerModalInstance = null;
 let barcodeScanTarget = null;
 let html5QrScannerInstance = null;
 let nativeScannerStream = null;
 let nativeScannerRafId = null;
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
 
 function isPitStopRole(user) {
   const u = user || currentUser || loadSessionUser();
@@ -133,16 +145,6 @@ function applyRolePermissions(user) {
 function showAppError(err) {
   const msg = (err && err.message) ? err.message : String(err || 'Terjadi kesalahan sistem.');
   alert('Error Sistem: ' + msg);
-}
-
-function scrollAlertBox(boxId, direction) {
-  const el = document.getElementById(boxId);
-  if (!el) return;
-  const targetTop = direction === 'top' ? 0 : el.scrollHeight;
-  el.scrollTop = targetTop;
-  try {
-    el.scrollTo({ top: targetTop, behavior: 'smooth' });
-  } catch (e) {}
 }
 
 function formatLocalDateInput(dateObj) {
@@ -428,6 +430,7 @@ function logout() {
   currentUser = null;
   cartItems = [];
   soItems = [];
+  pendingTrxSummary = null;
 
   const mainApp = document.getElementById('mainApp');
   const loginSection = document.getElementById('loginSection');
@@ -549,7 +552,7 @@ function renderTotalFisikBreakdown() {
         return `
           <div class="mb-3">
             <div class="d-flex justify-content-between small fw-bold mb-1">
-              <span>${j.label} <span class="text-muted fw-normal">(${j.count} item)</span></span>
+              <span>${escapeHtml(j.label)} <span class="text-muted fw-normal">(${j.count} item)</span></span>
               <span>${j.total}</span>
             </div>
             <div class="chart-bar-track">
@@ -563,7 +566,7 @@ function renderTotalFisikBreakdown() {
   document.getElementById('tfJenisTableBody').innerHTML = jenisSorted.length
     ? jenisSorted.map(j => `
         <tr>
-          <td class="fw-bold">${j.label}</td>
+          <td class="fw-bold">${escapeHtml(j.label)}</td>
           <td class="text-center">${j.count}</td>
           <td class="text-end fw-bold text-primary">${j.total}</td>
         </tr>
@@ -591,7 +594,7 @@ function buildLeftDailyRowsHtml(items) {
     let catCell = '';
     if (!renderedCats[cat]) {
       renderedCats[cat] = true;
-      catCell = `<td rowspan="${groupCounts[cat]}" class="daily-cat-cell">${cat}</td>`;
+      catCell = `<td rowspan="${groupCounts[cat]}" class="daily-cat-cell">${escapeHtml(cat)}</td>`;
     }
 
     let statusClass = '';
@@ -601,11 +604,11 @@ function buildLeftDailyRowsHtml(items) {
     return `
       <tr class="${statusClass}">
         ${catCell}
-        <td class="fw-bold">${item.partNumber}</td>
-        <td class="text-center fw-semibold">${item.item}</td>
+        <td class="fw-bold">${escapeHtml(item.partNumber)}</td>
+        <td class="text-center fw-semibold">${escapeHtml(item.item)}</td>
         <td class="daily-num-cell">${item.warehouse}</td>
         <td class="daily-num-cell">${item.pitStop}</td>
-        <td class="daily-total-cell" title="${item.statusLabel}">${item.total}</td>
+        <td class="daily-total-cell" title="${escapeHtml(item.statusLabel || '')}">${item.total}</td>
       </tr>
     `;
   }).join('');
@@ -628,7 +631,7 @@ function buildRightDailyRowsHtml(items) {
     let catCell = '';
     if (!renderedCats[cat]) {
       renderedCats[cat] = true;
-      catCell = `<td rowspan="${groupCounts[cat]}" class="daily-cat-cell">${cat}</td>`;
+      catCell = `<td rowspan="${groupCounts[cat]}" class="daily-cat-cell">${escapeHtml(cat)}</td>`;
     }
 
     let statusClass = '';
@@ -638,10 +641,10 @@ function buildRightDailyRowsHtml(items) {
     return `
       <tr class="${statusClass}">
         ${catCell}
-        <td class="text-center fw-bold">${item.item}</td>
+        <td class="text-center fw-bold">${escapeHtml(item.item)}</td>
         <td class="daily-num-cell">${item.warehouse}</td>
         <td class="daily-num-cell">${item.pitStop}</td>
-        <td class="daily-total-cell" title="${item.statusLabel}">${item.total}</td>
+        <td class="daily-total-cell" title="${escapeHtml(item.statusLabel || '')}">${item.total}</td>
       </tr>
     `;
   }).join('');
@@ -722,7 +725,7 @@ function renderAlertPageTables() {
   if (rBody) {
     rBody.innerHTML = (data.reorderList && data.reorderList.length)
       ? data.reorderList.map(i => `
-          <tr><td class="fw-bold">${i.partNumber}</td><td><span class="badge bg-secondary">${i.lokasi}</span></td><td class="text-danger fw-bold">${i.stock}</td><td>${i.minStock}</td></tr>
+          <tr><td class="fw-bold">${escapeHtml(i.partNumber)}</td><td><span class="badge bg-secondary">${escapeHtml(i.lokasi)}</span></td><td class="text-danger fw-bold">${i.stock}</td><td>${i.minStock}</td></tr>
         `).join('')
       : '<tr><td colspan="4" class="text-center text-muted py-3">Tidak ada item reorder</td></tr>';
   }
@@ -730,7 +733,7 @@ function renderAlertPageTables() {
   if (oBody) {
     oBody.innerHTML = (data.overStockList && data.overStockList.length)
       ? data.overStockList.map(i => `
-          <tr><td class="fw-bold">${i.partNumber}</td><td><span class="badge bg-secondary">${i.lokasi}</span></td><td class="text-info fw-bold">${i.stock}</td><td>${i.maxStock}</td></tr>
+          <tr><td class="fw-bold">${escapeHtml(i.partNumber)}</td><td><span class="badge bg-secondary">${escapeHtml(i.lokasi)}</span></td><td class="text-info fw-bold">${i.stock}</td><td>${i.maxStock}</td></tr>
         `).join('')
       : '<tr><td colspan="4" class="text-center text-muted py-3">Tidak ada item over stock</td></tr>';
   }
@@ -738,7 +741,7 @@ function renderAlertPageTables() {
   if (dBody) {
     dBody.innerHTML = (data.deadStockList && data.deadStockList.length)
       ? data.deadStockList.map(i => `
-          <tr><td class="fw-bold">${i.partNumber}</td><td>${i.stock}</td><td>${i.lastUpdate}</td></tr>
+          <tr><td class="fw-bold">${escapeHtml(i.partNumber)}</td><td>${i.stock}</td><td>${escapeHtml(i.lastUpdate)}</td></tr>
         `).join('')
       : '<tr><td colspan="3" class="text-center text-muted py-3">Tidak ada item dead stock</td></tr>';
   }
@@ -775,12 +778,12 @@ function openMovementPopup(type) {
   document.getElementById('movementTableBody').innerHTML = list.length
     ? list.map(m => `
         <tr>
-          <td class="fw-bold text-primary">${m.partNumber}</td>
-          <td>${m.namaPart}</td>
-          <td><span class="badge bg-dark">${m.lokasi}</span></td>
+          <td class="fw-bold text-primary">${escapeHtml(m.partNumber)}</td>
+          <td>${escapeHtml(m.namaPart)}</td>
+          <td><span class="badge bg-dark">${escapeHtml(m.lokasi)}</span></td>
           <td>${m.trxCount}x</td>
-          <td class="fw-bold">${m.totalMovedQty} ${m.satuan}</td>
-          <td class="fw-bold text-success">${m.stock} ${m.satuan}</td>
+          <td class="fw-bold">${m.totalMovedQty} ${escapeHtml(m.satuan)}</td>
+          <td class="fw-bold text-success">${m.stock} ${escapeHtml(m.satuan)}</td>
         </tr>
       `).join('')
     : '<tr><td colspan="6" class="text-center text-muted">Belum ada data pergerakan.</td></tr>';
@@ -801,7 +804,7 @@ async function loadMasterCache() {
 }
 
 // ============================================================================
-// KASIR IN / OUT / MUTASI / PAKAI_MUTASI / PIT_OUT & PRINT FORM
+// KASIR IN / OUT / MUTASI / PAKAI_MUTASI / PIT_OUT & RINGKASAN 1 LAYAR
 // ============================================================================
 function handleTrxTipeChange() {
   const tipeEl = document.getElementById('trxTipe');
@@ -851,8 +854,8 @@ function searchPartForKasir(kw) {
       ? `Total Stok: ${stokTotal} ${m.satuan}`
       : `Induk: ${stokInduk} | Pit: ${stokTambang}`;
     return `
-      <button type="button" class="list-group-item list-group-item-action py-1 small" onclick="addPartToCart('${m.partNumber}')">
-        <strong>${m.partNumber}</strong> - ${m.namaPart} <span class="badge bg-info text-dark float-end">${badgeText}</span>
+      <button type="button" class="list-group-item list-group-item-action py-1 small" onclick="addPartToCart('${escapeHtml(m.partNumber)}')">
+        <strong>${escapeHtml(m.partNumber)}</strong> - ${escapeHtml(m.namaPart)} <span class="badge bg-info text-dark float-end">${escapeHtml(badgeText)}</span>
       </button>
     `;
   }).join('');
@@ -889,23 +892,23 @@ function renderCart() {
     const stokInduk = c.stockGudangInduk !== undefined ? c.stockGudangInduk : Math.max(0, stokTotal - stokTambang);
     const qtyVal = c.qty !== undefined ? c.qty : 1;
 
-    let stokDisplay = `${stokTotal} ${c.satuan}`;
+    let stokDisplay = `${stokTotal} ${escapeHtml(c.satuan)}`;
     if (pitOnly || tipe === 'PIT_OUT') {
-      stokDisplay = `<div class="fw-bold text-danger">Total Stok: ${stokTotal} ${c.satuan}</div><div class="small text-muted">Saldo Pit: ${stokTambang} ${c.satuan}</div>`;
+      stokDisplay = `<div class="fw-bold text-danger">Total Stok: ${stokTotal} ${escapeHtml(c.satuan)}</div><div class="small text-muted">Saldo Pit: ${stokTambang} ${escapeHtml(c.satuan)}</div>`;
     } else if (tipe === 'MUTASI') {
-      stokDisplay = `<div class="fw-bold text-primary">Siap Mutasi: ${stokInduk} ${c.satuan}</div><div class="small text-muted">Pit: ${stokTambang} | Total: ${stokTotal}</div>`;
+      stokDisplay = `<div class="fw-bold text-primary">Siap Mutasi: ${stokInduk} ${escapeHtml(c.satuan)}</div><div class="small text-muted">Pit: ${stokTambang} | Total: ${stokTotal}</div>`;
     } else {
-      stokDisplay = `<div class="fw-bold">Induk: ${stokInduk} ${c.satuan}</div><div class="small text-muted">Pit: ${stokTambang} | Total: ${stokTotal}</div>`;
+      stokDisplay = `<div class="fw-bold">Induk: ${stokInduk} ${escapeHtml(c.satuan)}</div><div class="small text-muted">Pit: ${stokTambang} | Total: ${stokTotal}</div>`;
     }
 
     return `
       <tr>
         <td>
-          <div class="fw-bold">${c.partNumber}</div>
-          <div class="small text-muted">${c.namaPart}</div>
+          <div class="fw-bold">${escapeHtml(c.partNumber)}</div>
+          <div class="small text-muted">${escapeHtml(c.namaPart)}</div>
         </td>
         <td>
-          <span class="badge bg-secondary">${c.lokasi}</span>
+          <span class="badge bg-secondary">${escapeHtml(c.lokasi)}</span>
           <div class="small text-muted">Min:${c.minStock} / Max:${c.maxStock || '-'}</div>
         </td>
         <td>${stokDisplay}</td>
@@ -915,7 +918,138 @@ function renderCart() {
         <td><button class="btn btn-sm btn-outline-danger" onclick="cartItems.splice(${idx},1); renderCart()"><i class="bi bi-trash"></i></button></td>
       </tr>
     `;
-  }).join('');
+  }).join('') || '<tr><td colspan="7" class="text-center text-muted py-3">Keranjang masih kosong</td></tr>';
+}
+
+function buildOutboundFormHtml(trx) {
+  const rows = (trx.items || []).map((item, idx) => `
+    <tr>
+      <td class="text-center">${idx + 1}</td>
+      <td><strong>${escapeHtml(item.partNumber || '')}</strong> - ${escapeHtml(item.namaPart || '')}</td>
+      <td class="text-center">${Number(item.qty || 0)}</td>
+      <td class="text-center">${escapeHtml(item.satuan || 'Pcs')}</td>
+      <td>${escapeHtml(item.keteranganItem || item.keterangan || trx.keterangan || '-')}</td>
+    </tr>
+  `).join('');
+
+  return `
+    <div class="print-form-sheet">
+      <div class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-2">
+        <div>
+          <div class="fw-bold fs-6 text-primary">PT. Mitra Alam Persada</div>
+          <div class="small">Untuk Alamat : ${escapeHtml(trx.kepada || APP_CONFIG.DEFAULT_KEPADA || '-')}</div>
+          <div class="small">Nomor : <strong>${escapeHtml(trx.noTransaksi || '-')}</strong></div>
+          <div class="small">Tanggal : ${escapeHtml(trx.tanggal || trx.waktu || '-')}</div>
+          <div class="small">Status : ${escapeHtml(trx.statusLabel || trx.tipe || 'OUT')}</div>
+          <div class="small">Keterangan : ${escapeHtml(trx.keterangan || '-')}</div>
+        </div>
+        <div class="text-end small">
+          <div class="fw-bold">FORM PERLENGKAPAN KELUAR</div>
+          <div>Site TCM • Kutai Barat</div>
+          <div>Petugas: ${escapeHtml(trx.user || '-')}</div>
+          ${trx.karyawan ? `<div>Penerima: ${escapeHtml(trx.karyawan)}</div>` : ''}
+        </div>
+      </div>
+
+      <table class="table table-sm table-bordered mb-3">
+        <thead class="table-light">
+          <tr>
+            <th style="width:42px" class="text-center">No</th>
+            <th>Part Number &amp; Nama Part</th>
+            <th style="width:65px" class="text-center">Qty</th>
+            <th style="width:70px" class="text-center">Satuan</th>
+            <th>Keterangan</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+
+      <div class="d-flex justify-content-between text-center small pt-2">
+        <div style="width:30%">
+          <div>Dibuat Oleh,</div>
+          <div style="height:44px"></div>
+          <div>( ${escapeHtml(trx.user || 'Storeman')} )</div>
+        </div>
+        <div style="width:30%">
+          <div>Disetujui Oleh,</div>
+          <div style="height:44px"></div>
+          <div>( Logistik )</div>
+        </div>
+        <div style="width:30%">
+          <div>Diterima Oleh,</div>
+          <div style="height:44px"></div>
+          <div>( ${escapeHtml(trx.karyawan || 'Penerima')} )</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function openTrxSummaryModal(trxData) {
+  pendingTrxSummary = trxData;
+
+  const titleEl = document.getElementById('trxSummaryTitle');
+  const codeEl = document.getElementById('trxSummaryCode');
+  const tujuanEl = document.getElementById('trxSumTujuan');
+  const penerimaEl = document.getElementById('trxSumPenerima');
+  const ketEl = document.getElementById('trxSumKet');
+  const tbody = document.getElementById('trxSummaryListBody');
+
+  if (titleEl) titleEl.innerText = trxData.tipe === 'OUT' || trxData.tipe === 'PIT_OUT' ? 'List Barang Keluar' : 'Ringkasan Transaksi';
+  if (codeEl) codeEl.innerText = `No. Trx: ${trxData.noTransaksi || '-'}`;
+  if (tujuanEl) tujuanEl.innerText = trxData.kepada || APP_CONFIG.DEFAULT_KEPADA || '-';
+  if (penerimaEl) penerimaEl.innerText = trxData.karyawan || '-';
+  if (ketEl) ketEl.innerText = trxData.keterangan || '-';
+
+  if (tbody) {
+    tbody.innerHTML = (trxData.items || []).map(item => `
+      <tr>
+        <td>
+          <div class="fw-semibold">${escapeHtml(item.partNumber || '')}</div>
+          <div class="text-muted small">${escapeHtml(item.namaPart || '')}</div>
+        </td>
+        <td class="text-center fw-bold">${Number(item.qty || 0)}</td>
+        <td class="text-center">${escapeHtml(item.satuan || 'Pcs')}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="3" class="text-center text-muted">Tidak ada item</td></tr>';
+  }
+
+  const modalEl = document.getElementById('trxSummaryModal');
+  if (modalEl) {
+    trxSummaryModalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
+    trxSummaryModalInstance.show();
+  }
+}
+
+function cancelTrxSummary() {
+  pendingTrxSummary = null;
+  if (trxSummaryModalInstance) {
+    trxSummaryModalInstance.hide();
+  }
+}
+
+function saveAndPrintTrxSummary() {
+  if (!pendingTrxSummary) return;
+
+  const htmlForm = buildOutboundFormHtml(pendingTrxSummary);
+  const previewContent = document.getElementById('printPreviewContent');
+  const printArea = document.getElementById('printArea');
+  if (previewContent) previewContent.innerHTML = htmlForm;
+  if (printArea) printArea.innerHTML = htmlForm;
+
+  if (trxSummaryModalInstance) {
+    trxSummaryModalInstance.hide();
+  }
+
+  const previewModalEl = document.getElementById('printPreviewModal');
+  if (previewModalEl) {
+    printPreviewModalInstance = bootstrap.Modal.getOrCreateInstance(previewModalEl);
+    printPreviewModalInstance.show();
+  }
+}
+
+function triggerActualPrint() {
+  window.print();
 }
 
 async function processCheckout() {
@@ -933,6 +1067,8 @@ async function processCheckout() {
       const qtyNum = Number(c.qty) || 1;
       return {
         partNumber: c.partNumber,
+        namaPart: c.namaPart,
+        satuan: c.satuan || 'Pcs',
         qty: qtyNum,
         qtyDiterima: qtyNum,
         selisihManual: '',
@@ -945,7 +1081,11 @@ async function processCheckout() {
   try {
     const res = await window.WmsDb.submitTransaction(payload);
     if (res && res.success) {
-      printPerlengkapanKeluar(res);
+      const summaryData = {
+        ...payload,
+        ...res,
+        items: (res.items && res.items.length) ? res.items : payload.items
+      };
       cartItems = [];
       renderCart();
       document.getElementById('trxKeterangan').value = '';
@@ -956,111 +1096,13 @@ async function processCheckout() {
         refreshDashboard();
         loadRecap();
       }
+      openTrxSummaryModal(summaryData);
     } else {
       alert('Gagal: ' + ((res && res.message) || 'Transaksi gagal diproses.'));
     }
   } catch (err) {
     showAppError(err);
   }
-}
-
-function printPerlengkapanKeluar(trx) {
-  const printDiv = document.getElementById('printArea');
-  if (!printDiv) return;
-  printDiv.classList.remove('d-none');
-
-  const rowsHtml = (trx.items || []).map((item, idx) => `
-    <tr>
-      <td style="border: 1px solid #000; padding: 5px 7px; text-align: center;">${idx + 1}</td>
-      <td style="border: 1px solid #000; padding: 5px 7px;">${item.partNumber} - ${item.namaPart}</td>
-      <td style="border: 1px solid #000; padding: 5px 7px; text-align: center;">${item.qty}</td>
-      <td style="border: 1px solid #000; padding: 5px 7px; text-align: center;">${item.satuan || ''}</td>
-      <td style="border: 1px solid #000; padding: 5px 7px;">${item.keteranganItem || trx.keterangan || '-'}</td>
-    </tr>
-  `).join('');
-
-  printDiv.innerHTML = `
-    <div style="font-family: Arial, sans-serif; width: 100%; max-width: 195mm; min-height: 260mm; margin: 0 auto; color: #000; font-size: 11px; display: flex; flex-direction: column; justify-content: space-between;">
-      <div>
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px;">
-          <div style="width: 58%;">
-            <div style="font-size: 15px; font-weight: 700; font-style: italic; color: #1e3a8a; margin-bottom: 4px;">
-              PT. Mitra Alam Persada
-            </div>
-            <table style="width: 100%; border-collapse: collapse; font-size: 10.5px;">
-              <tr>
-                <td style="width: 95px; padding: 1.5px 0;">Untuk Alamat</td>
-                <td style="width: 12px; padding: 1.5px 0;">:</td>
-                <td style="padding: 1.5px 0;">${trx.kepada || APP_CONFIG.DEFAULT_KEPADA}</td>
-              </tr>
-              <tr>
-                <td style="padding: 1.5px 0;">Nomor</td>
-                <td style="padding: 1.5px 0;">:</td>
-                <td style="padding: 1.5px 0; font-weight: 600;">${trx.noTransaksi}</td>
-              </tr>
-              <tr>
-                <td style="padding: 1.5px 0;">Tanggal</td>
-                <td style="padding: 1.5px 0;">:</td>
-                <td style="padding: 1.5px 0;">${trx.tanggal || trx.waktu}</td>
-              </tr>
-              <tr>
-                <td style="padding: 1.5px 0;">Status</td>
-                <td style="padding: 1.5px 0;">:</td>
-                <td style="padding: 1.5px 0;">${trx.statusLabel || trx.tipe}</td>
-              </tr>
-              <tr>
-                <td style="padding: 1.5px 0;">Keterangan</td>
-                <td style="padding: 1.5px 0;">:</td>
-                <td style="padding: 1.5px 0;">${trx.keterangan || '-'}</td>
-              </tr>
-            </table>
-          </div>
-
-          <div style="width: 40%; text-align: right; font-size: 10.5px; line-height: 1.45;">
-            <div style="font-weight: 700;">FORM PERLENGKAPAN KELUAR</div>
-            <div>Site TCM • Kutai Barat</div>
-            <div>Petugas: ${trx.user || '-'}</div>
-            ${trx.karyawan ? `<div>Penerima: ${trx.karyawan}</div>` : ''}
-          </div>
-        </div>
-
-        <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px;">
-          <thead>
-            <tr style="background: #f1f5f9;">
-              <th style="border: 1px solid #000; padding: 6px; width: 42px;">No</th>
-              <th style="border: 1px solid #000; padding: 6px; text-align: left;">Part Number &amp; Nama Part</th>
-              <th style="border: 1px solid #000; padding: 6px; width: 70px;">Qty</th>
-              <th style="border: 1px solid #000; padding: 6px; width: 70px;">Satuan</th>
-              <th style="border: 1px solid #000; padding: 6px; text-align: left;">Keterangan</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rowsHtml}
-          </tbody>
-        </table>
-      </div>
-
-      <div style="display: flex; justify-content: space-between; text-align: center; font-size: 10.5px; margin-top: 24px;">
-        <div style="width: 30%;">
-          <div>Dibuat Oleh,</div>
-          <div style="height: 55px;"></div>
-          <div>( ${trx.user || 'Storeman'} )</div>
-        </div>
-        <div style="width: 30%;">
-          <div>Disetujui Oleh,</div>
-          <div style="height: 55px;"></div>
-          <div>( Logistik )</div>
-        </div>
-        <div style="width: 30%;">
-          <div>Diterima Oleh,</div>
-          <div style="height: 55px;"></div>
-          <div>( ${trx.karyawan || 'Penerima'} )</div>
-        </div>
-      </div>
-    </div>
-  `;
-
-  window.print();
 }
 
 // ============================================================================
@@ -1147,11 +1189,11 @@ function renderMasterTable(list) {
     if (m.maxStock > 0 && m.stock > m.maxStock) badge = '<span class="badge bg-info text-dark">Over</span>';
     return `
       <tr>
-        <td class="fw-bold text-primary">${m.partNumber}</td>
-        <td>${m.namaPart}</td>
-        <td>${m.typeUnit}</td>
-        <td><span class="badge bg-secondary">${m.lokasi}</span></td>
-        <td class="fw-bold">${m.stock} ${m.satuan}</td>
+        <td class="fw-bold text-primary">${escapeHtml(m.partNumber)}</td>
+        <td>${escapeHtml(m.namaPart)}</td>
+        <td>${escapeHtml(m.typeUnit)}</td>
+        <td><span class="badge bg-secondary">${escapeHtml(m.lokasi)}</span></td>
+        <td class="fw-bold">${m.stock} ${escapeHtml(m.satuan)}</td>
         <td>${m.minStock}</td>
         <td>${m.maxStock || '-'}</td>
         <td>${badge}</td>
@@ -1271,27 +1313,27 @@ function renderKatalog(kw) {
     : pool;
 
   grid.innerHTML = filtered.slice(0, 60).map(m => {
-    const imgSrc = m.fotoUrl || '[https://placehold.co/400x200/e2e8f0/475569?text=No+Image](https://placehold.co/400x200/e2e8f0/475569?text=No+Image)';
+    const imgSrc = m.fotoUrl || 'https://placehold.co/400x200/e2e8f0/475569?text=No+Image';
     const stokInfo = pitOnly
-      ? `<span class="badge bg-info text-dark">Pit: ${m.stockTambang} | Total: ${m.stock} ${m.satuan}</span>`
-      : `<span class="badge bg-primary">Stok: ${m.stock} ${m.satuan}</span>`;
+      ? `<span class="badge bg-info text-dark">Pit: ${m.stockTambang} | Total: ${m.stock} ${escapeHtml(m.satuan)}</span>`
+      : `<span class="badge bg-primary">Stok: ${m.stock} ${escapeHtml(m.satuan)}</span>`;
 
     return `
       <div class="col-sm-6 col-md-4 col-lg-3">
         <div class="card catalog-card h-100 bg-white">
-          <img src="${imgSrc}" class="card-img-top catalog-img" alt="${m.namaPart}" loading="lazy">
+          <img src="${escapeHtml(imgSrc)}" class="card-img-top catalog-img" alt="${escapeHtml(m.namaPart)}" loading="lazy">
           <div class="card-body d-flex flex-column justify-content-between">
             <div>
               <div class="d-flex justify-content-between align-items-start gap-1 mb-1">
-                <span class="fw-bold text-primary small">${m.partNumber}</span>
-                <span class="badge bg-secondary">${m.lokasi || '-'}</span>
+                <span class="fw-bold text-primary small">${escapeHtml(m.partNumber)}</span>
+                <span class="badge bg-secondary">${escapeHtml(m.lokasi || '-')}</span>
               </div>
-              <h6 class="fw-bold mb-1">${m.namaPart}</h6>
-              <div class="small text-muted mb-2">${m.typeUnit} • ${m.jenisPart}</div>
+              <h6 class="fw-bold mb-1">${escapeHtml(m.namaPart)}</h6>
+              <div class="small text-muted mb-2">${escapeHtml(m.typeUnit)} • ${escapeHtml(m.jenisPart)}</div>
             </div>
             <div class="d-flex justify-content-between align-items-center pt-2 border-top">
               ${stokInfo}
-              <button type="button" class="btn btn-sm btn-outline-success" onclick="addPartToCart('${m.partNumber}'); switchPage('kasir')">
+              <button type="button" class="btn btn-sm btn-outline-success" onclick="addPartToCart('${escapeHtml(m.partNumber)}'); switchPage('kasir')">
                 <i class="bi bi-cart-plus"></i>
               </button>
             </div>
@@ -1312,8 +1354,8 @@ function searchPartForOpname(kw) {
   const q = kw.toLowerCase();
   const matches = masterCache.filter(i => i.partNumber.toLowerCase().includes(q) || i.namaPart.toLowerCase().includes(q)).slice(0, 8);
   drop.innerHTML = matches.map(m => `
-    <button type="button" class="list-group-item list-group-item-action py-1 small" onclick="addPartToOpname('${m.partNumber}')">
-      <strong>${m.partNumber}</strong> - ${m.namaPart} <span class="badge bg-secondary float-end">Stok: ${m.stock} | Pit: ${m.stockTambang}</span>
+    <button type="button" class="list-group-item list-group-item-action py-1 small" onclick="addPartToOpname('${escapeHtml(m.partNumber)}')">
+      <strong>${escapeHtml(m.partNumber)}</strong> - ${escapeHtml(m.namaPart)} <span class="badge bg-secondary float-end">Stok: ${m.stock} | Pit: ${m.stockTambang}</span>
     </button>
   `).join('');
 }
@@ -1353,15 +1395,15 @@ function renderOpnameTable() {
 
     return `
       <tr>
-        <td><div class="fw-bold">${s.partNumber}</div><div class="small text-muted">${s.namaPart}</div></td>
-        <td><span class="badge bg-secondary">${s.lokasi}</span></td>
-        <td class="fw-bold">${s.sistem} ${s.satuan}</td>
+        <td><div class="fw-bold">${escapeHtml(s.partNumber)}</div><div class="small text-muted">${escapeHtml(s.namaPart)}</div></td>
+        <td><span class="badge bg-secondary">${escapeHtml(s.lokasi)}</span></td>
+        <td class="fw-bold">${s.sistem} ${escapeHtml(s.satuan)}</td>
         <td><input type="number" min="0" class="form-control form-control-sm" value="${s.fisik}" oninput="soItems[${idx}].fisik = Number(this.value) || 0; renderOpnameTable()"></td>
         <td>${selisihText}</td>
         <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="soItems.splice(${idx},1); renderOpnameTable()"><i class="bi bi-trash"></i></button></td>
       </tr>
     `;
-  }).join('');
+  }).join('') || '<tr><td colspan="6" class="text-center text-muted">Belum ada barang dipilih</td></tr>';
 }
 
 async function processStockOpname() {
@@ -1470,7 +1512,7 @@ async function loadRecap() {
     if (summaryEl) {
       if (unitQuery) {
         const totalQtyUnit = recapCache.reduce((acc, item) => acc + (Number(item.qty) || 0), 0);
-        summaryEl.innerHTML = `Unit <strong>"${document.getElementById('recapUnit').value.trim()}"</strong>: <strong>${recapCache.length}</strong> transaksi • Total Qty: <strong>${totalQtyUnit}</strong>`;
+        summaryEl.innerHTML = `Unit <strong>"${escapeHtml(document.getElementById('recapUnit').value.trim())}"</strong>: <strong>${recapCache.length}</strong> transaksi • Total Qty: <strong>${totalQtyUnit}</strong>`;
       } else {
         summaryEl.innerText = `${recapCache.length} transaksi ditemukan`;
       }
@@ -1479,21 +1521,21 @@ async function loadRecap() {
     tbody.innerHTML = recapCache.length
       ? recapCache.map(r => `
           <tr>
-            <td class="fw-bold text-nowrap">${r.noTrx}</td>
-            <td class="text-nowrap">${r.waktu}</td>
-            <td><span class="badge bg-primary">${r.tipe}</span></td>
-            <td class="fw-bold">${r.partNumber}</td>
-            <td>${r.namaPart}</td>
-            <td><span class="badge bg-light text-dark border">${r.unitLabel}</span></td>
-            <td>${r.lokasi}</td>
+            <td class="fw-bold text-nowrap">${escapeHtml(r.noTrx)}</td>
+            <td class="text-nowrap">${escapeHtml(r.waktu)}</td>
+            <td><span class="badge bg-primary">${escapeHtml(r.tipe)}</span></td>
+            <td class="fw-bold">${escapeHtml(r.partNumber)}</td>
+            <td>${escapeHtml(r.namaPart)}</td>
+            <td><span class="badge bg-light text-dark border">${escapeHtml(r.unitLabel)}</span></td>
+            <td>${escapeHtml(r.lokasi)}</td>
             <td class="text-end">${r.qty}</td>
             <td class="text-end">${r.qtyDiterima}</td>
             <td class="text-end">${r.selisihTerima}</td>
-            <td>${r.satuan}</td>
+            <td>${escapeHtml(r.satuan)}</td>
             <td class="text-end">${r.stockSebelum}</td>
             <td class="text-end fw-bold">${r.stockSesudah}</td>
-            <td>${r.keterangan}</td>
-            <td>${r.user}</td>
+            <td>${escapeHtml(r.keterangan)}</td>
+            <td>${escapeHtml(r.user)}</td>
           </tr>
         `).join('')
       : '<tr><td colspan="15" class="text-center text-muted py-3">Tidak ada data transaksi pada filter ini.</td></tr>';

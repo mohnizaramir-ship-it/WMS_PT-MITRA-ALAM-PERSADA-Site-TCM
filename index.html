@@ -227,7 +227,6 @@
           </div>
         </div>
 
-        <!-- Pop-up Akses Cepat Mobile (Tanpa Judul Bagian) -->
         <div class="d-lg-none mb-3">
           <div class="quick-hub-grid">
             <button type="button" class="quick-hub-btn" onclick="switchPage('kasir')">
@@ -305,7 +304,6 @@
 
         </div>
 
-        <!-- Fast & Slow Moving (Kartu Persegi Seragam) -->
         <div class="row g-3 mb-2">
 
           <div class="col-6">
@@ -1095,6 +1093,84 @@
     </button>
   </nav>
 
+</div>
+
+
+<!-- =========================================================
+     MODAL RINGKASAN TRANSAKSI (SAVE & CANCEL - 1 LAYAR)
+========================================================= -->
+<div class="modal fade" id="trxSummaryModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable trx-summary-dialog">
+    <div class="modal-content trx-summary-content">
+
+      <div class="modal-header py-2 px-3 bg-primary text-white">
+        <div class="d-flex flex-column">
+          <span class="fw-bold small" id="trxSummaryTitle">Ringkasan Transaksi</span>
+          <small class="text-white-50" id="trxSummaryCode">No. Trx: -</small>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+
+      <div class="modal-body p-2 p-sm-3 trx-summary-body">
+        <div class="trx-meta-compact mb-2 small">
+          <div><strong>Tujuan/Unit:</strong> <span id="trxSumTujuan">-</span></div>
+          <div><strong>Penerima:</strong> <span id="trxSumPenerima">-</span></div>
+          <div><strong>Ket.:</strong> <span id="trxSumKet">-</span></div>
+        </div>
+
+        <div class="table-responsive trx-summary-list">
+          <table class="table table-sm table-bordered align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Barang</th>
+                <th class="text-center" style="width:62px">Qty</th>
+                <th class="text-center" style="width:65px">Sat.</th>
+              </tr>
+            </thead>
+            <tbody id="trxSummaryListBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer py-2 px-3 gap-2 justify-content-between trx-summary-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm flex-fill" onclick="cancelTrxSummary()">
+          <i class="bi bi-x-circle me-1"></i> Cancel
+        </button>
+        <button type="button" class="btn btn-primary btn-sm flex-fill fw-semibold" onclick="saveAndPrintTrxSummary()">
+          <i class="bi bi-check2-circle me-1"></i> Save &amp; Print
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- =========================================================
+     MODAL PREVIEW FORM CETAK (RESPONSIF 1 LAYAR HP)
+========================================================= -->
+<div class="modal fade" id="printPreviewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header py-2 px-3">
+        <h6 class="modal-title fw-bold mb-0">Form Barang Keluar</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <div class="modal-body p-2 p-sm-3 bg-light">
+        <div class="table-responsive bg-white p-2 rounded border">
+          <div id="printPreviewContent"></div>
+        </div>
+      </div>
+      <div class="modal-footer py-2 px-3 gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">
+          Tutup
+        </button>
+        <button type="button" class="btn btn-primary btn-sm fw-semibold" onclick="triggerActualPrint()">
+          <i class="bi bi-printer me-1"></i> Cetak Form
+        </button>
+      </div>
+    </div>
+  </div>
 </div>
 
 
