@@ -216,26 +216,19 @@
 
 
       <!-- ===================================================
-           DASHBOARD
+           DASHBOARD (CLEAN 1 LAYAR)
       ==================================================== -->
       <section id="page-dashboard" class="app-page">
 
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-          <div>
-            <h4 class="fw-bold text-dark mb-1">General Report &amp; Dashboard Gudang</h4>
-            <div id="dashboardRoleNote" class="text-muted small">
-              Ringkasan stok &amp; pergerakan barang PT Mitra Alam Persada
-            </div>
+        <div class="mb-3">
+          <h4 class="fw-bold text-dark mb-1">General Report &amp; Dashboard Gudang</h4>
+          <div id="dashboardRoleNote" class="text-muted small">
+            Ringkasan stok &amp; pergerakan barang PT Mitra Alam Persada
           </div>
-
-          <button class="btn btn-reload-clean btn-sm" onclick="refreshDashboard()">
-            <i class="bi bi-arrow-clockwise me-1"></i> Reload Data
-          </button>
         </div>
 
-        <!-- Akses Cepat Mobile (Seirama Ilustrasi) -->
+        <!-- Pop-up Akses Cepat Mobile (Tanpa Judul Bagian) -->
         <div class="d-lg-none mb-3">
-          <div class="section-mini-title mb-2">Akses Cepat Gudang</div>
           <div class="quick-hub-grid">
             <button type="button" class="quick-hub-btn" onclick="switchPage('kasir')">
               <span class="quick-hub-icon"><i class="bi bi-box-arrow-up-right"></i></span>
@@ -256,12 +249,12 @@
           </div>
         </div>
 
-        <div class="row g-3 mb-4">
+        <div class="row g-3 mb-3">
 
           <div class="col-6 col-xl-3">
             <div class="card report-card h-100" onclick="switchPage('master')" style="cursor:pointer;">
               <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
                   <span class="report-icon icon-blue"><i class="bi bi-box-seam"></i></span>
                   <span class="report-pill pill-blue">Master</span>
                 </div>
@@ -274,7 +267,7 @@
           <div class="col-6 col-xl-3">
             <div class="card report-card h-100" onclick="switchPage('totalfisik')" style="cursor:pointer;">
               <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
                   <span class="report-icon icon-green"><i class="bi bi-layers"></i></span>
                   <span class="report-pill pill-green">Aktif</span>
                 </div>
@@ -287,7 +280,7 @@
           <div class="col-6 col-xl-3">
             <div class="card report-card h-100" onclick="switchPage('alert')" style="cursor:pointer;">
               <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
                   <span class="report-icon icon-amber"><i class="bi bi-exclamation-circle"></i></span>
                   <span class="report-pill pill-amber">Pantau</span>
                 </div>
@@ -300,7 +293,7 @@
           <div class="col-6 col-xl-3">
             <div class="card report-card h-100" onclick="switchPage('alert')" style="cursor:pointer;">
               <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
                   <span class="report-icon icon-red"><i class="bi bi-archive"></i></span>
                   <span class="report-pill pill-red">Pasif</span>
                 </div>
@@ -312,45 +305,45 @@
 
         </div>
 
-        <div class="row g-3 mb-4">
+        <!-- Fast & Slow Moving (Kartu Persegi Seragam) -->
+        <div class="row g-3 mb-2">
 
-          <div class="col-md-6">
-            <div class="card report-card h-100">
-              <div class="card-body d-flex justify-content-between align-items-center">
-                <div>
-                  <div class="text-muted small fw-semibold mb-1">Fast Moving</div>
-                  <button type="button" class="btn btn-link p-0 report-value text-decoration-none text-primary"
-                    onclick="openMovementPopup('FAST')">
-                    <span id="dashFastCount">0</span>
-                    <i class="bi bi-box-arrow-up-right fs-6 ms-1"></i>
-                  </button>
-                  <div class="small text-muted mt-1">Pergerakan 3 hari terakhir</div>
+          <div class="col-6">
+            <div class="card report-card square-stat-card h-100" onclick="openMovementPopup('FAST')" style="cursor:pointer;">
+              <div class="card-body d-flex flex-column justify-content-between">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="report-icon icon-green"><i class="bi bi-lightning-charge"></i></span>
+                  <span class="report-pill pill-green">3 Hari</span>
                 </div>
-                <span class="report-pill pill-green">Lihat Detail</span>
+                <div id="dashFastCount" class="report-value text-primary">0</div>
+                <div>
+                  <div class="fw-semibold small text-dark">Fast Moving</div>
+                  <div class="report-label mt-0">Lihat Detail</div>
+                </div>
               </div>
             </div>
           </div>
 
-          <div class="col-md-6">
-            <div class="card report-card h-100">
-              <div class="card-body d-flex justify-content-between align-items-center">
-                <div>
-                  <div class="text-muted small fw-semibold mb-1">Slow Moving</div>
-                  <button type="button" class="btn btn-link p-0 report-value text-decoration-none text-primary"
-                    onclick="openMovementPopup('SLOW')">
-                    <span id="dashSlowCount">0</span>
-                    <i class="bi bi-box-arrow-up-right fs-6 ms-1"></i>
-                  </button>
-                  <div class="small text-muted mt-1">Pergerakan 7 hari terakhir</div>
+          <div class="col-6">
+            <div class="card report-card square-stat-card h-100" onclick="openMovementPopup('SLOW')" style="cursor:pointer;">
+              <div class="card-body d-flex flex-column justify-content-between">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="report-icon icon-blue"><i class="bi bi-hourglass-split"></i></span>
+                  <span class="report-pill pill-blue">7 Hari</span>
                 </div>
-                <span class="report-pill pill-blue">Lihat Detail</span>
+                <div id="dashSlowCount" class="report-value text-primary">0</div>
+                <div>
+                  <div class="fw-semibold small text-dark">Slow Moving</div>
+                  <div class="report-label mt-0">Lihat Detail</div>
+                </div>
               </div>
             </div>
           </div>
 
         </div>
 
-        <div class="row g-3">
+        <!-- Tabel Alert di Dashboard disembunyikan agar Dashboard clean 1 layar (tetap tersedia di halaman Alert Stok) -->
+        <div class="row g-3 d-none">
 
           <div class="col-lg-6">
             <div class="card clean-panel h-100">
@@ -1121,19 +1114,19 @@
     </main>
   </div>
 
-  <!-- BOTTOM NAVIGATION BAR (MOBILE) -->
+  <!-- BOTTOM NAVIGATION BAR (MOBILE - KASIR DI TENGAH) -->
   <nav id="mobileBottomNav" class="mobile-bottom-nav d-lg-none" aria-label="Navigasi Bawah">
     <button type="button" class="bottom-nav-item active" data-nav="dashboard" onclick="switchPage('dashboard', this)">
       <i class="bi bi-house-door-fill"></i>
       <span>Beranda</span>
     </button>
-    <button type="button" class="bottom-nav-item" data-nav="kasir" onclick="switchPage('kasir', this)">
-      <i class="bi bi-cart-check-fill"></i>
-      <span>Kasir</span>
-    </button>
-    <button type="button" class="bottom-nav-item bottom-nav-center" data-nav="opname" onclick="switchPage('opname', this)">
+    <button type="button" class="bottom-nav-item" data-nav="opname" onclick="switchPage('opname', this)">
       <i class="bi bi-clipboard-check-fill"></i>
       <span>Opname</span>
+    </button>
+    <button type="button" class="bottom-nav-item bottom-nav-center" data-nav="kasir" onclick="switchPage('kasir', this)">
+      <i class="bi bi-cart-check-fill"></i>
+      <span>Kasir</span>
     </button>
     <button type="button" class="bottom-nav-item" data-nav="katalog" onclick="switchPage('katalog', this)">
       <i class="bi bi-grid-fill"></i>

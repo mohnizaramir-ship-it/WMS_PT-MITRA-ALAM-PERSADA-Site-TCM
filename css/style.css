@@ -357,14 +357,6 @@ html, body {
   font-size: 1rem;
 }
 
-.section-mini-title {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: #475569;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
-
 .mobile-bottom-nav {
   position: fixed;
   bottom: 0;
@@ -409,8 +401,8 @@ html, body {
 .bottom-nav-center {
   background: var(--royal-blue);
   color: #ffffff !important;
-  width: 50px;
-  height: 50px;
+  width: 52px;
+  height: 52px;
   border-radius: 16px !important;
   margin-top: -16px;
   box-shadow: 0 8px 18px rgba(28, 63, 170, 0.34);
@@ -524,14 +516,31 @@ html, body {
   box-shadow: 0 12px 24px rgba(28, 63, 170, 0.09);
 }
 
+.square-stat-card {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+}
+
+.square-stat-card .card-body {
+  padding: 14px;
+}
+
+@media (min-width: 768px) {
+  .square-stat-card {
+    aspect-ratio: auto;
+    min-height: 150px;
+  }
+}
+
 .report-icon {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
 }
 
 .icon-blue { background: #eff6ff; color: #1d4ed8; }
@@ -540,7 +549,7 @@ html, body {
 .icon-red { background: #fef2f2; color: #dc2626; }
 
 .report-pill {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;
@@ -552,14 +561,14 @@ html, body {
 .pill-red { background: #ef4444; color: #ffffff; }
 
 .report-value {
-  font-size: 1.75rem;
+  font-size: 1.65rem;
   font-weight: 700;
   color: #0f172a;
   line-height: 1.2;
 }
 
 .report-label {
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   color: var(--text-muted-soft);
   margin-top: 2px;
 }

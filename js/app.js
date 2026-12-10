@@ -180,6 +180,32 @@ function loadSavedPage() {
   }
 }
 
+function registerBackToDashboardReload_() {
+  try {
+    if (!window.history.state || !window.history.state.wmsGuard) {
+      window.history.replaceState({ wmsGuard: true, page: 'dashboard' }, '', window.location.href);
+      window.history.pushState({ wmsGuard: true, page: 'app' }, '', window.location.href);
+    }
+  } catch (e) {}
+
+  window.addEventListener('popstate', function() {
+    const activeUser = currentUser || loadSessionUser();
+    if (!activeUser) return;
+    stopBarcodeScanner();
+    if (!isPitStopRole(activeUser)) {
+      switchPage('dashboard', null, true);
+      refreshDashboard();
+      loadMasterCache();
+    } else {
+      switchPage('katalog', null, true);
+      loadMasterCache();
+    }
+    try {
+      window.history.pushState({ wmsGuard: true, page: 'app' }, '', window.location.href);
+    } catch (e) {}
+  });
+}
+
 function activateMainAppUI(user, targetPage) {
   currentUser = user;
   applyRolePermissions(currentUser);
@@ -202,6 +228,7 @@ document.addEventListener('DOMContentLoaded', function() {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
+  registerBackToDashboardReload_();
   const scannerModalEl = document.getElementById('barcodeScannerModal');
   if (scannerModalEl) {
     scannerModalEl.addEventListener('hidden.bs.modal', stopBarcodeScanner);
@@ -670,18 +697,6 @@ async function refreshDashboard() {
     document.getElementById('dashDeadStock').innerText = data.deadStockCount || 0;
     document.getElementById('dashFastCount').innerText = data.fastMovingCount || 0;
     document.getElementById('dashSlowCount').innerText = data.slowMovingCount || 0;
-
-    document.getElementById('reorderTableBody').innerHTML = (data.reorderList || []).map(i => `
-      <tr><td class="fw-bold">${i.partNumber}</td><td><span class="badge bg-secondary">${i.lokasi}</span></td><td class="text-danger fw-bold">${i.stock}</td><td>${i.minStock}</td></tr>
-    `).join('');
-
-    document.getElementById('overStockTableBody').innerHTML = (data.overStockList || []).map(i => `
-      <tr><td class="fw-bold">${i.partNumber}</td><td><span class="badge bg-secondary">${i.lokasi}</span></td><td class="text-info fw-bold">${i.stock}</td><td>${i.maxStock}</td></tr>
-    `).join('');
-
-    document.getElementById('deadStockTableBody').innerHTML = (data.deadStockList || []).map(i => `
-      <tr><td class="fw-bold">${i.partNumber}</td><td>${i.stock}</td><td>${i.lastUpdate}</td></tr>
-    `).join('');
 
     renderAlertPageTables();
   } catch (err) {
@@ -1182,7 +1197,7 @@ function renderKatalog(kw) {
     : pool;
 
   grid.innerHTML = filtered.slice(0, 60).map(m => {
-    const imgSrc = m.fotoUrl || 'https://placehold.co/400x200/e2e8f0/475569?text=No+Image';
+    const imgSrc = m.fotoUrl || '[https://placehold.co/400x200/e2e8f0/475569?text=No+Image](https://placehold.co/400x200/e2e8f0/475569?text=No+Image)';
     const stokInfo = pitOnly
       ? `<span class="badge bg-info text-dark">Pit: ${m.stockTambang} | Total: ${m.stock} ${m.satuan}</span>`
       : `<span class="badge bg-primary">Stok: ${m.stock} ${m.satuan}</span>`;
