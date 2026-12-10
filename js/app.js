@@ -3,6 +3,7 @@
 // ============================================================================
 const SESSION_USER_KEY = 'wms_map_tcm_session_user';
 const SESSION_PAGE_KEY = 'wms_map_tcm_active_page';
+const SETTING_ACCOUNTS_STORAGE_KEY = 'wms_map_tcm_accounts_v1';
 const MASTER_VISIBLE_LIMIT = 12;
 
 let currentUser = null;
@@ -14,6 +15,7 @@ let dailyStockCache = null;
 let cartItems = [];
 let soItems = [];
 let recapCache = [];
+let settingAccountsCache = [];
 let pendingTrxSummary = null;
 let trxSummaryModalInstance = null;
 let printPreviewModalInstance = null;
@@ -45,6 +47,12 @@ function isPitStopRole(user) {
   return ['PIT', 'PITSTOP', 'PIT_STOP', 'GUDANG_TAMBANG', 'TAMBANG', 'PIT_TEAM'].includes(roleStr);
 }
 
+function isSupervisorRole(user) {
+  const u = user || currentUser || loadSessionUser();
+  const roleStr = String((u && u.role) || '').trim().toUpperCase();
+  return ['SUPERVISOR', 'SPV'].includes(roleStr);
+}
+
 function toggleMobileSidebar(forceState) {
   const sidebar = document.getElementById('sidebarCol');
   const backdrop = document.getElementById('sidebarBackdrop');
@@ -62,6 +70,7 @@ function syncBottomNav(pageId) {
 
 function applyRolePermissions(user) {
   const pitOnly = isPitStopRole(user);
+  const supervisor = isSupervisorRole(user);
   const roleLabel = String((user && user.role) || (pitOnly ? 'PITSTOP' : 'ADMIN')).toUpperCase();
 
   const roleBadge = document.getElementById('roleBadge');
@@ -81,12 +90,14 @@ function applyRolePermissions(user) {
   }
 
   const visibleForPit = ['katalog', 'kasir', 'opname'];
-  const allMenuIds = ['dashboard', 'dailystock', 'kasir', 'master', 'katalog', 'totalfisik', 'alert', 'opname', 'recap'];
+  const allMenuIds = ['dashboard', 'dailystock', 'kasir', 'master', 'katalog', 'totalfisik', 'alert', 'opname', 'recap', 'setting'];
 
   allMenuIds.forEach(id => {
     const menuEl = document.getElementById('menu-' + id);
     if (!menuEl) return;
-    if (pitOnly) {
+    if (id === 'setting') {
+      menuEl.classList.toggle('d-none', !supervisor);
+    } else if (pitOnly) {
       menuEl.classList.toggle('d-none', !visibleForPit.includes(id));
     } else {
       menuEl.classList.remove('d-none');
@@ -225,9 +236,13 @@ function activateMainAppUI(user, targetPage) {
   document.getElementById('mainApp').classList.remove('d-none');
 
   const pitOnly = isPitStopRole(currentUser);
+  const supervisor = isSupervisorRole(currentUser);
   let pageToShow = targetPage || loadSavedPage() || (pitOnly ? 'katalog' : 'dashboard');
   if (pitOnly && !['katalog', 'kasir', 'opname'].includes(pageToShow)) {
     pageToShow = 'katalog';
+  }
+  if (pageToShow === 'setting' && !supervisor) {
+    pageToShow = pitOnly ? 'katalog' : 'dashboard';
   }
 
   const navEl = document.querySelector(`.nav-link-custom[onclick*="'${pageToShow}'"]`);
@@ -249,6 +264,160 @@ document.addEventListener('DOMContentLoaded', function() {
     activateMainAppUI(savedUser, loadSavedPage());
   }
 });
+
+// ============================================================================
+// MENU SETTING AKUN & ROLE (KHUSUS SUPERVISOR)
+// ============================================================================
+function getDefaultAccountsList_() {
+  return [
+    { nama: 'Supervisor Site', username: 'supervisor', role: 'SUPERVISOR' },
+    { nama: 'Admin Gudang', username: 'admin', role: 'ADMIN' },
+    { nama: 'Pitstop Tambang', username: 'pitstop', role: 'PITSTOP' }
+  ];
+}
+
+function loadSettingAccounts() {
+  try {
+    const raw = localStorage.getItem(SETTING_ACCOUNTS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        settingAccountsCache = parsed;
+        return settingAccountsCache;
+      }
+    }
+  } catch (e) {}
+
+  settingAccountsCache = getDefaultAccountsList_();
+  if (currentUser && currentUser.username) {
+    const exists = settingAccountsCache.some(
+      a => String(a.username || '').toLowerCase() === String(currentUser.username || '').toLowerCase()
+    );
+    if (!exists) {
+      settingAccountsCache.unshift({
+        nama: currentUser.nama || currentUser.username,
+        username: currentUser.username,
+        role: String(currentUser.role || 'ADMIN').toUpperCase()
+      });
+    }
+  }
+  return settingAccountsCache;
+}
+
+function saveSettingAccountsToStorage(list) {
+  settingAccountsCache = Array.isArray(list) ? list : [];
+  try {
+    localStorage.setItem(SETTING_ACCOUNTS_STORAGE_KEY, JSON.stringify(settingAccountsCache));
+  } catch (e) {}
+}
+
+function renderSettingAccountsTable() {
+  const tbody = document.getElementById('settingAccountTableBody');
+  if (!tbody) return;
+
+  const list = loadSettingAccounts();
+  tbody.innerHTML = list.length
+    ? list.map((acc, idx) => `
+        <tr>
+          <td class="fw-semibold">${escapeHtml(acc.nama || '')}</td>
+          <td>${escapeHtml(acc.username || '')}</td>
+          <td><span class="badge bg-primary">${escapeHtml(String(acc.role || '').toUpperCase())}</span></td>
+          <td class="text-center">
+            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="editSettingAccount(${idx})">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="deleteSettingAccount(${idx})">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('')
+    : '<tr><td colspan="4" class="text-center text-muted py-3">Belum ada akun terdaftar.</td></tr>';
+}
+
+function resetSettingAccountForm() {
+  const form = document.getElementById('formSettingAccount');
+  if (form) form.reset();
+}
+
+function editSettingAccount(index) {
+  if (!isSupervisorRole(currentUser)) {
+    return alert('Akses ditolak: menu Setting hanya untuk Supervisor.');
+  }
+  const acc = settingAccountsCache[index];
+  if (!acc) return;
+  document.getElementById('setAccNama').value = acc.nama || '';
+  document.getElementById('setAccUsername').value = acc.username || '';
+  document.getElementById('setAccPassword').value = '';
+  document.getElementById('setAccRole').value = String(acc.role || 'ADMIN').toUpperCase();
+}
+
+function deleteSettingAccount(index) {
+  if (!isSupervisorRole(currentUser)) {
+    return alert('Akses ditolak: menu Setting hanya untuk Supervisor.');
+  }
+  const acc = settingAccountsCache[index];
+  if (!acc) return;
+  if (!confirm(`Hapus akun "${acc.username}"?`)) return;
+
+  const nextList = settingAccountsCache.filter((_, i) => i !== index);
+  saveSettingAccountsToStorage(nextList);
+  renderSettingAccountsTable();
+}
+
+async function handleSaveSettingAccount(e) {
+  e.preventDefault();
+  if (!isSupervisorRole(currentUser)) {
+    return alert('Akses ditolak: hanya role Supervisor yang dapat mengubah Setting akun/role.');
+  }
+
+  const nama = String(document.getElementById('setAccNama')?.value || '').trim();
+  const username = String(document.getElementById('setAccUsername')?.value || '').trim();
+  const password = String(document.getElementById('setAccPassword')?.value || '');
+  const role = String(document.getElementById('setAccRole')?.value || 'ADMIN').trim().toUpperCase();
+
+  if (!nama || !username || !role) {
+    return alert('Nama, Username, dan Role wajib diisi.');
+  }
+
+  const btn = document.getElementById('btnSaveSettingAccount');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerText = 'Menyimpan...';
+  }
+
+  try {
+    if (window.WmsDb && typeof window.WmsDb.saveAccountSetting === 'function') {
+      const apiRes = await window.WmsDb.saveAccountSetting({ nama, username, password, role });
+      if (apiRes && apiRes.success === false) {
+        alert(apiRes.message || 'Gagal menyimpan ke database.');
+      }
+    }
+
+    const list = loadSettingAccounts().slice();
+    const existingIdx = list.findIndex(
+      a => String(a.username || '').toLowerCase() === username.toLowerCase()
+    );
+    const record = { nama, username, role };
+    if (existingIdx >= 0) {
+      list[existingIdx] = record;
+    } else {
+      list.push(record);
+    }
+
+    saveSettingAccountsToStorage(list);
+    renderSettingAccountsTable();
+    resetSettingAccountForm();
+    alert('Data akun & role berhasil disimpan.');
+  } catch (err) {
+    showAppError(err);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-check-circle me-1"></i> Simpan Akun';
+    }
+  }
+}
 
 // ============================================================================
 // SCAN BARCODE / QR (KASIR, OPNAME, MASTER BARANG & KATALOG)
@@ -454,9 +623,13 @@ function switchPage(pageId, el, skipDataReload) {
   toggleMobileSidebar(false);
 
   const pitOnly = isPitStopRole(currentUser);
+  const supervisor = isSupervisorRole(currentUser);
   let safePage = pageId;
   if (pitOnly && !['katalog', 'kasir', 'opname'].includes(safePage)) {
     safePage = 'katalog';
+  }
+  if (safePage === 'setting' && !supervisor) {
+    safePage = pitOnly ? 'katalog' : 'dashboard';
   }
 
   saveActivePage(safePage);
@@ -475,6 +648,7 @@ function switchPage(pageId, el, skipDataReload) {
   if (safePage === 'kasir') handleTrxTipeChange();
   if (safePage === 'totalfisik') renderTotalFisikBreakdown();
   if (safePage === 'alert') applyAlertViewMode();
+  if (safePage === 'setting') renderSettingAccountsTable();
   if (!skipDataReload) {
     if (safePage === 'dashboard' || safePage === 'alert') refreshDashboard();
     if (safePage === 'dailystock') loadDailyStock();
@@ -515,6 +689,8 @@ function applyAlertViewMode() {
 
 async function initAppData() {
   const pitOnly = isPitStopRole(currentUser);
+  const supervisor = isSupervisorRole(currentUser);
+  if (supervisor) loadSettingAccounts();
   await loadMasterCache();
   handleTrxTipeChange();
   if (!pitOnly) {
@@ -767,7 +943,7 @@ function renderAlertPageTables() {
   if (dBody) {
     dBody.innerHTML = (data.deadStockList && data.deadStockList.length)
       ? data.deadStockList.map(i => `
-          <tr><td class="fw-bold">${escapeHtml(i.partNumber)}</td><td>${i.stock}</td><td>${escapeHtml(i.lastUpdate)}</td></tr>
+          <tr><td class="fw-bold">${escapeHtml(i.partNumber)}</td><td>${i.stock}</td><td>${i.lastUpdate}</td></tr>
         `).join('')
       : '<tr><td colspan="3" class="text-center text-muted py-3">Tidak ada item dead stock</td></tr>';
   }

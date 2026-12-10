@@ -198,6 +198,11 @@
           <i class="bi bi-journal-text"></i> <span>Rekap Transaksi</span>
         </button>
 
+        <button id="menu-setting" type="button" class="nav-link-custom d-none"
+          onclick="switchPage('setting', this)">
+          <i class="bi bi-gear"></i> <span>Setting Akun &amp; Role</span>
+        </button>
+
       </nav>
 
       <div class="p-3 mt-auto">
@@ -1061,6 +1066,80 @@
                 <tr><td colspan="15" class="text-center text-muted">Belum ada data</td></tr>
               </tbody>
             </table>
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- ===================================================
+           SETTING AKUN & ROLE (KHUSUS SUPERVISOR)
+      ==================================================== -->
+      <section id="page-setting" class="app-page d-none">
+
+        <div class="mb-3">
+          <h4 class="fw-bold">Setting Akun &amp; Role</h4>
+          <div class="text-muted small">Kelola akun pengguna dan hak akses role (khusus Supervisor).</div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-lg-5">
+            <div class="card clean-panel">
+              <div class="card-header fw-bold">Input / Tambah Akun</div>
+              <div class="card-body">
+                <form id="formSettingAccount" onsubmit="handleSaveSettingAccount(event)">
+                  <div class="mb-2">
+                    <label class="form-label small fw-bold">Nama Lengkap</label>
+                    <input type="text" id="setAccNama" class="form-control form-control-sm" required placeholder="Contoh: Budi Santoso">
+                  </div>
+                  <div class="mb-2">
+                    <label class="form-label small fw-bold">Username</label>
+                    <input type="text" id="setAccUsername" class="form-control form-control-sm" required placeholder="Contoh: budi.wh">
+                  </div>
+                  <div class="mb-2">
+                    <label class="form-label small fw-bold">Password</label>
+                    <input type="password" id="setAccPassword" class="form-control form-control-sm" placeholder="Kosongkan jika edit tanpa ubah password">
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label small fw-bold">Role</label>
+                    <select id="setAccRole" class="form-select form-select-sm" required>
+                      <option value="SUPERVISOR">SUPERVISOR</option>
+                      <option value="ADMIN">ADMIN</option>
+                      <option value="PITSTOP">PITSTOP</option>
+                    </select>
+                  </div>
+                  <div class="d-flex gap-2">
+                    <button type="submit" id="btnSaveSettingAccount" class="btn btn-primary btn-sm">
+                      <i class="bi bi-check-circle me-1"></i> Simpan Akun
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetSettingAccountForm()">
+                      Reset
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-7">
+            <div class="card clean-panel">
+              <div class="card-header fw-bold">Daftar Akun &amp; Role</div>
+              <div class="table-responsive table-scroll-box">
+                <table class="table table-bordered table-hover table-sm align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Nama</th>
+                      <th>Username</th>
+                      <th>Role</th>
+                      <th class="text-center" style="width:90px">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="settingAccountTableBody">
+                    <tr><td colspan="4" class="text-center text-muted py-3">Belum ada akun terdaftar.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </div>
 
