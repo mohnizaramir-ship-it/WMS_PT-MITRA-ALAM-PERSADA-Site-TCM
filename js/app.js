@@ -804,7 +804,7 @@ async function loadMasterCache() {
 }
 
 // ============================================================================
-// KASIR IN / OUT / MUTASI / PAKAI_MUTASI / PIT_OUT & RINGKASAN 1 LAYAR
+// KASIR IN / OUT / MUTASI / PAKAI_MUTASI / PIT_OUT & FORM CETAK
 // ============================================================================
 function extractNoLambung(text) {
   const raw = String(text || '').trim();
@@ -936,65 +936,137 @@ function renderCart() {
 }
 
 function buildOutboundFormHtml(trx) {
-  const rows = (trx.items || []).map((item, idx) => `
-    <tr>
-      <td class="text-center">${idx + 1}</td>
-      <td><strong>${escapeHtml(item.partNumber || '')}</strong> - ${escapeHtml(item.namaPart || '')}</td>
-      <td class="text-center">${Number(item.qty || 0)}</td>
-      <td class="text-center">${escapeHtml(item.satuan || 'Pcs')}</td>
-      <td>${escapeHtml(item.keteranganItem || item.keterangan || trx.keterangan || '-')}</td>
+  const itemList = Array.isArray(trx.items) ? trx.items : [];
+  const tujuanText = trx.kepada || APP_CONFIG.DEFAULT_KEPADA || '-';
+
+  const itemRows = itemList.map((item, idx) => {
+    const pnClean = String(item.partNumber || '').trim();
+    const masterMatch = masterCache.find(
+      m => String(m.partNumber || '').trim().toUpperCase() === pnClean.toUpperCase()
+    );
+    const lokasiVal = item.lokasi || (masterMatch && masterMatch.lokasi) || '-';
+    const ketItem = item.keteranganItem || item.keterangan || trx.keterangan || '-';
+
+    return `
+      <tr>
+        <td class="text-center">${idx + 1}</td>
+        <td class="fw-bold text-nowrap">${escapeHtml(pnClean || '-')}</td>
+        <td>${escapeHtml(item.namaPart || '-')}</td>
+        <td class="text-center text-nowrap">${escapeHtml(lokasiVal)}</td>
+        <td class="text-center fw-bold">${Number(item.qty || 0)}</td>
+        <td></td>
+        <td></td>
+        <td class="text-center">${escapeHtml(item.satuan || 'Pcs')}</td>
+        <td>${escapeHtml(ketItem)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  // Tambahkan baris kosong pelengkap hanya jika item sedikit (< 5) agar formulir tetap proporsional & tidak boros kertas saat item banyak
+  const extraBlankCount = itemList.length < 5 ? (5 - itemList.length) : 0;
+  const blankRows = Array.from({ length: extraBlankCount }, () => `
+    <tr class="print-empty-row">
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
     </tr>
   `).join('');
 
   return `
     <div class="print-form-sheet">
-      <div class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-2">
+      <div class="print-header-grid">
         <div>
-          <div class="fw-bold fs-6 text-primary">PT. Mitra Alam Persada</div>
-          <div class="small">Untuk Alamat : ${escapeHtml(trx.kepada || APP_CONFIG.DEFAULT_KEPADA || '-')}</div>
-          <div class="small">Nomor : <strong>${escapeHtml(trx.noTransaksi || '-')}</strong></div>
-          <div class="small">Tanggal : ${escapeHtml(trx.tanggal || trx.waktu || '-')}</div>
-          <div class="small">Status : ${escapeHtml(trx.statusLabel || trx.tipe || 'OUT')}</div>
-          <div class="small">Keterangan : ${escapeHtml(trx.keterangan || '-')}</div>
+          <div class="print-company-title">PT. Mitra Alam Persada</div>
+          <table class="print-meta-table">
+            <tr>
+              <td class="print-meta-label">Untuk Alamat</td>
+              <td class="print-meta-sep">:</td>
+              <td>${escapeHtml(tujuanText)}</td>
+            </tr>
+            <tr>
+              <td class="print-meta-label">Nomor</td>
+              <td class="print-meta-sep">:</td>
+              <td><strong>${escapeHtml(trx.noTransaksi || '-')}</strong></td>
+            </tr>
+            <tr>
+              <td class="print-meta-label">Tanggal</td>
+              <td class="print-meta-sep">:</td>
+              <td>${escapeHtml(trx.tanggal || trx.waktu || '-')}</td>
+            </tr>
+            <tr>
+              <td class="print-meta-label">Status</td>
+              <td class="print-meta-sep">:</td>
+              <td>${escapeHtml(trx.statusLabel || trx.tipe || 'OUT')}</td>
+            </tr>
+            <tr>
+              <td class="print-meta-label">Keterangan</td>
+              <td class="print-meta-sep">:</td>
+              <td>${escapeHtml(trx.keterangan || '-')}</td>
+            </tr>
+          </table>
         </div>
-        <div class="text-end small">
-          <div class="fw-bold">FORM PERLENGKAPAN KELUAR</div>
-          <div>Site TCM • Kutai Barat</div>
-          <div>Petugas: ${escapeHtml(trx.user || '-')}</div>
-          ${trx.karyawan ? `<div>Penerima: ${escapeHtml(trx.karyawan)}</div>` : ''}
+
+        <div style="padding-top: 22px;">
+          <table class="print-meta-table">
+            <tr>
+              <td class="print-meta-label">Kepada</td>
+              <td class="print-meta-sep">:</td>
+              <td>${escapeHtml(tujuanText)}</td>
+            </tr>
+            <tr>
+              <td class="print-meta-label">Karyawan</td>
+              <td class="print-meta-sep">:</td>
+              <td>${escapeHtml(trx.karyawan || '-')}</td>
+            </tr>
+          </table>
         </div>
       </div>
 
-      <table class="table table-sm table-bordered mb-3">
-        <thead class="table-light">
+      <table class="print-main-table">
+        <thead>
           <tr>
-            <th style="width:42px" class="text-center">No</th>
-            <th>Part Number &amp; Nama Part</th>
-            <th style="width:65px" class="text-center">Qty</th>
-            <th style="width:70px" class="text-center">Satuan</th>
-            <th>Keterangan</th>
+            <th style="width:32px">No</th>
+            <th style="width:125px">Part Number</th>
+            <th>Deskripsi Part</th>
+            <th style="width:72px">Lokasi</th>
+            <th style="width:48px">Qty</th>
+            <th style="width:78px">Qty Diterima</th>
+            <th style="width:55px">Selisih</th>
+            <th style="width:58px">Satuan</th>
+            <th style="width:120px">Keterangan</th>
           </tr>
         </thead>
-        <tbody>${rows}</tbody>
+        <tbody>
+          ${itemRows}
+          ${blankRows}
+        </tbody>
       </table>
 
-      <div class="d-flex justify-content-between text-center small pt-2">
-        <div style="width:30%">
-          <div>Dibuat Oleh,</div>
-          <div style="height:44px"></div>
-          <div>( ${escapeHtml(trx.user || 'Storeman')} )</div>
-        </div>
-        <div style="width:30%">
-          <div>Disetujui Oleh,</div>
-          <div style="height:44px"></div>
-          <div>( Logistik )</div>
-        </div>
-        <div style="width:30%">
-          <div>Diterima Oleh,</div>
-          <div style="height:44px"></div>
-          <div>( ${escapeHtml(trx.karyawan || 'Penerima')} )</div>
-        </div>
-      </div>
+      <table class="print-footer-table">
+        <thead>
+          <tr>
+            <th rowspan="2" class="print-footer-note-cell">
+              <div class="fw-bold mb-1">Catatan:</div>
+            </th>
+            <th class="print-footer-sign-head">Picker</th>
+            <th class="print-footer-sign-head">Pembukuan</th>
+            <th class="print-footer-sign-head">Pengirim</th>
+            <th class="print-footer-sign-head">Penerima</th>
+          </tr>
+          <tr>
+            <td class="print-footer-sign-body">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</td>
+            <td class="print-footer-sign-body">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</td>
+            <td class="print-footer-sign-body">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</td>
+            <td class="print-footer-sign-body">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</td>
+          </tr>
+        </thead>
+      </table>
     </div>
   `;
 }
@@ -1087,6 +1159,7 @@ async function processCheckout() {
       return {
         partNumber: c.partNumber,
         namaPart: c.namaPart,
+        lokasi: c.lokasi || '-',
         satuan: c.satuan || 'Pcs',
         qty: qtyNum,
         qtyDiterima: qtyNum,
@@ -1101,10 +1174,15 @@ async function processCheckout() {
   try {
     const res = await window.WmsDb.submitTransaction(payload);
     if (res && res.success) {
+      const mergedItems = ((res.items && res.items.length) ? res.items : payload.items).map((it, i) => ({
+        ...payload.items[i],
+        ...it,
+        lokasi: it.lokasi || (payload.items[i] && payload.items[i].lokasi) || '-'
+      }));
       const summaryData = {
         ...payload,
         ...res,
-        items: (res.items && res.items.length) ? res.items : payload.items
+        items: mergedItems
       };
       cartItems = [];
       renderCart();

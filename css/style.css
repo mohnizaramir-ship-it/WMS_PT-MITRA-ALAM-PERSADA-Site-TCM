@@ -869,3 +869,134 @@ html, body {
     padding: 10px;
   }
 }
+
+/* ============================================================================
+   FORM PRINT OUTBOUND (PT MITRA ALAM PERSADA)
+============================================================================ */
+.print-form-sheet {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #111827;
+  font-size: 11px;
+  line-height: 1.35;
+  background: #ffffff;
+}
+
+.print-header-grid {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.print-company-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1d4ed8;
+  margin-bottom: 4px;
+}
+
+.print-meta-table {
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.print-meta-table td {
+  padding: 1px 4px 1px 0;
+  vertical-align: top;
+}
+
+.print-meta-label {
+  min-width: 82px;
+  white-space: nowrap;
+}
+
+.print-meta-sep {
+  width: 10px;
+  text-align: center;
+}
+
+.print-main-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  margin-bottom: 12px;
+}
+
+.print-main-table thead {
+  display: table-header-group;
+}
+
+.print-main-table th,
+.print-main-table td {
+  border: 1px solid #6b7280;
+  padding: 5px 6px;
+  vertical-align: middle;
+}
+
+.print-main-table th {
+  background-color: #f3f4f6 !important;
+  font-weight: 700;
+  text-align: center;
+  color: #111827;
+}
+
+.print-empty-row td {
+  height: 22px;
+}
+
+.print-footer-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  margin-top: 10px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.print-footer-table th,
+.print-footer-table td {
+  border: 1px solid #6b7280;
+  vertical-align: top;
+}
+
+.print-footer-note-cell {
+  width: 34%;
+  padding: 6px 8px;
+  text-align: left;
+  background-color: #f9fafb !important;
+}
+
+.print-footer-sign-head {
+  width: 16.5%;
+  padding: 5px 4px;
+  text-align: center;
+  font-weight: 600;
+  background-color: #f3f4f6 !important;
+}
+
+.print-footer-sign-body {
+  height: 62px;
+  padding: 4px;
+  text-align: center;
+  vertical-align: bottom !important;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printArea,
+  #printArea * {
+    visibility: visible;
+  }
+  #printArea {
+    display: block !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+  }
+}
