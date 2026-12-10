@@ -879,6 +879,9 @@ html, body {
   font-size: 11px;
   line-height: 1.35;
   background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  min-height: 255mm;
 }
 
 .print-header-grid {
@@ -949,7 +952,7 @@ html, body {
   width: 100%;
   border-collapse: collapse;
   font-size: 11px;
-  margin-top: 10px;
+  margin-top: auto;
   break-inside: avoid;
   page-break-inside: avoid;
 }
@@ -982,6 +985,11 @@ html, body {
   vertical-align: bottom !important;
 }
 
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
 @media print {
   body * {
     visibility: hidden;
@@ -992,11 +1000,12 @@ html, body {
   }
   #printArea {
     display: block !important;
-    position: absolute;
-    left: 0;
-    top: 0;
+    position: static;
     width: 100%;
     padding: 0;
     margin: 0;
+  }
+  .print-form-sheet {
+    min-height: calc(297mm - 24mm);
   }
 }
