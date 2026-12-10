@@ -3,9 +3,11 @@
 // ============================================================================
 const SESSION_USER_KEY = 'wms_map_tcm_session_user';
 const SESSION_PAGE_KEY = 'wms_map_tcm_active_page';
+const MASTER_VISIBLE_LIMIT = 12;
 
 let currentUser = null;
 let activePageId = 'dashboard';
+let alertViewMode = 'REORDER_OVER'; // 'REORDER_OVER' | 'DEAD'
 let masterCache = [];
 let dashboardCache = null;
 let dailyStockCache = null;
@@ -240,7 +242,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // ============================================================================
-// SCAN BARCODE / QR (KASIR & STOCK OPNAME)
+// SCAN BARCODE / QR (KASIR, OPNAME, MASTER BARANG & KATALOG)
 // ============================================================================
 function setBarcodeStatus(msg) {
   const el = document.getElementById('barcodeScannerStatus');
@@ -265,6 +267,20 @@ function handleScannedCode(decodedText) {
     const inputEl = document.getElementById('soSearchInput');
     if (inputEl) inputEl.value = cleanCode;
     addPartToOpname(cleanCode);
+  } else if (target === 'master_add') {
+    const inputEl = document.getElementById('mPartNum');
+    if (inputEl) {
+      inputEl.value = cleanCode;
+      inputEl.focus();
+    }
+  } else if (target === 'master_search') {
+    const inputEl = document.getElementById('masterSearchInput');
+    if (inputEl) inputEl.value = cleanCode;
+    filterMasterTable(cleanCode);
+  } else if (target === 'katalog') {
+    const inputEl = document.getElementById('katalogSearchInput');
+    if (inputEl) inputEl.value = cleanCode;
+    renderKatalog(cleanCode);
   }
 }
 
@@ -315,9 +331,15 @@ async function openBarcodeScanner(target) {
   const videoEl = document.getElementById('nativeBarcodeVideo');
 
   if (titleEl) {
-    titleEl.innerHTML = target === 'opname'
-      ? '<i class="bi bi-qr-code-scan me-1"></i> Scan Barcode Stock Opname'
-      : '<i class="bi bi-qr-code-scan me-1"></i> Scan Barcode Kasir / Transaksi';
+    if (target === 'opname') {
+      titleEl.innerHTML = '<i class="bi bi-qr-code-scan me-1"></i> Scan Barcode Stock Opname';
+    } else if (target === 'master_add' || target === 'master_search') {
+      titleEl.innerHTML = '<i class="bi bi-qr-code-scan me-1"></i> Scan Barcode Master Barang';
+    } else if (target === 'katalog') {
+      titleEl.innerHTML = '<i class="bi bi-qr-code-scan me-1"></i> Scan Barcode Katalog';
+    } else {
+      titleEl.innerHTML = '<i class="bi bi-qr-code-scan me-1"></i> Scan Barcode Kasir / Transaksi';
+    }
   }
   if (qrBox) qrBox.innerHTML = '';
   if (videoEl) videoEl.classList.add('d-none');
@@ -442,13 +464,43 @@ function switchPage(pageId, el, skipDataReload) {
 
   if (safePage === 'kasir') handleTrxTipeChange();
   if (safePage === 'totalfisik') renderTotalFisikBreakdown();
-  if (safePage === 'alert') renderAlertPageTables();
+  if (safePage === 'alert') applyAlertViewMode();
   if (!skipDataReload) {
     if (safePage === 'dashboard' || safePage === 'alert') refreshDashboard();
     if (safePage === 'dailystock') loadDailyStock();
     if (safePage === 'katalog') renderKatalog(document.getElementById('katalogSearchInput')?.value || '');
     if (safePage === 'recap') loadRecap();
   }
+}
+
+function openAlertFocus(mode, el) {
+  alertViewMode = mode === 'DEAD' ? 'DEAD' : 'REORDER_OVER';
+  switchPage('alert', el || document.getElementById('menu-alert'), false);
+  applyAlertViewMode();
+}
+
+function applyAlertViewMode() {
+  const reorderOverGroup = document.getElementById('alertReorderOverGroup');
+  const deadGroup = document.getElementById('alertDeadGroup');
+  const titleEl = document.getElementById('alertPageTitle');
+  const subEl = document.getElementById('alertPageSubtitle');
+  const showAllBtn = document.getElementById('btnAlertShowAll');
+
+  if (alertViewMode === 'DEAD') {
+    if (reorderOverGroup) reorderOverGroup.classList.add('d-none');
+    if (deadGroup) deadGroup.classList.remove('d-none');
+    if (titleEl) titleEl.innerText = 'Dead Stock';
+    if (subEl) subEl.innerText = 'Menampilkan khusus data barang Dead Stock.';
+    if (showAllBtn) showAllBtn.classList.remove('d-none');
+  } else {
+    if (reorderOverGroup) reorderOverGroup.classList.remove('d-none');
+    if (deadGroup) deadGroup.classList.add('d-none');
+    if (titleEl) titleEl.innerText = 'Alert Stok (Reorder & Over Stock)';
+    if (subEl) subEl.innerText = 'Pantau barang Reorder dan Over Stock.';
+    if (showAllBtn) showAllBtn.classList.add('d-none');
+  }
+
+  renderAlertPageTables();
 }
 
 function initAppData() {
@@ -664,26 +716,32 @@ function renderAlertPageTables() {
   const rBody = document.getElementById('alertReorderBody');
   const oBody = document.getElementById('alertOverBody');
   const dBody = document.getElementById('alertDeadBody');
-  if (!rBody || !oBody || !dBody) return;
 
   const data = dashboardCache || {};
-  rBody.innerHTML = (data.reorderList && data.reorderList.length)
-    ? data.reorderList.map(i => `
-        <tr><td class="fw-bold">${i.partNumber}</td><td><span class="badge bg-secondary">${i.lokasi}</span></td><td class="text-danger fw-bold">${i.stock}</td><td>${i.minStock}</td></tr>
-      `).join('')
-    : '<tr><td colspan="4" class="text-center text-muted py-3">Tidak ada item reorder</td></tr>';
 
-  oBody.innerHTML = (data.overStockList && data.overStockList.length)
-    ? data.overStockList.map(i => `
-        <tr><td class="fw-bold">${i.partNumber}</td><td><span class="badge bg-secondary">${i.lokasi}</span></td><td class="text-info fw-bold">${i.stock}</td><td>${i.maxStock}</td></tr>
-      `).join('')
-    : '<tr><td colspan="4" class="text-center text-muted py-3">Tidak ada item over stock</td></tr>';
+  if (rBody) {
+    rBody.innerHTML = (data.reorderList && data.reorderList.length)
+      ? data.reorderList.map(i => `
+          <tr><td class="fw-bold">${i.partNumber}</td><td><span class="badge bg-secondary">${i.lokasi}</span></td><td class="text-danger fw-bold">${i.stock}</td><td>${i.minStock}</td></tr>
+        `).join('')
+      : '<tr><td colspan="4" class="text-center text-muted py-3">Tidak ada item reorder</td></tr>';
+  }
 
-  dBody.innerHTML = (data.deadStockList && data.deadStockList.length)
-    ? data.deadStockList.map(i => `
-        <tr><td class="fw-bold">${i.partNumber}</td><td>${i.stock}</td><td>${i.lastUpdate}</td></tr>
-      `).join('')
-    : '<tr><td colspan="3" class="text-center text-muted py-3">Tidak ada item dead stock</td></tr>';
+  if (oBody) {
+    oBody.innerHTML = (data.overStockList && data.overStockList.length)
+      ? data.overStockList.map(i => `
+          <tr><td class="fw-bold">${i.partNumber}</td><td><span class="badge bg-secondary">${i.lokasi}</span></td><td class="text-info fw-bold">${i.stock}</td><td>${i.maxStock}</td></tr>
+        `).join('')
+      : '<tr><td colspan="4" class="text-center text-muted py-3">Tidak ada item over stock</td></tr>';
+  }
+
+  if (dBody) {
+    dBody.innerHTML = (data.deadStockList && data.deadStockList.length)
+      ? data.deadStockList.map(i => `
+          <tr><td class="fw-bold">${i.partNumber}</td><td>${i.stock}</td><td>${i.lastUpdate}</td></tr>
+        `).join('')
+      : '<tr><td colspan="3" class="text-center text-muted py-3">Tidak ada item dead stock</td></tr>';
+  }
 }
 
 async function refreshDashboard() {
@@ -1066,8 +1124,24 @@ async function handleSaveMaster(e) {
 
 function renderMasterTable(list) {
   const tbody = document.getElementById('masterTableBody');
+  const noteEl = document.getElementById('masterLimitNote');
   if (!tbody) return;
-  tbody.innerHTML = (list || []).map((m, idx) => {
+
+  const items = Array.isArray(list) ? list : [];
+  if (noteEl) {
+    noteEl.innerText = items.length > MASTER_VISIBLE_LIMIT
+      ? `Tampil ${MASTER_VISIBLE_LIMIT} baris pertama di layar dari ${items.length} data • Scroll ke bawah untuk lainnya`
+      : `Menampilkan ${items.length} data master barang`;
+  }
+
+  if (!items.length) {
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-3">Belum ada data</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = items.map(m => {
+    const realIdx = masterCache.findIndex(item => item.partNumber === m.partNumber);
+    const editIdx = realIdx >= 0 ? realIdx : 0;
     let badge = '<span class="badge bg-success">Aman</span>';
     if (m.stock <= m.minStock) badge = '<span class="badge bg-warning text-dark">Reorder</span>';
     if (m.maxStock > 0 && m.stock > m.maxStock) badge = '<span class="badge bg-info text-dark">Over</span>';
@@ -1082,7 +1156,7 @@ function renderMasterTable(list) {
         <td>${m.maxStock || '-'}</td>
         <td>${badge}</td>
         <td class="text-center">
-          <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="openEditMasterModal(${idx})">
+          <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="openEditMasterModal(${editIdx})">
             <i class="bi bi-pencil-square"></i>
           </button>
         </td>
@@ -1331,25 +1405,41 @@ async function processStockOpname() {
 }
 
 // ============================================================================
-// RECAP LAPORAN & EKSPOR EXCEL / PDF
+// RECAP LAPORAN (DENGAN TRACK PEMAKAIAN PER UNIT) & EKSPOR EXCEL / PDF
 // ============================================================================
+function resolveRowUnitLabel(row) {
+  const masterMatch = masterCache.find(
+    m => String(m.partNumber || '').toUpperCase() === String(row.partNumber || '').toUpperCase()
+  );
+  const unitFromMaster = masterMatch && masterMatch.typeUnit ? String(masterMatch.typeUnit).trim() : '';
+  const ket = String(row.keterangan || '').trim();
+  if (unitFromMaster) return unitFromMaster;
+  const unitMatch = ket.match(/\b(PC\d+|HD\d+|EX\d+|UNIT[\s-]?\d+|DT[\s-]?\d+|DOZER[\s-]?\d+)\b/i);
+  return unitMatch ? unitMatch[1].toUpperCase() : '-';
+}
+
 function resetRecapFilter() {
   const todayStr = formatLocalDateInput(new Date());
   const startEl = document.getElementById('recapStartDate');
   const endEl = document.getElementById('recapEndDate');
   const tipeEl = document.getElementById('recapTipe');
+  const unitEl = document.getElementById('recapUnit');
   const kwEl = document.getElementById('recapKeyword');
   if (startEl) startEl.value = todayStr;
   if (endEl) endEl.value = todayStr;
   if (tipeEl) tipeEl.value = 'ALL';
+  if (unitEl) unitEl.value = '';
   if (kwEl) kwEl.value = '';
   loadRecap();
 }
 
 async function loadRecap() {
   const tbody = document.getElementById('recapTableBody');
+  const summaryEl = document.getElementById('recapUnitSummary');
   if (!tbody) return;
+
   try {
+    const unitQuery = String(document.getElementById('recapUnit')?.value || '').trim().toLowerCase();
     const filter = {
       startDate: document.getElementById('recapStartDate')?.value || '',
       endDate: document.getElementById('recapEndDate')?.value || '',
@@ -1357,7 +1447,34 @@ async function loadRecap() {
       keyword: document.getElementById('recapKeyword')?.value || ''
     };
     const rows = await window.WmsDb.getRecapTransactions(filter);
-    recapCache = Array.isArray(rows) ? rows : [];
+    let list = Array.isArray(rows) ? rows : [];
+
+    list = list.map(r => ({
+      ...r,
+      unitLabel: resolveRowUnitLabel(r)
+    }));
+
+    if (unitQuery) {
+      list = list.filter(r => {
+        const masterMatch = masterCache.find(
+          m => String(m.partNumber || '').toUpperCase() === String(r.partNumber || '').toUpperCase()
+        );
+        const masterUnit = (masterMatch && masterMatch.typeUnit) || '';
+        return [r.unitLabel, masterUnit, r.keterangan, r.partNumber, r.namaPart]
+          .some(v => String(v || '').toLowerCase().includes(unitQuery));
+      });
+    }
+
+    recapCache = list;
+
+    if (summaryEl) {
+      if (unitQuery) {
+        const totalQtyUnit = recapCache.reduce((acc, item) => acc + (Number(item.qty) || 0), 0);
+        summaryEl.innerHTML = `Unit <strong>"${document.getElementById('recapUnit').value.trim()}"</strong>: <strong>${recapCache.length}</strong> transaksi • Total Qty: <strong>${totalQtyUnit}</strong>`;
+      } else {
+        summaryEl.innerText = `${recapCache.length} transaksi ditemukan`;
+      }
+    }
 
     tbody.innerHTML = recapCache.length
       ? recapCache.map(r => `
@@ -1367,6 +1484,7 @@ async function loadRecap() {
             <td><span class="badge bg-primary">${r.tipe}</span></td>
             <td class="fw-bold">${r.partNumber}</td>
             <td>${r.namaPart}</td>
+            <td><span class="badge bg-light text-dark border">${r.unitLabel}</span></td>
             <td>${r.lokasi}</td>
             <td class="text-end">${r.qty}</td>
             <td class="text-end">${r.qtyDiterima}</td>
@@ -1378,7 +1496,7 @@ async function loadRecap() {
             <td>${r.user}</td>
           </tr>
         `).join('')
-      : '<tr><td colspan="14" class="text-center text-muted py-3">Tidak ada data transaksi pada filter ini.</td></tr>';
+      : '<tr><td colspan="15" class="text-center text-muted py-3">Tidak ada data transaksi pada filter ini.</td></tr>';
   } catch (err) {
     showAppError(err);
   }
@@ -1392,6 +1510,7 @@ function exportRecapExcel() {
     Tipe: r.tipe,
     Part_Number: r.partNumber,
     Nama_Part: r.namaPart,
+    Unit: r.unitLabel || resolveRowUnitLabel(r),
     Lokasi: r.lokasi,
     Qty: r.qty,
     Qty_Diterima: r.qtyDiterima,
@@ -1419,9 +1538,9 @@ function exportRecapPDF() {
 
   doc.autoTable({
     startY: 20,
-    head: [['No. Trx', 'Waktu', 'Tipe', 'Part Number', 'Nama Part', 'Lokasi', 'Qty', 'Terima', 'Selisih', 'Sebelum', 'Sesudah', 'Keterangan', 'User']],
+    head: [['No. Trx', 'Waktu', 'Tipe', 'Part Number', 'Nama Part', 'Unit', 'Lokasi', 'Qty', 'Terima', 'Selisih', 'Sebelum', 'Sesudah', 'Keterangan', 'User']],
     body: recapCache.map(r => [
-      r.noTrx, r.waktu, r.tipe, r.partNumber, r.namaPart, r.lokasi,
+      r.noTrx, r.waktu, r.tipe, r.partNumber, r.namaPart, r.unitLabel || resolveRowUnitLabel(r), r.lokasi,
       r.qty, r.qtyDiterima, r.selisihTerima, r.stockSebelum, r.stockSesudah, r.keterangan, r.user
     ]),
     styles: { fontSize: 7.5 }

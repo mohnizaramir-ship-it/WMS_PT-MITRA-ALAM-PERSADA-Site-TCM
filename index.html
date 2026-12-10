@@ -184,7 +184,7 @@
         </button>
 
         <button id="menu-alert" type="button" class="nav-link-custom"
-          onclick="switchPage('alert', this)">
+          onclick="openAlertFocus('REORDER_OVER', this)">
           <i class="bi bi-exclamation-triangle"></i> <span>Alert Stok</span>
         </button>
 
@@ -278,7 +278,7 @@
           </div>
 
           <div class="col-6 col-xl-3">
-            <div class="card report-card h-100" onclick="switchPage('alert')" style="cursor:pointer;">
+            <div class="card report-card h-100" onclick="openAlertFocus('REORDER_OVER')" style="cursor:pointer;">
               <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                   <span class="report-icon icon-amber"><i class="bi bi-exclamation-circle"></i></span>
@@ -291,7 +291,7 @@
           </div>
 
           <div class="col-6 col-xl-3">
-            <div class="card report-card h-100" onclick="switchPage('alert')" style="cursor:pointer;">
+            <div class="card report-card h-100" onclick="openAlertFocus('DEAD')" style="cursor:pointer;">
               <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                   <span class="report-icon icon-red"><i class="bi bi-archive"></i></span>
@@ -336,82 +336,6 @@
                   <div class="fw-semibold small text-dark">Slow Moving</div>
                   <div class="report-label mt-0">Lihat Detail</div>
                 </div>
-              </div>
-            </div>
-          </div>
-
-        </div>
-
-        <!-- Tabel Alert di Dashboard disembunyikan agar Dashboard clean 1 layar (tetap tersedia di halaman Alert Stok) -->
-        <div class="row g-3 d-none">
-
-          <div class="col-lg-6">
-            <div class="card clean-panel h-100">
-              <div class="card-header d-flex justify-content-between align-items-center">
-                <span class="fw-bold">Stok Reorder</span>
-                <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">Min Alert</span>
-              </div>
-              <div class="table-responsive">
-                <table class="table table-sm table-hover align-middle mb-0">
-                  <thead>
-                    <tr>
-                      <th>Part Number</th>
-                      <th>Lokasi</th>
-                      <th>Stok</th>
-                      <th>Min</th>
-                    </tr>
-                  </thead>
-                  <tbody id="reorderTableBody">
-                    <tr><td colspan="4" class="text-center text-muted py-3">Belum ada data</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-lg-6">
-            <div class="card clean-panel h-100">
-              <div class="card-header d-flex justify-content-between align-items-center">
-                <span class="fw-bold">Over Stock</span>
-                <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill">Max Alert</span>
-              </div>
-              <div class="table-responsive">
-                <table class="table table-sm table-hover align-middle mb-0">
-                  <thead>
-                    <tr>
-                      <th>Part Number</th>
-                      <th>Lokasi</th>
-                      <th>Stok</th>
-                      <th>Max</th>
-                    </tr>
-                  </thead>
-                  <tbody id="overStockTableBody">
-                    <tr><td colspan="4" class="text-center text-muted py-3">Belum ada data</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-12">
-            <div class="card clean-panel">
-              <div class="card-header d-flex justify-content-between align-items-center">
-                <span class="fw-bold">Dead Stock</span>
-                <span class="badge bg-danger-subtle text-danger-emphasis rounded-pill">Tidak Bergerak</span>
-              </div>
-              <div class="table-responsive">
-                <table class="table table-sm table-hover align-middle mb-0">
-                  <thead>
-                    <tr>
-                      <th>Part Number</th>
-                      <th>Stok</th>
-                      <th>Update Terakhir</th>
-                    </tr>
-                  </thead>
-                  <tbody id="deadStockTableBody">
-                    <tr><td colspan="3" class="text-center text-muted py-3">Belum ada data</td></tr>
-                  </tbody>
-                </table>
               </div>
             </div>
           </div>
@@ -480,7 +404,7 @@
           <div class="col-xl-6">
             <div class="card clean-panel">
               <div class="card-header fw-bold">DAILY STOCK - SISI KIRI</div>
-              <div class="table-responsive">
+              <div class="table-responsive table-scroll-box">
                 <table class="table table-sm table-bordered mb-0">
                   <thead>
                     <tr>
@@ -503,7 +427,7 @@
           <div class="col-xl-6">
             <div class="card clean-panel">
               <div class="card-header fw-bold">DAILY STOCK - SISI KANAN</div>
-              <div class="table-responsive">
+              <div class="table-responsive table-scroll-box">
                 <table class="table table-sm table-bordered mb-0">
                   <thead>
                     <tr>
@@ -554,8 +478,8 @@
               </div>
 
               <div class="col-md-6">
-                <label class="form-label fw-semibold">Kepada / Tujuan</label>
-                <input id="trxKepada" class="form-control" placeholder="Contoh: TCM - Melak">
+                <label class="form-label fw-semibold">Kepada / Tujuan / Unit</label>
+                <input id="trxKepada" class="form-control" placeholder="Contoh: TCM - Melak / PC500-01">
               </div>
 
               <div class="col-md-6">
@@ -565,7 +489,7 @@
 
               <div class="col-md-6">
                 <label class="form-label fw-semibold">Keterangan Transaksi</label>
-                <input id="trxKeterangan" class="form-control" placeholder="Keterangan transaksi">
+                <input id="trxKeterangan" class="form-control" placeholder="Keterangan transaksi / No. Unit">
               </div>
 
             </div>
@@ -580,7 +504,7 @@
         <div class="card clean-panel mb-3">
           <div class="card-body">
 
-            <label class="form-label fw-semibold">Cari Barang</label>
+            <label class="form-label fw-semibold">Cari Barang / Scan Barcode</label>
 
             <div class="input-group">
               <input
@@ -605,7 +529,7 @@
         <div class="card clean-panel">
           <div class="card-header fw-bold">Keranjang Transaksi</div>
 
-          <div class="table-responsive">
+          <div class="table-responsive table-scroll-box-sm">
             <table class="table table-bordered table-hover align-middle mb-0">
               <thead>
                 <tr>
@@ -654,7 +578,12 @@
 
                 <div class="col-md-4">
                   <label class="form-label">Part Number</label>
-                  <input id="mPartNum" class="form-control" required>
+                  <div class="input-group">
+                    <input id="mPartNum" class="form-control" required>
+                    <button type="button" class="btn btn-outline-primary" onclick="openBarcodeScanner('master_add')" title="Scan Barcode / QR">
+                      <i class="bi bi-qr-code-scan"></i>
+                    </button>
+                  </div>
                 </div>
 
                 <div class="col-md-4">
@@ -664,7 +593,7 @@
 
                 <div class="col-md-4">
                   <label class="form-label">Type Unit</label>
-                  <input id="mUnit" class="form-control">
+                  <input id="mUnit" class="form-control" placeholder="Contoh: PC500, HD465">
                 </div>
 
                 <div class="col-md-4">
@@ -725,17 +654,26 @@
         </div>
 
         <div class="card clean-panel">
-          <div class="card-header fw-bold">Daftar Master Barang</div>
+          <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="fw-bold">Daftar Master Barang</span>
+            <small id="masterLimitNote" class="text-muted">Tampil maks. 12 baris di layar • Scroll untuk lainnya</small>
+          </div>
 
           <div class="card-body">
-            <input
-              class="form-control mb-3"
-              placeholder="Cari Part Number, Nama, Unit, atau Lokasi..."
-              oninput="filterMasterTable(this.value)"
-            >
+            <div class="input-group mb-3">
+              <input
+                id="masterSearchInput"
+                class="form-control"
+                placeholder="Cari Part Number, Nama, Unit, atau Lokasi..."
+                oninput="filterMasterTable(this.value)"
+              >
+              <button type="button" class="btn btn-outline-primary" onclick="openBarcodeScanner('master_search')" title="Scan Barcode / QR">
+                <i class="bi bi-qr-code-scan"></i> <span class="d-none d-sm-inline">Scan</span>
+              </button>
+            </div>
 
-            <div class="table-responsive">
-              <table class="table table-bordered table-hover align-middle">
+            <div class="table-responsive master-scroll-12">
+              <table class="table table-bordered table-hover align-middle mb-0">
                 <thead>
                   <tr>
                     <th>Part Number</th>
@@ -775,12 +713,17 @@
         <div class="card clean-panel">
           <div class="card-body">
 
-            <input
-              id="katalogSearchInput"
-              class="form-control mb-2"
-              placeholder="Cari Part Number, Nama Barang, Unit, atau Lokasi..."
-              oninput="renderKatalog(this.value)"
-            >
+            <div class="input-group mb-2">
+              <input
+                id="katalogSearchInput"
+                class="form-control"
+                placeholder="Cari Part Number, Nama Barang, Unit, atau Lokasi..."
+                oninput="renderKatalog(this.value)"
+              >
+              <button type="button" class="btn btn-outline-primary" onclick="openBarcodeScanner('katalog')" title="Scan Barcode / QR">
+                <i class="bi bi-qr-code-scan"></i> <span class="d-none d-sm-inline">Scan</span>
+              </button>
+            </div>
 
             <div id="katalogFilterChips" class="d-flex flex-wrap gap-2 mb-3">
               <button type="button" class="filter-chip active" data-chip="" onclick="selectKatalogChip('', this)">Semua</button>
@@ -834,7 +777,7 @@
 
         <div class="card clean-panel mb-3">
           <div class="card-header fw-bold">Grafik Stok per Jenis Part</div>
-          <div class="card-body">
+          <div class="card-body scroll-box-panel">
             <div id="tfJenisChartList"></div>
           </div>
         </div>
@@ -842,7 +785,7 @@
         <div class="card clean-panel">
           <div class="card-header fw-bold">Rincian per Jenis Part</div>
 
-          <div class="table-responsive">
+          <div class="table-responsive table-scroll-box">
             <table class="table table-bordered mb-0">
               <thead>
                 <tr>
@@ -868,53 +811,60 @@
 
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
           <div>
-            <h4 class="fw-bold">Alert Stok</h4>
-            <div class="text-muted small">Pantau barang yang perlu diperhatikan.</div>
+            <h4 id="alertPageTitle" class="fw-bold mb-1">Alert Stok</h4>
+            <div id="alertPageSubtitle" class="text-muted small">Pantau barang yang perlu diperhatikan.</div>
           </div>
 
-          <div class="dropdown">
-            <button class="btn btn-success btn-sm dropdown-toggle rounded-3" data-bs-toggle="dropdown">
-              <i class="bi bi-file-earmark-excel"></i> Export Excel
+          <div class="d-flex gap-2">
+            <button id="btnAlertShowAll" type="button" class="btn btn-outline-secondary btn-sm rounded-3 d-none" onclick="openAlertFocus('REORDER_OVER')">
+              Lihat Reorder &amp; Over
             </button>
-            <ul class="dropdown-menu dropdown-menu-end">
-              <li><button class="dropdown-item" onclick="exportAlertExcel('REORDER')">Reorder</button></li>
-              <li><button class="dropdown-item" onclick="exportAlertExcel('DEAD')">Dead Stock</button></li>
-              <li><button class="dropdown-item" onclick="exportAlertExcel('ALL')">Semua Alert</button></li>
-            </ul>
+            <div class="dropdown">
+              <button class="btn btn-success btn-sm dropdown-toggle rounded-3" data-bs-toggle="dropdown">
+                <i class="bi bi-file-earmark-excel"></i> Export Excel
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li><button class="dropdown-item" onclick="exportAlertExcel('REORDER')">Reorder</button></li>
+                <li><button class="dropdown-item" onclick="exportAlertExcel('DEAD')">Dead Stock</button></li>
+                <li><button class="dropdown-item" onclick="exportAlertExcel('ALL')">Semua Alert</button></li>
+              </ul>
+            </div>
           </div>
         </div>
 
-        <div class="card clean-panel mb-3">
-          <div class="card-header fw-bold text-warning-emphasis">Barang Reorder</div>
-          <div class="table-responsive">
-            <table class="table table-sm table-hover mb-0">
-              <thead>
-                <tr><th>Part Number</th><th>Lokasi</th><th>Stok</th><th>Min</th></tr>
-              </thead>
-              <tbody id="alertReorderBody">
-                <tr><td colspan="4" class="text-center text-muted">Data tersedia di Dashboard</td></tr>
-              </tbody>
-            </table>
+        <div id="alertReorderOverGroup">
+          <div class="card clean-panel mb-3">
+            <div class="card-header fw-bold text-warning-emphasis">Barang Reorder</div>
+            <div class="table-responsive table-scroll-box">
+              <table class="table table-sm table-hover mb-0">
+                <thead>
+                  <tr><th>Part Number</th><th>Lokasi</th><th>Stok</th><th>Min</th></tr>
+                </thead>
+                <tbody id="alertReorderBody">
+                  <tr><td colspan="4" class="text-center text-muted">Data tersedia di Dashboard</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card clean-panel mb-3">
+            <div class="card-header fw-bold text-primary">Barang Over Stock</div>
+            <div class="table-responsive table-scroll-box">
+              <table class="table table-sm table-hover mb-0">
+                <thead>
+                  <tr><th>Part Number</th><th>Lokasi</th><th>Stok</th><th>Max</th></tr>
+                </thead>
+                <tbody id="alertOverBody">
+                  <tr><td colspan="4" class="text-center text-muted">Data tersedia di Dashboard</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
-        <div class="card clean-panel mb-3">
-          <div class="card-header fw-bold text-primary">Barang Over Stock</div>
-          <div class="table-responsive">
-            <table class="table table-sm table-hover mb-0">
-              <thead>
-                <tr><th>Part Number</th><th>Lokasi</th><th>Stok</th><th>Max</th></tr>
-              </thead>
-              <tbody id="alertOverBody">
-                <tr><td colspan="4" class="text-center text-muted">Data tersedia di Dashboard</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card clean-panel">
+        <div id="alertDeadGroup" class="card clean-panel d-none">
           <div class="card-header fw-bold text-danger">Dead Stock</div>
-          <div class="table-responsive">
+          <div class="table-responsive table-scroll-box">
             <table class="table table-sm table-hover mb-0">
               <thead>
                 <tr><th>Part Number</th><th>Stok</th><th>Update Terakhir</th></tr>
@@ -962,7 +912,7 @@
             </div>
 
             <div class="mt-3">
-              <label class="form-label fw-semibold">Cari Part Number / Nama Barang</label>
+              <label class="form-label fw-semibold">Cari Part Number / Nama Barang / Scan</label>
               <div class="input-group">
                 <input
                   id="soSearchInput"
@@ -983,7 +933,7 @@
         <div class="card clean-panel">
           <div class="card-header fw-bold">Daftar Perhitungan Fisik</div>
 
-          <div class="table-responsive">
+          <div class="table-responsive table-scroll-box-sm">
             <table class="table table-bordered align-middle mb-0">
               <thead>
                 <tr>
@@ -1019,7 +969,7 @@
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
           <div>
             <h4 class="fw-bold">Rekap Transaksi</h4>
-            <div class="text-muted small">Riwayat barang masuk, keluar, dan mutasi.</div>
+            <div class="text-muted small">Riwayat barang masuk, keluar, mutasi, dan tracking pemakaian unit.</div>
           </div>
 
           <div class="d-flex gap-2">
@@ -1037,17 +987,17 @@
 
             <div class="row g-3">
 
-              <div class="col-md-3">
+              <div class="col-md-2 col-6">
                 <label class="form-label">Tanggal Mulai</label>
                 <input id="recapStartDate" type="date" class="form-control">
               </div>
 
-              <div class="col-md-3">
+              <div class="col-md-2 col-6">
                 <label class="form-label">Tanggal Akhir</label>
                 <input id="recapEndDate" type="date" class="form-control">
               </div>
 
-              <div class="col-md-3">
+              <div class="col-md-2">
                 <label class="form-label">Jenis Transaksi</label>
                 <select id="recapTipe" class="form-select">
                   <option value="ALL">Semua Transaksi</option>
@@ -1060,19 +1010,25 @@
               </div>
 
               <div class="col-md-3">
-                <label class="form-label">Pencarian</label>
-                <input id="recapKeyword" class="form-control" placeholder="Part Number / Nama">
+                <label class="form-label">Cari Unit (Track Pemakaian)</label>
+                <input id="recapUnit" class="form-control" placeholder="Contoh: PC500, HD465, Unit 01...">
+              </div>
+
+              <div class="col-md-3">
+                <label class="form-label">Pencarian Part / Ket.</label>
+                <input id="recapKeyword" class="form-control" placeholder="Part Number / Nama / Keterangan">
               </div>
 
             </div>
 
-            <div class="mt-3 d-flex gap-2">
+            <div class="mt-3 d-flex flex-wrap gap-2 align-items-center">
               <button class="btn btn-primary" onclick="loadRecap()">
                 <i class="bi bi-search me-1"></i> Tampilkan
               </button>
               <button class="btn btn-outline-secondary" onclick="resetRecapFilter()">
                 Reset Filter
               </button>
+              <span id="recapUnitSummary" class="small text-muted ms-auto"></span>
             </div>
 
           </div>
@@ -1081,8 +1037,8 @@
         <div class="card clean-panel">
           <div class="card-header fw-bold">Data Histori Transaksi</div>
 
-          <div class="table-responsive">
-            <table class="table table-bordered table-hover table-sm align-middle">
+          <div class="table-responsive table-scroll-box">
+            <table class="table table-bordered table-hover table-sm align-middle mb-0">
               <thead>
                 <tr>
                   <th>No. Transaksi</th>
@@ -1090,6 +1046,7 @@
                   <th>Tipe</th>
                   <th>Part Number</th>
                   <th>Nama Part</th>
+                  <th>Unit</th>
                   <th>Lokasi</th>
                   <th>Qty</th>
                   <th>Qty Terima</th>
@@ -1103,7 +1060,7 @@
               </thead>
 
               <tbody id="recapTableBody">
-                <tr><td colspan="14" class="text-center text-muted">Belum ada data</td></tr>
+                <tr><td colspan="15" class="text-center text-muted">Belum ada data</td></tr>
               </tbody>
             </table>
           </div>
@@ -1283,8 +1240,8 @@
       </div>
 
       <div class="modal-body">
-        <div class="table-responsive">
-          <table class="table table-bordered table-hover align-middle">
+        <div class="table-responsive table-scroll-box">
+          <table class="table table-bordered table-hover align-middle mb-0">
             <thead>
               <tr>
                 <th>Part Number</th>
