@@ -740,7 +740,7 @@ if (window.Html5Qrcode) {
           /back|rear|environment|belakang/i.test(cam.label || '')
         );
         const selectedCam =
-          backCams.length > 0 ? backCams[backCams.length - 1] : cameras[cameras.length - 1];
+          backCams.length > 0 ? backCams[0] : cameras[0];
 
         html5QrScannerInstance = new window.Html5Qrcode('qr-reader');
         await html5QrScannerInstance.start(
@@ -753,6 +753,16 @@ if (window.Html5Qrcode) {
           (decodedText) => handleScannedCode(decodedText),
           () => {}
         );
+
+        const readerVideo = qrBox ? qrBox.querySelector('video') : null;
+        if (readerVideo) {
+          readerVideo.setAttribute('playsinline', '');
+          readerVideo.muted = true;
+          try {
+            await readerVideo.play();
+          } catch (e) {}
+        }
+
         setBarcodeStatus('Kamera aktif — arahkan ke barcode atau QR code...');
         return;
       }
