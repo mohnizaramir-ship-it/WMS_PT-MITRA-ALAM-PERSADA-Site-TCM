@@ -574,6 +574,10 @@ async function handleSaveSettingAccount(e) {
 // ============================================================================
 // SCAN BARCODE / QR (KASIR, OPNAME, MASTER BARANG & KATALOG)
 // ============================================================================
+let zxingCodeReaderInstance = null;
+let zxingScanTimerId = null;
+let zxingDecodeBusy = false;
+
 function setBarcodeStatus(msg) {
   const el = document.getElementById('barcodeScannerStatus');
   if (el) el.innerText = msg;
@@ -641,9 +645,9 @@ async function startCameraStream_(videoEl) {
   }
 }
 
-async function waitForVideoReady_(videoEl, timeoutMs = 1000) {
+async function waitForVideoReady_(videoEl, timeoutMs = 1200) {
   if (!videoEl) return;
-  if (videoEl.readyState >= 1 && videoEl.videoWidth > 0) return;
+  if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) return;
 
   await new Promise((resolve) => {
     let done = false;
@@ -661,13 +665,112 @@ async function waitForVideoReady_(videoEl, timeoutMs = 1000) {
   });
 }
 
+function buildZxingReader_() {
+  if (!window.ZXing || !window.ZXing.BrowserMultiFormatReader) {
+    return null;
+  }
+
+  const hints = new Map();
+  if (window.ZXing.DecodeHintType && window.ZXing.BarcodeFormat) {
+    hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+      window.ZXing.BarcodeFormat.QR_CODE,
+      window.ZXing.BarcodeFormat.CODE_128,
+      window.ZXing.BarcodeFormat.CODE_39,
+      window.ZXing.BarcodeFormat.CODE_93,
+      window.ZXing.BarcodeFormat.EAN_13,
+      window.ZXing.BarcodeFormat.EAN_8,
+      window.ZXing.BarcodeFormat.UPC_A,
+      window.ZXing.BarcodeFormat.UPC_E,
+      window.ZXing.BarcodeFormat.ITF,
+      window.ZXing.BarcodeFormat.DATA_MATRIX
+    ]);
+    hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
+  }
+
+  return new window.ZXing.BrowserMultiFormatReader(hints);
+}
+
+async function startZxingLoop_(videoEl) {
+  const reader = buildZxingReader_();
+  if (!reader) {
+    setBarcodeStatus('Library ZXing belum termuat. Periksa tag script di index.html.');
+    return;
+  }
+
+  zxingCodeReaderInstance = reader;
+
+  const cropCanvas = document.createElement('canvas');
+  const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
+  const fullCanvas = document.createElement('canvas');
+  const fullCtx = fullCanvas.getContext('2d', { willReadFrequently: true });
+
+  const tryDecodeFromSource = async (sourceEl) => {
+    try {
+      const res = await reader.decodeOnceFromCanvas(sourceEl);
+      if (res && typeof res.getText === 'function' && res.getText()) {
+        return res.getText();
+      }
+      if (res && res.text) {
+        return res.text;
+      }
+    } catch (e) {}
+    return '';
+  };
+
+  const tick = async () => {
+    if (!nativeScannerStream || !zxingCodeReaderInstance) return;
+
+    if (!zxingDecodeBusy && videoEl.readyState >= 2 && videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+      zxingDecodeBusy = true;
+      try {
+        const vw = videoEl.videoWidth;
+        const vh = videoEl.videoHeight;
+
+        if (cropCtx) {
+          const cropW = Math.floor(vw * 0.85);
+          const cropH = Math.floor(vh * 0.4);
+          const sx = Math.floor((vw - cropW) / 2);
+          const sy = Math.floor((vh - cropH) / 2);
+          cropCanvas.width = cropW;
+          cropCanvas.height = cropH;
+          cropCtx.drawImage(videoEl, sx, sy, cropW, cropH, 0, 0, cropW, cropH);
+
+          const textCenter = await tryDecodeFromSource(cropCanvas);
+          if (textCenter) {
+            zxingDecodeBusy = false;
+            handleScannedCode(textCenter);
+            return;
+          }
+        }
+
+        if (fullCtx) {
+          fullCanvas.width = vw;
+          fullCanvas.height = vh;
+          fullCtx.drawImage(videoEl, 0, 0, vw, vh);
+
+          const textFull = await tryDecodeFromSource(fullCanvas);
+          if (textFull) {
+            zxingDecodeBusy = false;
+            handleScannedCode(textFull);
+            return;
+          }
+        }
+      } finally {
+        zxingDecodeBusy = false;
+      }
+    }
+
+    zxingScanTimerId = setTimeout(tick, 180);
+  };
+
+  zxingScanTimerId = setTimeout(tick, 250);
+}
+
 async function startNativeBarcodeFallback(videoEl) {
   if (!videoEl) {
     setBarcodeStatus('Elemen video scanner tidak ditemukan.');
     return;
   }
-
-  const hasBarcodeDetector = 'BarcodeDetector' in window;
 
   try {
     videoEl.classList.remove('d-none');
@@ -680,7 +783,7 @@ async function startNativeBarcodeFallback(videoEl) {
 
     nativeScannerStream = await startCameraStream_(videoEl);
     videoEl.srcObject = nativeScannerStream;
-    await waitForVideoReady_(videoEl, 1000);
+    await waitForVideoReady_(videoEl, 1200);
 
     try {
       await videoEl.play();
@@ -689,39 +792,8 @@ async function startNativeBarcodeFallback(videoEl) {
       await videoEl.play();
     }
 
-    if (!hasBarcodeDetector) {
-      setBarcodeStatus('Kamera aktif — arahkan ke barcode atau QR code (mode kamera aktif).');
-      return;
-    }
-
-    const detector = new window.BarcodeDetector({
-      formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'data_matrix']
-    });
-
-    setBarcodeStatus('Kamera aktif — arahkan ke barcode atau QR code...');
-
-    let lastDetectTime = 0;
-    const scanFrame = async (now = 0) => {
-      if (!nativeScannerStream) return;
-
-      if (videoEl.readyState < 2 || now - lastDetectTime < 120) {
-        nativeScannerRafId = requestAnimationFrame(scanFrame);
-        return;
-      }
-
-      lastDetectTime = now;
-      try {
-        const codes = await detector.detect(videoEl);
-        if (codes && codes.length > 0 && codes[0].rawValue) {
-          handleScannedCode(codes[0].rawValue);
-          return;
-        }
-      } catch (detectErr) {}
-
-      nativeScannerRafId = requestAnimationFrame(scanFrame);
-    };
-
-    nativeScannerRafId = requestAnimationFrame(scanFrame);
+    setBarcodeStatus('Kamera aktif — arahkan QR atau barcode batang ke tengah layar...');
+    await startZxingLoop_(videoEl);
   } catch (err) {
     setBarcodeStatus('Gagal mengakses kamera: ' + (err && err.message ? err.message : 'Izin kamera ditolak atau kamera tidak tersedia.'));
   }
@@ -766,6 +838,21 @@ async function openBarcodeScanner(target) {
 }
 
 function stopBarcodeScanner() {
+  if (zxingScanTimerId) {
+    clearTimeout(zxingScanTimerId);
+    zxingScanTimerId = null;
+  }
+  zxingDecodeBusy = false;
+
+  if (zxingCodeReaderInstance) {
+    try {
+      if (typeof zxingCodeReaderInstance.reset === 'function') {
+        zxingCodeReaderInstance.reset();
+      }
+    } catch (e) {}
+    zxingCodeReaderInstance = null;
+  }
+
   if (nativeScannerRafId) {
     cancelAnimationFrame(nativeScannerRafId);
     nativeScannerRafId = null;
