@@ -592,11 +592,11 @@ function handleScannedCode(decodedText) {
   if (target === 'kasir') {
     const inputEl = document.getElementById('kasirSearchInput');
     if (inputEl) inputEl.value = cleanCode;
-    addPartByExactCode();
+    if (typeof addPartByExactCode === 'function') addPartByExactCode();
   } else if (target === 'opname') {
     const inputEl = document.getElementById('soSearchInput');
     if (inputEl) inputEl.value = cleanCode;
-    addPartToOpname(cleanCode);
+    if (typeof addPartToOpname === 'function') addPartToOpname(cleanCode);
   } else if (target === 'master_add') {
     const inputEl = document.getElementById('mPartNum');
     if (inputEl) {
@@ -606,64 +606,34 @@ function handleScannedCode(decodedText) {
   } else if (target === 'master_search') {
     const inputEl = document.getElementById('masterSearchInput');
     if (inputEl) inputEl.value = cleanCode;
-    filterMasterTable(cleanCode);
+    if (typeof filterMasterTable === 'function') filterMasterTable(cleanCode);
   } else if (target === 'katalog') {
     const inputEl = document.getElementById('katalogSearchInput');
     if (inputEl) inputEl.value = cleanCode;
-    renderKatalog(cleanCode);
-  }
-}
-
-async function startNativeBarcodeFallback(videoEl) {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !('BarcodeDetector' in window)) {
-    setBarcodeStatus('Kamera/scanner tidak didukung pada browser ini. Gunakan ketik manual atau scanner USB.');
-    return;
-  }
-
-  try {
-    videoEl.classList.remove('d-none');
-    const detector = new window.BarcodeDetector({
-      formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'data_matrix']
-    });
-    nativeScannerStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' } },
-      audio: false
-    });
-    videoEl.srcObject = nativeScannerStream;
-    await videoEl.play();
-    setBarcodeStatus('Kamera aktif — arahkan ke barcode atau QR code...');
-
-    const scanFrame = async () => {
-      if (!nativeScannerStream || videoEl.readyState < 2) {
-        nativeScannerRafId = requestAnimationFrame(scanFrame);
-        return;
-      }
-      try {
-        const codes = await detector.detect(videoEl);
-        if (codes && codes.length > 0 && codes[0].rawValue) {
-          handleScannedCode(codes[0].rawValue);
-          return;
-        }
-      } catch (e) {}
-      nativeScannerRafId = requestAnimationFrame(scanFrame);
-    };
-    nativeScannerRafId = requestAnimationFrame(scanFrame);
-  } catch (err) {
-    setBarcodeStatus('Gagal mengakses kamera: ' + (err && err.message ? err.message : 'Izin kamera ditolak.'));
+    if (typeof renderKatalog === 'function') renderKatalog(cleanCode);
   }
 }
 
 async function startCameraStream_(videoEl) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error('Browser tidak mendukung akses kamera (getUserMedia).');
+  }
+
   videoEl.setAttribute('playsinline', '');
+  videoEl.setAttribute('webkit-playsinline', '');
   videoEl.setAttribute('autoplay', '');
   videoEl.muted = true;
 
   try {
     return await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' } },
+      video: {
+        facingMode: { ideal: 'environment' },
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
+      },
       audio: false
     });
-  } catch (e) {
+  } catch (errEnv) {
     return await navigator.mediaDevices.getUserMedia({
       video: true,
       audio: false
@@ -671,43 +641,95 @@ async function startCameraStream_(videoEl) {
   }
 }
 
+async function waitForVideoReady_(videoEl, timeoutMs = 1000) {
+  if (!videoEl) return;
+  if (videoEl.readyState >= 1 && videoEl.videoWidth > 0) return;
+
+  await new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      videoEl.removeEventListener('loadedmetadata', finish);
+      videoEl.removeEventListener('canplay', finish);
+      resolve();
+    };
+
+    videoEl.addEventListener('loadedmetadata', finish, { once: true });
+    videoEl.addEventListener('canplay', finish, { once: true });
+    setTimeout(finish, timeoutMs);
+  });
+}
+
 async function startNativeBarcodeFallback(videoEl) {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !('BarcodeDetector' in window)) {
-    setBarcodeStatus('Kamera/scanner tidak didukung pada browser ini. Gunakan ketik manual atau scanner USB.');
+  if (!videoEl) {
+    setBarcodeStatus('Elemen video scanner tidak ditemukan.');
     return;
   }
 
+  const hasBarcodeDetector = 'BarcodeDetector' in window;
+
   try {
     videoEl.classList.remove('d-none');
+    videoEl.style.display = 'block';
+    videoEl.style.width = '100%';
+    videoEl.style.minHeight = '240px';
+    videoEl.style.maxHeight = '60vh';
+    videoEl.style.objectFit = 'cover';
+    videoEl.style.backgroundColor = '#000';
+
+    nativeScannerStream = await startCameraStream_(videoEl);
+    videoEl.srcObject = nativeScannerStream;
+    await waitForVideoReady_(videoEl, 1000);
+
+    try {
+      await videoEl.play();
+    } catch (playErr) {
+      videoEl.muted = true;
+      await videoEl.play();
+    }
+
+    if (!hasBarcodeDetector) {
+      setBarcodeStatus('Kamera aktif — arahkan ke barcode atau QR code (mode kamera aktif).');
+      return;
+    }
+
     const detector = new window.BarcodeDetector({
       formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'data_matrix']
     });
-    nativeScannerStream = await startCameraStream_(videoEl);
-    videoEl.srcObject = nativeScannerStream;
-    await videoEl.play();
+
     setBarcodeStatus('Kamera aktif — arahkan ke barcode atau QR code...');
 
-    const scanFrame = async () => {
-      if (!nativeScannerStream || videoEl.readyState < 2) {
+    let lastDetectTime = 0;
+    const scanFrame = async (now = 0) => {
+      if (!nativeScannerStream) return;
+
+      if (videoEl.readyState < 2 || now - lastDetectTime < 120) {
         nativeScannerRafId = requestAnimationFrame(scanFrame);
         return;
       }
+
+      lastDetectTime = now;
       try {
         const codes = await detector.detect(videoEl);
         if (codes && codes.length > 0 && codes[0].rawValue) {
           handleScannedCode(codes[0].rawValue);
           return;
         }
-      } catch (e) {}
+      } catch (detectErr) {}
+
       nativeScannerRafId = requestAnimationFrame(scanFrame);
     };
+
     nativeScannerRafId = requestAnimationFrame(scanFrame);
   } catch (err) {
-    setBarcodeStatus('Gagal mengakses kamera: ' + (err && err.message ? err.message : 'Izin kamera ditolak.'));
+    setBarcodeStatus('Gagal mengakses kamera: ' + (err && err.message ? err.message : 'Izin kamera ditolak atau kamera tidak tersedia.'));
   }
 }
 
 async function openBarcodeScanner(target) {
+  stopBarcodeScanner();
+
   barcodeScanTarget = target;
   const modalEl = document.getElementById('barcodeScannerModal');
   const titleEl = document.getElementById('barcodeScannerTitle');
@@ -725,56 +747,19 @@ async function openBarcodeScanner(target) {
       titleEl.innerHTML = '<i class="bi bi-qr-code-scan me-1"></i> Scan Barcode Kasir / Transaksi';
     }
   }
-  if (qrBox) qrBox.innerHTML = '';
-  if (videoEl) videoEl.classList.add('d-none');
+
+  if (qrBox) {
+    qrBox.innerHTML = '';
+    qrBox.classList.add('d-none');
+  }
+  if (videoEl) {
+    videoEl.classList.add('d-none');
+  }
   setBarcodeStatus('Menyiapkan kamera...');
 
-  barcodeScannerModalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
-  barcodeScannerModalInstance.show();
-
-if (window.Html5Qrcode) {
-    try {
-      const cameras = await window.Html5Qrcode.getCameras();
-      if (cameras && cameras.length > 0) {
-        const backCams = cameras.filter((cam) =>
-          /back|rear|environment|belakang/i.test(cam.label || '')
-        );
-        const selectedCam =
-          backCams.length > 0 ? backCams[0] : cameras[0];
-
-        html5QrScannerInstance = new window.Html5Qrcode('qr-reader');
-        await html5QrScannerInstance.start(
-          selectedCam.id,
-          {
-            fps: 15,
-            qrbox: { width: 260, height: 140 },
-            aspectRatio: 1.333
-          },
-          (decodedText) => handleScannedCode(decodedText),
-          () => {}
-        );
-
-        const readerVideo = qrBox ? qrBox.querySelector('video') : null;
-        if (readerVideo) {
-          readerVideo.setAttribute('playsinline', '');
-          readerVideo.muted = true;
-          try {
-            await readerVideo.play();
-          } catch (e) {}
-        }
-
-        setBarcodeStatus('Kamera aktif — arahkan ke barcode atau QR code...');
-        return;
-      }
-    } catch (err) {
-      if (html5QrScannerInstance) {
-        try {
-          await html5QrScannerInstance.stop();
-          await html5QrScannerInstance.clear();
-        } catch (e) {}
-      }
-      html5QrScannerInstance = null;
-    }
+  if (modalEl && window.bootstrap && bootstrap.Modal) {
+    barcodeScannerModalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
+    barcodeScannerModalInstance.show();
   }
 
   await startNativeBarcodeFallback(videoEl);
@@ -785,19 +770,35 @@ function stopBarcodeScanner() {
     cancelAnimationFrame(nativeScannerRafId);
     nativeScannerRafId = null;
   }
+
   if (nativeScannerStream) {
-    nativeScannerStream.getTracks().forEach(track => track.stop());
+    try {
+      nativeScannerStream.getTracks().forEach((track) => track.stop());
+    } catch (e) {}
     nativeScannerStream = null;
   }
+
   const videoEl = document.getElementById('nativeBarcodeVideo');
   if (videoEl) {
+    try {
+      videoEl.pause();
+    } catch (e) {}
     videoEl.srcObject = null;
     videoEl.classList.add('d-none');
   }
+
+  const qrBox = document.getElementById('qr-reader');
+  if (qrBox) {
+    qrBox.classList.remove('d-none');
+  }
+
   if (html5QrScannerInstance) {
     const inst = html5QrScannerInstance;
     html5QrScannerInstance = null;
-    inst.stop().then(() => inst.clear()).catch(() => {});
+    Promise.resolve()
+      .then(() => inst.stop())
+      .then(() => inst.clear())
+      .catch(() => {});
   }
 }
 
