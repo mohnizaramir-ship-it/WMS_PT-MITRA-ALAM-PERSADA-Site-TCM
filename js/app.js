@@ -731,7 +731,7 @@ async function openBarcodeScanner(target) {
 
   barcodeScannerModalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
   barcodeScannerModalInstance.show();
-
+/*
   if (window.Html5Qrcode) {
     try {
       html5QrScannerInstance = new window.Html5Qrcode('qr-reader');
@@ -747,6 +747,7 @@ async function openBarcodeScanner(target) {
       html5QrScannerInstance = null;
     }
   }
+ */   
 
   await startNativeBarcodeFallback(videoEl);
 }
