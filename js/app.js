@@ -732,22 +732,37 @@ async function openBarcodeScanner(target) {
   barcodeScannerModalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
   barcodeScannerModalInstance.show();
 
-  if (window.Html5Qrcode) {
+if (window.Html5Qrcode) {
     try {
-      html5QrScannerInstance = new window.Html5Qrcode('qr-reader');
-      await html5QrScannerInstance.start(
-        { facingMode: 'environment' },
-        {
-          fps: 15,
-          qrbox: { width: 260, height: 140 },
-          aspectRatio: 1.333
-        },
-        (decodedText) => handleScannedCode(decodedText),
-        () => {}
-      );
-      setBarcodeStatus('Kamera aktif — arahkan ke barcode atau QR code...');
-      return;
+      const cameras = await window.Html5Qrcode.getCameras();
+      if (cameras && cameras.length > 0) {
+        const backCams = cameras.filter((cam) =>
+          /back|rear|environment|belakang/i.test(cam.label || '')
+        );
+        const selectedCam =
+          backCams.length > 0 ? backCams[backCams.length - 1] : cameras[cameras.length - 1];
+
+        html5QrScannerInstance = new window.Html5Qrcode('qr-reader');
+        await html5QrScannerInstance.start(
+          selectedCam.id,
+          {
+            fps: 15,
+            qrbox: { width: 260, height: 140 },
+            aspectRatio: 1.333
+          },
+          (decodedText) => handleScannedCode(decodedText),
+          () => {}
+        );
+        setBarcodeStatus('Kamera aktif — arahkan ke barcode atau QR code...');
+        return;
+      }
     } catch (err) {
+      if (html5QrScannerInstance) {
+        try {
+          await html5QrScannerInstance.stop();
+          await html5QrScannerInstance.clear();
+        } catch (e) {}
+      }
       html5QrScannerInstance = null;
     }
   }
