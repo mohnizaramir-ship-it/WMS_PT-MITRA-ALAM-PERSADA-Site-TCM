@@ -4,73 +4,8 @@
 const SESSION_USER_KEY = 'wms_map_tcm_session_user';
 const SESSION_PAGE_KEY = 'wms_map_tcm_active_page';
 const SETTING_ACCOUNTS_STORAGE_KEY = 'wms_map_tcm_accounts_v1';
+const DAILY_ROWS_STORAGE_KEY = 'wms_map_tcm_daily_rows_v1';
 const MASTER_VISIBLE_LIMIT = 12;
-
-// Template Susunan Baku Daily Stock (Sisi Kiri & Sisi Kanan Sesuai Sheet)
-const DAILY_STOCK_LEFT_TEMPLATE = [
-  // SPRING CMT
-  { kategori: 'SPRING CMT', partNumber: '4110002088001', item: 'Front Leaf Spring No.1' },
-  { kategori: 'SPRING CMT', partNumber: '4110002088002', item: 'Front Leaf Spring No.2' },
-  { kategori: 'SPRING CMT', partNumber: '4110002088003', item: 'Front Leaf Spring No.3' },
-  { kategori: 'SPRING CMT', partNumber: '4110002088004', item: 'Front Leaf Spring No.4' },
-  { kategori: 'SPRING CMT', partNumber: '4110702278005', item: 'Front Leaf Spring No.5' },
-  { kategori: 'SPRING CMT', partNumber: '4110702278006', item: 'Front Leaf Spring No.6' },
-  { kategori: 'SPRING CMT', partNumber: '4110702278007', item: 'Front Leaf Spring No.7' },
-  { kategori: 'SPRING CMT', partNumber: '4110702278008', item: 'Front Leaf Spring No.8' },
-  { kategori: 'SPRING CMT', partNumber: '4110702278009', item: 'Front Leaf Spring No.9' },
-  { kategori: 'SPRING CMT', partNumber: '4110702278010', item: 'Front Leaf Spring No.10' },
-  { kategori: 'SPRING CMT', partNumber: '4110702278011', item: 'Front Leaf Spring No.11' },
-  { kategori: 'SPRING CMT', partNumber: '4110702278012', item: 'Front Leaf Spring No.12' },
-  { kategori: 'SPRING CMT', partNumber: '4110702278013', item: 'Front Leaf Spring No.13' },
-  // CMT
-  { kategori: 'CMT', partNumber: '4110706152014', item: 'CENTER SPRING FR' },
-  { kategori: 'CMT', partNumber: '4110001448020', item: 'CENTER SPRING RR' },
-  { kategori: 'CMT', partNumber: '27120115611', item: 'UBOLT FR' },
-  { kategori: 'CMT', partNumber: '27120116781-B', item: 'UBOLT RR' },
-  { kategori: 'CMT', partNumber: '4110705633020', item: 'FRICTION PIECE' },
-  { kategori: 'CMT', partNumber: '4110705633019', item: 'FRICTION PIECE' },
-  { kategori: 'CMT', partNumber: '4110705633018', item: 'RIVET' },
-  // TOOTH
-  { kategori: 'TOOTH', partNumber: 'P120T (1007)', item: 'PC 1250K(1)', matchCodes: ['P120T', '1007'] },
-  { kategori: 'TOOTH', partNumber: 'XS115RC (1006)', item: 'PC 1250K(1)', matchCodes: ['XS115RC', '1006'] },
-  { kategori: 'TOOTH', partNumber: 'S8C07SP', item: 'PC 880H(1)', matchCodes: ['S8C07SP'] },
-  { kategori: 'TOOTH', partNumber: 'V61VYHPB', item: 'PC 870H(4)', matchCodes: ['V61VYHPB'] },
-  { kategori: 'TOOTH', partNumber: 'S8C04SP', item: 'PC 550(2)H', matchCodes: ['S8C04SP'] },
-  { kategori: 'TOOTH', partNumber: 'XS50TV', item: 'PC 500K(3)', matchCodes: ['XS50TV'] },
-  { kategori: 'TOOTH', partNumber: 'S8C08SP', item: 'PC 350(H)', matchCodes: ['S8C08SP'] },
-  { kategori: 'TOOTH', partNumber: 'XS40TV', item: 'PC 300(K3)', matchCodes: ['XS40TV'] },
-  { kategori: 'TOOTH', partNumber: '205-70-19570', item: 'PC 200K(1)', matchCodes: ['205-70-19570', '2057019570'] }
-];
-
-const DAILY_STOCK_RIGHT_TEMPLATE = [
-  // TYRE
-  { kategori: 'TYRE', item: 'CMT NEW' },
-  { kategori: 'TYRE', item: 'CMT REPAIR' },
-  { kategori: 'TYRE', item: 'HD' },
-  { kategori: 'TYRE', item: 'DT 1200-R24' },
-  { kategori: 'TYRE', item: 'DT 1100-R20' },
-  { kategori: 'TYRE', item: 'DT 1200-R20' },
-  { kategori: 'TYRE', item: 'GD' },
-  // OLI
-  { kategori: 'OLI', item: 'TELLUS HO46(IBC)' },
-  { kategori: 'OLI', item: '15W-40 RIMULA (IBC)' },
-  { kategori: 'OLI', item: 'S4 CX 30' },
-  { kategori: 'OLI', item: 'SA 85W 140' },
-  { kategori: 'OLI', item: 'OLI ATF668' },
-  { kategori: 'OLI', item: 'GREASE' },
-  { kategori: 'OLI', item: 'COOLANT (IBC)', pitUnitSuffix: 'L' },
-  { kategori: 'OLI', item: 'HTCC14 FOTON' },
-  { kategori: 'OLI', item: 'HTC46TP HYD FOTON' },
-  { kategori: 'OLI', item: 'MOHD80W90D Foton' },
-  { kategori: 'OLI', item: 'HAP DH1 ENGINE FOTON' },
-  { kategori: 'OLI', item: 'ADDBLUE(CSTR US)' },
-  { kategori: 'OLI', item: 'ENGINE HITACHI' },
-  { kategori: 'OLI', item: 'OLI ATF TOTAL' },
-  // REFILL
-  { kategori: 'REFILL', item: 'OKSIGEN' },
-  { kategori: 'REFILL', item: 'ACETYLENE' },
-  { kategori: 'REFILL', item: 'NITROGEN' }
-];
 
 let currentUser = null;
 let activePageId = 'dashboard';
@@ -78,6 +13,9 @@ let alertViewMode = 'REORDER_OVER'; // 'REORDER_OVER' | 'DEAD'
 let masterCache = [];
 let dashboardCache = null;
 let dailyStockCache = null;
+let dailyLeftRows = [];
+let dailyRightRows = [];
+let dailySyncTimer = null;
 let cartItems = [];
 let soItems = [];
 let recapCache = [];
@@ -572,7 +510,7 @@ async function handleSaveSettingAccount(e) {
 }
 
 // ============================================================================
-// SCAN BARCODE / QR (KASIR, OPNAME, MASTER BARANG & KATALOG)
+// SCAN BARCODE / QR
 // ============================================================================
 function setBarcodeStatus(msg) {
   const el = document.getElementById('barcodeScannerStatus');
@@ -918,9 +856,9 @@ function renderTotalFisikBreakdown() {
 }
 
 // ============================================================================
-// DAILY STOCK HARIAN (OTOMATIS KALKULASI DARI DATABASE)
+// DAILY STOCK MANUAL & OTOMATIS DARI MASTER BARANG + CADANGAN SUPABASE
 // ============================================================================
-function normalizeDailyText_(val) {
+function normalizeDailyKey_(val) {
   return String(val || '')
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '');
@@ -937,138 +875,311 @@ function getClientFallbackBanner_() {
   return `DAILY STOK ${dd}-${mm}-${yyyy} ${isShift1 ? 'SHIFT 1' : 'SHIFT 2'}`;
 }
 
-function findMasterMatchForDailyRow_(tpl, dbList, usedPartNumbers) {
-  const list = Array.isArray(dbList) ? dbList : [];
-  const targetPnNorm = normalizeDailyText_(tpl.partNumber);
-  const targetItemNorm = normalizeDailyText_(tpl.item);
-  const extraCodes = Array.isArray(tpl.matchCodes)
-    ? tpl.matchCodes.map(c => normalizeDailyText_(c)).filter(Boolean)
-    : [];
-
-  // 1. Cocokkan berdasarkan Part Number persis
-  if (targetPnNorm) {
-    const exactPn = list.find(m => {
-      const mPn = normalizeDailyText_(m.partNumber);
-      return mPn && mPn === targetPnNorm;
-    });
-    if (exactPn) return exactPn;
-  }
-
-  // 2. Cocokkan berdasarkan matchCodes (misal kode tooth di dalam kurung)
-  if (extraCodes.length > 0) {
-    const codeMatch = list.find(m => {
-      const mPn = normalizeDailyText_(m.partNumber);
-      const mName = normalizeDailyText_(m.namaPart);
-      return extraCodes.some(c => mPn.includes(c) || mName.includes(c));
-    });
-    if (codeMatch) return codeMatch;
-  }
-
-  // 3. Cocokkan berdasarkan nama item (untuk tabel kanan: TYRE, OLI, REFILL)
-  if (targetItemNorm) {
-    const exactName = list.find(m => {
-      if (usedPartNumbers && usedPartNumbers.has(String(m.partNumber || ''))) return false;
-      const mName = normalizeDailyText_(m.namaPart);
-      return mName && mName === targetItemNorm;
-    });
-    if (exactName) return exactName;
-
-    const partialName = list.find(m => {
-      if (usedPartNumbers && usedPartNumbers.has(String(m.partNumber || ''))) return false;
-      const mName = normalizeDailyText_(m.namaPart);
-      return mName && (mName.includes(targetItemNorm) || targetItemNorm.includes(mName));
-    });
-    if (partialName) return partialName;
-  }
-
-  return null;
+function createEmptyDailyRows_(side, count) {
+  return Array.from({ length: count }, (_, i) => ({
+    id: `${side}_${i + 1}`,
+    side,
+    kategori: '',
+    partNumber: '',
+    item: ''
+  }));
 }
 
-function buildAutoDailyStockFromMaster_(dbList, backendData) {
-  const list = Array.isArray(dbList) ? dbList : [];
-  const usedPn = new Set();
+function populateDailyDatalist_() {
+  const dl = document.getElementById('dailyMasterPartList');
+  if (!dl || !Array.isArray(masterCache)) return;
+  dl.innerHTML = masterCache.slice(0, 500).map(m => {
+    const pn = escapeHtml(m.partNumber || '');
+    const nama = escapeHtml(m.namaPart || '');
+    return `<option value="${pn}">${nama}</option>`;
+  }).join('');
+}
 
-  // Map data dari backend daily report jika tersedia
-  const backendMapByPn = new Map();
-  const backendMapByItem = new Map();
-  if (backendData && Array.isArray(backendData.allItems)) {
-    backendData.allItems.forEach(b => {
-      const pnKey = normalizeDailyText_(b.partNumber);
-      const itemKey = normalizeDailyText_(b.item);
-      if (pnKey) backendMapByPn.set(pnKey, b);
-      if (itemKey && !backendMapByItem.has(itemKey)) backendMapByItem.set(itemKey, b);
-    });
+function persistDailyRowsLocal_() {
+  try {
+    localStorage.setItem(DAILY_ROWS_STORAGE_KEY, JSON.stringify({
+      left: dailyLeftRows,
+      right: dailyRightRows
+    }));
+  } catch (e) {}
+}
+
+function loadDailyRowsLocal_() {
+  try {
+    const raw = localStorage.getItem(DAILY_ROWS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.left) && Array.isArray(parsed.right)) {
+        dailyLeftRows = parsed.left.map((r, i) => ({
+          id: r.id || `LEFT_${i + 1}`,
+          side: 'LEFT',
+          kategori: String(r.kategori || ''),
+          partNumber: String(r.partNumber || ''),
+          item: String(r.item || '')
+        }));
+        dailyRightRows = parsed.right.map((r, i) => ({
+          id: r.id || `RIGHT_${i + 1}`,
+          side: 'RIGHT',
+          kategori: String(r.kategori || ''),
+          partNumber: String(r.partNumber || ''),
+          item: String(r.item || '')
+        }));
+        return true;
+      }
+    }
+  } catch (e) {}
+
+  dailyLeftRows = createEmptyDailyRows_('LEFT', 12);
+  dailyRightRows = createEmptyDailyRows_('RIGHT', 12);
+  return false;
+}
+
+function scheduleDailySupabaseSync_() {
+  persistDailyRowsLocal_();
+  if (dailySyncTimer) clearTimeout(dailySyncTimer);
+  dailySyncTimer = setTimeout(async () => {
+    if (window.WmsDb && typeof window.WmsDb.saveDailyStockRows === 'function') {
+      const combined = [
+        ...dailyLeftRows.map((r, i) => ({ ...r, side: 'LEFT', row_order: i + 1 })),
+        ...dailyRightRows.map((r, i) => ({ ...r, side: 'RIGHT', row_order: i + 1 }))
+      ];
+      await window.WmsDb.saveDailyStockRows(combined);
+    }
+  }, 800);
+}
+
+async function saveDailyStockToDatabase() {
+  persistDailyRowsLocal_();
+  const btn = document.getElementById('btnSaveDailySupabase');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerText = 'Menyimpan...';
+  }
+  try {
+    if (window.WmsDb && typeof window.WmsDb.saveDailyStockRows === 'function') {
+      const combined = [
+        ...dailyLeftRows.map((r, i) => ({ ...r, side: 'LEFT', row_order: i + 1 })),
+        ...dailyRightRows.map((r, i) => ({ ...r, side: 'RIGHT', row_order: i + 1 }))
+      ];
+      const res = await window.WmsDb.saveDailyStockRows(combined);
+      if (res && res.success) {
+        alert('Data baris Daily Stock tersimpan ke database & browser.');
+      } else {
+        alert('Tersimpan di browser. Catatan database: ' + ((res && res.message) || 'Tabel daily_stock_list belum aktif/diizinkan.'));
+      }
+    } else {
+      alert('Tersimpan di browser.');
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-cloud-check"></i> Simpan DB';
+    }
+  }
+}
+
+function findMasterByPartNumber_(pn) {
+  const cleanKey = normalizeDailyKey_(pn);
+  if (!cleanKey || !Array.isArray(masterCache)) return null;
+  return masterCache.find(m => normalizeDailyKey_(m.partNumber) === cleanKey) || null;
+}
+
+function computeDailyRowView_(row, side) {
+  const pnText = String(row.partNumber || '').trim();
+  const matchedMaster = findMasterByPartNumber_(pnText);
+
+  let itemName = String(row.item || '').trim();
+  let warehouse = 0;
+  let pitStop = 0;
+  let total = 0;
+  let maxStock = 0;
+  let satuan = 'Pcs';
+  let lokasi = '-';
+
+  if (matchedMaster) {
+    if (!itemName) {
+      itemName = String(matchedMaster.namaPart || '').trim();
+    }
+    warehouse = getIndukStockValue_(matchedMaster);
+    pitStop = getPitStockValue_(matchedMaster);
+    const sumStock = warehouse + pitStop;
+    const dbStock = getTotalStockValue_(matchedMaster);
+    total = sumStock > 0 ? sumStock : dbStock;
+    if (sumStock === 0 && dbStock > 0) warehouse = dbStock;
+    maxStock = Number(matchedMaster.maxStock) || 0;
+    satuan = matchedMaster.satuan || 'Pcs';
+    lokasi = matchedMaster.lokasi || '-';
   }
 
-  const computeRow = (tpl, side) => {
-    const masterMatch = findMasterMatchForDailyRow_(tpl, list, usedPn);
-    const bMatch = (tpl.partNumber && backendMapByPn.get(normalizeDailyText_(tpl.partNumber)))
-      || backendMapByItem.get(normalizeDailyText_(tpl.item))
-      || null;
-
-    let warehouse = 0;
-    let pitStop = 0;
-    let total = 0;
-    let satuan = 'Pcs';
-    let lokasi = '-';
-    let maxStock = 0;
-
-    if (masterMatch) {
-      usedPn.add(String(masterMatch.partNumber || ''));
-      warehouse = getIndukStockValue_(masterMatch);
-      pitStop = getPitStockValue_(masterMatch);
-      // Kalkulasi otomatis: total = warehouse + pitStop (atau mengikuti stock total bila selisih)
-      const calcTotal = warehouse + pitStop;
-      const dbTotal = getTotalStockValue_(masterMatch);
-      total = calcTotal > 0 ? calcTotal : dbTotal;
-      if (calcTotal === 0 && dbTotal > 0) {
-        warehouse = dbTotal;
-      }
-      satuan = masterMatch.satuan || 'Pcs';
-      lokasi = masterMatch.lokasi || '-';
-      maxStock = Number(masterMatch.maxStock) || 0;
-    } else if (bMatch) {
-      warehouse = Number(bMatch.warehouse) || 0;
-      pitStop = Number(bMatch.pitStop) || 0;
-      total = warehouse + pitStop;
-      satuan = bMatch.satuan || 'Pcs';
-      lokasi = bMatch.lokasi || '-';
-    }
-
-    const pitDisplay = (tpl.pitUnitSuffix && pitStop > 0)
-      ? `${pitStop}${tpl.pitUnitSuffix}`
-      : String(pitStop);
-
-    return {
-      side,
-      kategori: tpl.kategori,
-      partNumber: tpl.partNumber || (masterMatch && masterMatch.partNumber) || '-',
-      item: tpl.item,
-      warehouse,
-      pitStop,
-      pitDisplay,
-      total,
-      isZero: total === 0,
-      isOver: maxStock > 0 && total > maxStock,
-      satuan,
-      lokasi
-    };
-  };
-
-  const leftItems = DAILY_STOCK_LEFT_TEMPLATE.map(tpl => computeRow(tpl, 'LEFT'));
-  const rightItems = DAILY_STOCK_RIGHT_TEMPLATE.map(tpl => computeRow(tpl, 'RIGHT'));
-  const allItems = [...leftItems, ...rightItems];
-
-  const totalItem = allItems.length;
-  const totalWarehouse = allItems.reduce((acc, r) => acc + (Number(r.warehouse) || 0), 0);
-  const totalPitStop = allItems.reduce((acc, r) => acc + (Number(r.pitStop) || 0), 0);
-  const totalAll = totalWarehouse + totalPitStop;
+  const hasEntry = Boolean(pnText || itemName || String(row.kategori || '').trim());
 
   return {
+    side,
+    kategori: String(row.kategori || ''),
+    partNumber: pnText,
+    item: itemName,
+    warehouse,
+    pitStop,
+    total,
+    hasEntry,
+    isZero: hasEntry && total === 0,
+    isOver: hasEntry && maxStock > 0 && total > maxStock,
+    satuan,
+    lokasi
+  };
+}
+
+function buildDailyRowsHtml_(rows, side) {
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return '<tr><td colspan="7" class="text-center text-muted py-3">Belum ada baris. Klik "+ Baris" untuk menambah.</td></tr>';
+  }
+
+  return rows.map((row, idx) => {
+    const view = computeDailyRowView_(row, side);
+    let totalClass = 'daily-total-cell';
+    if (view.isZero) totalClass += ' daily-zero-cell';
+    else if (view.isOver) totalClass += ' daily-over-cell';
+
+    return `
+      <tr>
+        <td class="daily-cat-cell">
+          <input
+            type="text"
+            class="daily-inline-input daily-cat-input"
+            value="${escapeHtml(row.kategori || '')}"
+            placeholder="Kategori"
+            oninput="onDailyKategoriInput('${side}', ${idx}, this.value)"
+          >
+        </td>
+        <td>
+          <input
+            type="text"
+            list="dailyMasterPartList"
+            class="daily-inline-input daily-pn-input"
+            value="${escapeHtml(row.partNumber || '')}"
+            placeholder="Ketik Part Number..."
+            oninput="onDailyPartInput('${side}', ${idx}, this.value)"
+            onchange="onDailyPartChange('${side}', ${idx}, this.value)"
+          >
+        </td>
+        <td>
+          <input
+            type="text"
+            class="daily-inline-input"
+            value="${escapeHtml(view.item || '')}"
+            placeholder="Otomatis / Manual"
+            oninput="onDailyItemInput('${side}', ${idx}, this.value)"
+          >
+        </td>
+        <td class="daily-num-cell">${view.warehouse}</td>
+        <td class="daily-num-cell">${view.pitStop}</td>
+        <td class="${totalClass}">${view.total}</td>
+        <td class="text-center">
+          <button type="button" class="daily-del-btn" title="Hapus baris" onclick="removeDailyRow('${side}', ${idx})">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function onDailyKategoriInput(side, idx, val) {
+  const targetArr = side === 'RIGHT' ? dailyRightRows : dailyLeftRows;
+  if (!targetArr[idx]) return;
+  targetArr[idx].kategori = val;
+  scheduleDailySupabaseSync_();
+}
+
+function onDailyItemInput(side, idx, val) {
+  const targetArr = side === 'RIGHT' ? dailyRightRows : dailyLeftRows;
+  if (!targetArr[idx]) return;
+  targetArr[idx].item = val;
+  scheduleDailySupabaseSync_();
+}
+
+function onDailyPartInput(side, idx, val) {
+  const targetArr = side === 'RIGHT' ? dailyRightRows : dailyLeftRows;
+  if (!targetArr[idx]) return;
+  targetArr[idx].partNumber = val;
+
+  const matched = findMasterByPartNumber_(val);
+  if (matched && matched.namaPart) {
+    targetArr[idx].item = String(matched.namaPart);
+  }
+
+  renderDailyStockSheet_();
+  scheduleDailySupabaseSync_();
+}
+
+function onDailyPartChange(side, idx, val) {
+  const targetArr = side === 'RIGHT' ? dailyRightRows : dailyLeftRows;
+  if (!targetArr[idx]) return;
+  const cleanVal = String(val || '').trim();
+  targetArr[idx].partNumber = cleanVal;
+
+  const matched = findMasterByPartNumber_(cleanVal);
+  if (matched) {
+    targetArr[idx].partNumber = String(matched.partNumber || cleanVal);
+    if (matched.namaPart) {
+      targetArr[idx].item = String(matched.namaPart);
+    }
+  }
+
+  renderDailyStockSheet_();
+  scheduleDailySupabaseSync_();
+}
+
+function addDailyRow(side) {
+  if (side === 'RIGHT') {
+    dailyRightRows.push({
+      id: `RIGHT_${Date.now()}_${dailyRightRows.length + 1}`,
+      side: 'RIGHT',
+      kategori: '',
+      partNumber: '',
+      item: ''
+    });
+  } else {
+    dailyLeftRows.push({
+      id: `LEFT_${Date.now()}_${dailyLeftRows.length + 1}`,
+      side: 'LEFT',
+      kategori: '',
+      partNumber: '',
+      item: ''
+    });
+  }
+  renderDailyStockSheet_();
+  scheduleDailySupabaseSync_();
+}
+
+function removeDailyRow(side, idx) {
+  if (side === 'RIGHT') {
+    dailyRightRows.splice(idx, 1);
+  } else {
+    dailyLeftRows.splice(idx, 1);
+  }
+  renderDailyStockSheet_();
+  scheduleDailySupabaseSync_();
+}
+
+function renderDailyStockSheet_() {
+  populateDailyDatalist_();
+
+  const leftViews = dailyLeftRows.map(r => computeDailyRowView_(r, 'LEFT'));
+  const rightViews = dailyRightRows.map(r => computeDailyRowView_(r, 'RIGHT'));
+  const allViews = [...leftViews, ...rightViews];
+
+  const activeItems = allViews.filter(v => v.hasEntry);
+  const totalItem = activeItems.length;
+  const totalWarehouse = allViews.reduce((acc, v) => acc + (Number(v.warehouse) || 0), 0);
+  const totalPitStop = allViews.reduce((acc, v) => acc + (Number(v.pitStop) || 0), 0);
+  const totalAll = totalWarehouse + totalPitStop;
+
+  dailyStockCache = {
     bannerTitle: getClientFallbackBanner_(),
-    leftItems,
-    rightItems,
-    allItems,
+    leftItems: leftViews,
+    rightItems: rightViews,
+    allItems: allViews,
     summary: {
       totalItem,
       totalWarehouse,
@@ -1076,84 +1187,27 @@ function buildAutoDailyStockFromMaster_(dbList, backendData) {
       totalAll
     }
   };
-}
 
-function buildLeftDailyRowsHtml(items) {
-  if (!items || items.length === 0) {
-    return '<tr><td colspan="6" class="text-center text-muted py-3">Belum ada data pada sisi kiri.</td></tr>';
-  }
+  const elItem = document.getElementById('dsTotalItem');
+  const elWh = document.getElementById('dsTotalWarehouse');
+  const elPit = document.getElementById('dsTotalPitStop');
+  const elAll = document.getElementById('dsTotalAll');
+  const elBanner = document.getElementById('dsSheetBanner');
+  const elLeft = document.getElementById('dailyStockLeftBody');
+  const elRight = document.getElementById('dailyStockRightBody');
 
-  const groupCounts = {};
-  items.forEach(item => {
-    const cat = item.kategori || 'GENERAL';
-    groupCounts[cat] = (groupCounts[cat] || 0) + 1;
-  });
+  if (elItem) elItem.innerText = totalItem;
+  if (elWh) elWh.innerText = totalWarehouse;
+  if (elPit) elPit.innerText = totalPitStop;
+  if (elAll) elAll.innerText = totalAll;
+  if (elBanner) elBanner.innerText = dailyStockCache.bannerTitle;
 
-  const renderedCats = {};
-  return items.map(item => {
-    const cat = item.kategori || 'GENERAL';
-    let catCell = '';
-    if (!renderedCats[cat]) {
-      renderedCats[cat] = true;
-      catCell = `<td rowspan="${groupCounts[cat]}" class="daily-cat-cell">${escapeHtml(cat)}</td>`;
-    }
-
-    let totalCellClass = 'daily-total-cell';
-    if (item.isZero) totalCellClass += ' daily-zero-cell';
-    else if (item.isOver) totalCellClass += ' daily-over-cell';
-
-    return `
-      <tr>
-        ${catCell}
-        <td class="fw-bold text-nowrap">${escapeHtml(item.partNumber)}</td>
-        <td class="fw-semibold">${escapeHtml(item.item)}</td>
-        <td class="daily-num-cell">${item.warehouse}</td>
-        <td class="daily-num-cell">${escapeHtml(item.pitDisplay || String(item.pitStop))}</td>
-        <td class="${totalCellClass}">${item.total}</td>
-      </tr>
-    `;
-  }).join('');
-}
-
-function buildRightDailyRowsHtml(items) {
-  if (!items || items.length === 0) {
-    return '<tr><td colspan="5" class="text-center text-muted py-3">Belum ada data pada sisi kanan.</td></tr>';
-  }
-
-  const groupCounts = {};
-  items.forEach(item => {
-    const cat = item.kategori || 'GENERAL';
-    groupCounts[cat] = (groupCounts[cat] || 0) + 1;
-  });
-
-  const renderedCats = {};
-  return items.map(item => {
-    const cat = item.kategori || 'GENERAL';
-    let catCell = '';
-    if (!renderedCats[cat]) {
-      renderedCats[cat] = true;
-      catCell = `<td rowspan="${groupCounts[cat]}" class="daily-cat-cell">${escapeHtml(cat)}</td>`;
-    }
-
-    let totalCellClass = 'daily-total-cell';
-    if (item.isZero) totalCellClass += ' daily-zero-cell';
-    else if (item.isOver) totalCellClass += ' daily-over-cell';
-
-    return `
-      <tr>
-        ${catCell}
-        <td class="fw-bold">${escapeHtml(item.item)}</td>
-        <td class="daily-num-cell">${item.warehouse}</td>
-        <td class="daily-num-cell">${escapeHtml(item.pitDisplay || String(item.pitStop))}</td>
-        <td class="${totalCellClass}">${item.total}</td>
-      </tr>
-    `;
-  }).join('');
+  if (elLeft) elLeft.innerHTML = buildDailyRowsHtml_(dailyLeftRows, 'LEFT');
+  if (elRight) elRight.innerHTML = buildDailyRowsHtml_(dailyRightRows, 'RIGHT');
 }
 
 async function loadDailyStock() {
   try {
-    // Ambil data terbaru langsung dari database master barang agar stok selalu sinkron
     if (window.WmsDb && typeof window.WmsDb.getAllMasterBarang === 'function') {
       const freshMaster = await window.WmsDb.getAllMasterBarang();
       if (Array.isArray(freshMaster)) {
@@ -1161,33 +1215,35 @@ async function loadDailyStock() {
       }
     }
 
-    let backendDaily = null;
-    if (window.WmsDb && typeof window.WmsDb.getDailyStockReport === 'function') {
-      try {
-        backendDaily = await window.WmsDb.getDailyStockReport();
-      } catch (e) {}
+    const hasLocal = loadDailyRowsLocal_();
+    if (!hasLocal && window.WmsDb && typeof window.WmsDb.getDailyStockRows === 'function') {
+      const dbRows = await window.WmsDb.getDailyStockRows();
+      if (Array.isArray(dbRows) && dbRows.length > 0) {
+        const leftFromDb = dbRows
+          .filter(r => String(r.side || 'LEFT').toUpperCase() === 'LEFT')
+          .map((r, i) => ({
+            id: r.id || `LEFT_${i + 1}`,
+            side: 'LEFT',
+            kategori: String(r.kategori || ''),
+            partNumber: String(r.part_number || r.partNumber || ''),
+            item: String(r.item_name || r.item || '')
+          }));
+        const rightFromDb = dbRows
+          .filter(r => String(r.side || '').toUpperCase() === 'RIGHT')
+          .map((r, i) => ({
+            id: r.id || `RIGHT_${i + 1}`,
+            side: 'RIGHT',
+            kategori: String(r.kategori || ''),
+            partNumber: String(r.part_number || r.partNumber || ''),
+            item: String(r.item_name || r.item || '')
+          }));
+        if (leftFromDb.length > 0) dailyLeftRows = leftFromDb;
+        if (rightFromDb.length > 0) dailyRightRows = rightFromDb;
+        persistDailyRowsLocal_();
+      }
     }
 
-    const computed = buildAutoDailyStockFromMaster_(masterCache, backendDaily);
-    dailyStockCache = computed;
-    const s = computed.summary;
-
-    const elItem = document.getElementById('dsTotalItem');
-    const elWh = document.getElementById('dsTotalWarehouse');
-    const elPit = document.getElementById('dsTotalPitStop');
-    const elAll = document.getElementById('dsTotalAll');
-    const elBanner = document.getElementById('dsSheetBanner');
-    const elLeft = document.getElementById('dailyStockLeftBody');
-    const elRight = document.getElementById('dailyStockRightBody');
-
-    if (elItem) elItem.innerText = s.totalItem;
-    if (elWh) elWh.innerText = s.totalWarehouse;
-    if (elPit) elPit.innerText = s.totalPitStop;
-    if (elAll) elAll.innerText = s.totalAll;
-    if (elBanner) elBanner.innerText = computed.bannerTitle;
-
-    if (elLeft) elLeft.innerHTML = buildLeftDailyRowsHtml(computed.leftItems);
-    if (elRight) elRight.innerHTML = buildRightDailyRowsHtml(computed.rightItems);
+    renderDailyStockSheet_();
   } catch (err) {
     showAppError(err);
   }
@@ -1316,6 +1372,7 @@ async function loadMasterCache() {
     renderMasterTable(masterCache);
     renderKatalog(document.getElementById('katalogSearchInput')?.value || '');
     renderTotalFisikBreakdown();
+    populateDailyDatalist_();
   } catch (err) {
     showAppError(err);
   }
@@ -1832,7 +1889,7 @@ async function handleSaveMaster(e) {
       document.getElementById('formMaster').reset();
       await loadMasterCache();
       refreshDashboard();
-      loadDailyStock();
+      renderDailyStockSheet_();
     }
   } catch (err) {
     if (btn) {
@@ -1967,7 +2024,7 @@ async function handleUpdateMaster(e) {
       if (editMasterModalInstance) editMasterModalInstance.hide();
       await loadMasterCache();
       refreshDashboard();
-      loadDailyStock();
+      renderDailyStockSheet_();
     }
   } catch (err) {
     if (btn) {
@@ -2169,7 +2226,7 @@ async function processStockOpname() {
 }
 
 // ============================================================================
-// RECAP LAPORAN (TRACK PEMAKAIAN UNIT DI KOLOM CARI UNIT) & EKSPOR EXCEL / PDF
+// RECAP LAPORAN & EKSPOR EXCEL / PDF
 // ============================================================================
 function resolveRowUnitLabel(row) {
   if (row && row.noLambung) {
