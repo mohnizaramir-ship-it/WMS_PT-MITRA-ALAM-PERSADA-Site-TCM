@@ -12,6 +12,7 @@
   <link href="./css/style.css" rel="stylesheet">
 
   <style>
+    /* Gaya Khusus Sheet Daily Stock (Sesuai Template Laporan Shift) */
     .daily-sheet-wrapper {
       background: #ffffff;
       border: 2px solid #111827;
@@ -38,7 +39,7 @@
     .daily-excel-table th,
     .daily-excel-table td {
       border: 1px solid #111827 !important;
-      padding: 3px 5px !important;
+      padding: 4px 6px !important;
       vertical-align: middle !important;
     }
     .daily-excel-table thead th {
@@ -51,43 +52,20 @@
     .daily-cat-cell {
       background: #d9e1f2 !important;
       color: #000000 !important;
-      font-weight: 700;
+      font-weight: 800;
       text-align: center;
-      min-width: 96px;
-    }
-    .daily-inline-input {
-      width: 100%;
-      border: 1px solid transparent;
-      background: transparent;
-      padding: 2px 4px;
-      font-size: 0.78rem;
-      color: #111827;
-      border-radius: 3px;
-    }
-    .daily-inline-input:focus {
-      outline: none;
-      background: #fffef0;
-      border-color: #2563eb;
-    }
-    .daily-cat-input {
-      text-align: center;
-      font-weight: 700;
-      color: #000000;
       text-transform: uppercase;
-    }
-    .daily-pn-input {
-      font-weight: 700;
-      color: #1d4ed8;
+      min-width: 92px;
     }
     .daily-num-cell {
       text-align: center;
       font-weight: 600;
-      min-width: 56px;
+      min-width: 58px;
     }
     .daily-total-cell {
       text-align: center;
       font-weight: 800;
-      min-width: 54px;
+      min-width: 56px;
     }
     .daily-zero-cell {
       background: #ff0000 !important;
@@ -95,20 +73,9 @@
       font-weight: 800 !important;
     }
     .daily-over-cell {
-      background: #dbeafe !important;
-      color: #1e40af !important;
+      background: #fef08a !important;
+      color: #854d0e !important;
       font-weight: 800 !important;
-    }
-    .daily-del-btn {
-      border: none;
-      background: transparent;
-      color: #dc2626;
-      padding: 0 3px;
-      line-height: 1;
-      font-size: 0.85rem;
-    }
-    .daily-del-btn:hover {
-      color: #991b1b;
     }
   </style>
 
@@ -322,7 +289,7 @@
 
 
       <!-- ===================================================
-           DASHBOARD
+           DASHBOARD (CLEAN 1 LAYAR)
       ==================================================== -->
       <section id="page-dashboard" class="app-page">
 
@@ -449,26 +416,16 @@
 
 
       <!-- ===================================================
-           DAILY STOCK (INPUT MANUAL KATEGORI & PART NUMBER)
+           DAILY STOCK (TANPA NAVBAR BIRU, LANGSUNG NAIK KE ATAS)
       ==================================================== -->
       <section id="page-dailystock" class="app-page d-none">
 
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
           <div>
             <h4 class="fw-bold mb-0">Daily Stock List</h4>
-            <div class="text-muted small">Ketik Part Number untuk auto-isi nama &amp; stok dari Master Barang • Kategori isi manual</div>
           </div>
 
-          <div class="d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-outline-primary btn-sm rounded-3" onclick="addDailyRow('LEFT')">
-              <i class="bi bi-plus-lg"></i> Baris Kiri
-            </button>
-            <button type="button" class="btn btn-outline-primary btn-sm rounded-3" onclick="addDailyRow('RIGHT')">
-              <i class="bi bi-plus-lg"></i> Baris Kanan
-            </button>
-            <button id="btnSaveDailySupabase" type="button" class="btn btn-primary btn-sm rounded-3" onclick="saveDailyStockToDatabase()">
-              <i class="bi bi-cloud-check"></i> Simpan DB
-            </button>
+          <div class="d-flex gap-2">
             <button type="button" class="btn btn-reload-clean btn-sm" onclick="loadDailyStock()">
               <i class="bi bi-arrow-clockwise"></i> Refresh
             </button>
@@ -477,8 +434,6 @@
             </button>
           </div>
         </div>
-
-        <datalist id="dailyMasterPartList"></datalist>
 
         <!-- Ringkasan Atas Naik -->
         <div class="row g-2 mb-3">
@@ -518,7 +473,7 @@
           <div class="p-2">
             <div class="row g-2">
 
-              <!-- SISI KIRI -->
+              <!-- SISI KIRI (SPRING CMT, CMT, TOOTH) -->
               <div class="col-xl-7">
                 <div class="table-responsive">
                   <table class="daily-excel-table">
@@ -529,7 +484,6 @@
                         <th rowspan="2">ITEM</th>
                         <th colspan="2">QUANTITY</th>
                         <th rowspan="2">TOTAL</th>
-                        <th rowspan="2" style="width:24px"></th>
                       </tr>
                       <tr>
                         <th>WAREHOUSE</th>
@@ -537,24 +491,22 @@
                       </tr>
                     </thead>
                     <tbody id="dailyStockLeftBody">
-                      <tr><td colspan="7" class="text-center text-muted py-3">Memuat data sisi kiri...</td></tr>
+                      <tr><td colspan="6" class="text-center text-muted py-3">Memuat data sisi kiri...</td></tr>
                     </tbody>
                   </table>
                 </div>
               </div>
 
-              <!-- SISI KANAN -->
+              <!-- SISI KANAN (TYRE, OLI, REFILL) -->
               <div class="col-xl-5">
                 <div class="table-responsive">
                   <table class="daily-excel-table">
                     <thead>
                       <tr>
                         <th rowspan="2">PART</th>
-                        <th rowspan="2">PART NUMBER</th>
                         <th rowspan="2">ITEM</th>
                         <th colspan="2">QUANTITY</th>
                         <th rowspan="2">TOTAL</th>
-                        <th rowspan="2" style="width:24px"></th>
                       </tr>
                       <tr>
                         <th>WAREHOUSE</th>
@@ -562,7 +514,7 @@
                       </tr>
                     </thead>
                     <tbody id="dailyStockRightBody">
-                      <tr><td colspan="7" class="text-center text-muted py-3">Memuat data sisi kanan...</td></tr>
+                      <tr><td colspan="5" class="text-center text-muted py-3">Memuat data sisi kanan...</td></tr>
                     </tbody>
                   </table>
                 </div>
@@ -1298,7 +1250,7 @@
 
 
 <!-- =========================================================
-     MODAL RINGKASAN TRANSAKSI
+     MODAL RINGKASAN TRANSAKSI (SAVE & CANCEL - 1 LAYAR)
 ========================================================= -->
 <div class="modal fade" id="trxSummaryModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable trx-summary-dialog">
@@ -1348,7 +1300,7 @@
 
 
 <!-- =========================================================
-     MODAL PREVIEW FORM CETAK
+     MODAL PREVIEW FORM CETAK (RESPONSIF 1 LAYAR HP)
 ========================================================= -->
 <div class="modal fade" id="printPreviewModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
