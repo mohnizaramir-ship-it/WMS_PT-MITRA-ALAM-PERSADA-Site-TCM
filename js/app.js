@@ -653,6 +653,60 @@ async function startNativeBarcodeFallback(videoEl) {
   }
 }
 
+async function startCameraStream_(videoEl) {
+  videoEl.setAttribute('playsinline', '');
+  videoEl.setAttribute('autoplay', '');
+  videoEl.muted = true;
+
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } },
+      audio: false
+    });
+  } catch (e) {
+    return await navigator.mediaDevices.getUserMedia({
+      video: true,
+      audio: false
+    });
+  }
+}
+
+async function startNativeBarcodeFallback(videoEl) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !('BarcodeDetector' in window)) {
+    setBarcodeStatus('Kamera/scanner tidak didukung pada browser ini. Gunakan ketik manual atau scanner USB.');
+    return;
+  }
+
+  try {
+    videoEl.classList.remove('d-none');
+    const detector = new window.BarcodeDetector({
+      formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'data_matrix']
+    });
+    nativeScannerStream = await startCameraStream_(videoEl);
+    videoEl.srcObject = nativeScannerStream;
+    await videoEl.play();
+    setBarcodeStatus('Kamera aktif — arahkan ke barcode atau QR code...');
+
+    const scanFrame = async () => {
+      if (!nativeScannerStream || videoEl.readyState < 2) {
+        nativeScannerRafId = requestAnimationFrame(scanFrame);
+        return;
+      }
+      try {
+        const codes = await detector.detect(videoEl);
+        if (codes && codes.length > 0 && codes[0].rawValue) {
+          handleScannedCode(codes[0].rawValue);
+          return;
+        }
+      } catch (e) {}
+      nativeScannerRafId = requestAnimationFrame(scanFrame);
+    };
+    nativeScannerRafId = requestAnimationFrame(scanFrame);
+  } catch (err) {
+    setBarcodeStatus('Gagal mengakses kamera: ' + (err && err.message ? err.message : 'Izin kamera ditolak.'));
+  }
+}
+
 async function openBarcodeScanner(target) {
   barcodeScanTarget = target;
   const modalEl = document.getElementById('barcodeScannerModal');
