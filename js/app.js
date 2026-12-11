@@ -731,13 +731,17 @@ async function openBarcodeScanner(target) {
 
   barcodeScannerModalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
   barcodeScannerModalInstance.show();
-/*
+
   if (window.Html5Qrcode) {
     try {
       html5QrScannerInstance = new window.Html5Qrcode('qr-reader');
       await html5QrScannerInstance.start(
         { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 240, height: 180 } },
+        {
+          fps: 15,
+          qrbox: { width: 260, height: 140 },
+          aspectRatio: 1.333
+        },
         (decodedText) => handleScannedCode(decodedText),
         () => {}
       );
@@ -747,7 +751,6 @@ async function openBarcodeScanner(target) {
       html5QrScannerInstance = null;
     }
   }
- */   
 
   await startNativeBarcodeFallback(videoEl);
 }
