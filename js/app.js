@@ -1089,10 +1089,78 @@ function renderTotalFisikBreakdown() {
 }
 
 // ============================================================================
-// DAILY STOCK RENDERER — FORMAT PERSIS SCREENSHOT APLIKASI LAMA
+// DAILY STOCK RENDERER — FORMAT PERSIS APLIKASI LAMA (54 ITEM LENGKAP)
 // ============================================================================
 const DS_LEFT_GROUPS = ['SPRING CMT', 'CMT', 'TOOTH'];
 const DS_RIGHT_GROUPS = ['TYRE', 'OLI', 'REFILL'];
+
+const DS_DEFAULT_MASTER_LIST = [
+  // SPRING CMT (13 item)
+  { group: 'SPRING CMT', partNumber: '4110002083001', item: 'Front Leaf Spring No.1', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'SPRING CMT', partNumber: '4110002083002', item: 'Front Leaf Spring No.2', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'SPRING CMT', partNumber: '4110002083003', item: 'Front Leaf Spring No.3', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'SPRING CMT', partNumber: '4110002083004', item: 'Front Leaf Spring No.4', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'SPRING CMT', partNumber: '4110702278005', item: 'Front Leaf Spring No.5', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'SPRING CMT', partNumber: '4110702278006', item: 'Front Leaf Spring No.6', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'SPRING CMT', partNumber: '4110702278007', item: 'Front Leaf Spring No. 7', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'SPRING CMT', partNumber: '4110702278008', item: 'Front Leaf Spring No.8', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'SPRING CMT', partNumber: '4110702278009', item: 'Front Leaf Spring No.9', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'SPRING CMT', partNumber: '4110702278010', item: 'Front Leaf Spring No.10', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'SPRING CMT', partNumber: '4110702278011', item: 'Front Leaf Spring No.11', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'SPRING CMT', partNumber: '4110702278012', item: 'Front Leaf Spring No.12', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'SPRING CMT', partNumber: '4110702278013', item: 'Front Leaf Spring No.13', warehouse: 0, pitstop: 0, maxStock: 10 },
+
+  // CMT (7 item)
+  { group: 'CMT', partNumber: '4110706152014', item: 'CENTER SPRING FR', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'CMT', partNumber: '4110001448020', item: 'CENTER SPRING RR', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'CMT', partNumber: '27120115611', item: 'UBOLT FR', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'CMT', partNumber: '27120116781-B', item: 'UBOLT RR', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'CMT', partNumber: '4110705633020', item: 'FRICTION PIECE', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'CMT', partNumber: '4110705633019', item: 'FRICTION PIECE', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'CMT', partNumber: '4110705633018', item: 'RIVET', warehouse: 0, pitstop: 0, maxStock: 10 },
+
+  // TOOTH (10 item)
+  { group: 'TOOTH', partNumber: 'P120T (1007)', item: 'PC 1250K (1)', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'TOOTH', partNumber: 'XS115RC (1006)', item: 'PC 1250K (1)', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'TOOTH', partNumber: 'SBC07SP', item: 'PC 890H(1)', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'TOOTH', partNumber: 'V61VYHPB', item: 'PC 870H(4)', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'TOOTH', partNumber: 'SBC04SP', item: 'PC 550(2)H', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'TOOTH', partNumber: 'XS50TV', item: 'PC 500K(3)', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'TOOTH', partNumber: 'SBC03SP', item: 'PC 350( H )', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'TOOTH', partNumber: 'XS40TV', item: 'PC 300 ( K 3)', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'TOOTH', partNumber: '205-70-19570', item: 'PC 200K(1)', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'TOOTH', partNumber: '-', item: 'PC 210H(1)', warehouse: 0, pitstop: 0, maxStock: 10 },
+
+  // TYRE (7 item)
+  { group: 'TYRE', partNumber: '', item: 'CMT NEW', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'TYRE', partNumber: '', item: 'CMT REPAIR', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'TYRE', partNumber: '', item: 'HD', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'TYRE', partNumber: '', item: 'DT 1200-R24', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'TYRE', partNumber: '', item: 'DT 1100-R20', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'TYRE', partNumber: '', item: 'DT 1200-R20', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'TYRE', partNumber: '', item: 'GD', warehouse: 0, pitstop: 0, maxStock: 10 },
+
+  // OLI (14 item)
+  { group: 'OLI', partNumber: '', item: 'TELLUS HO46(IBC)', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'OLI', partNumber: '', item: '15W-40 RIMULA (IBC)', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'OLI', partNumber: '', item: 'S4 CX 30', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'OLI', partNumber: '', item: 'SA 85W140', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'OLI', partNumber: '', item: 'OLI ATF668', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'OLI', partNumber: '', item: 'GREASE', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'OLI', partNumber: '', item: 'COOLANT (IBC)', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'OLI', partNumber: '', item: 'HTCCI4 FOTON', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'OLI', partNumber: '', item: 'HTC46TP HYD FOTON', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'OLI', partNumber: '', item: 'MOHD80W90D Foton', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'OLI', partNumber: '', item: 'HAPDH1 ENGINE FOTON', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'OLI', partNumber: '', item: 'ADDBLUE(QSTR U5)', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'OLI', partNumber: '', item: 'ENGINE HITACHI', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'OLI', partNumber: '', item: 'OLI ATF TOTAL', warehouse: 0, pitstop: 0, maxStock: 10 },
+
+  // REFILL (3 item)
+  { group: 'REFILL', partNumber: '', item: 'OKSIGEN', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'REFILL', partNumber: '', item: 'ACETYLENE', warehouse: 0, pitstop: 0, maxStock: 10 },
+  { group: 'REFILL', partNumber: '', item: 'NITROGEN', warehouse: 0, pitstop: 0, maxStock: 10 }
+];
 
 function dsEscape_(val) {
   return String(val ?? '')
@@ -1109,7 +1177,6 @@ function dsGetShiftAndDateText_() {
   const yyyy = now.getFullYear();
   const hour = now.getHours();
 
-  // Shift 1: 07:00-19:00 | Shift 2: 19:00-07:00
   const isShift1 = hour >= 7 && hour < 19;
   const shiftCode = isShift1 ? 'SHIFT 1' : 'SHIFT 2';
   const shiftRange = isShift1 ? '(07:00 - 19:00)' : '(19:00 - 07:00)';
@@ -1121,33 +1188,93 @@ function dsGetShiftAndDateText_() {
   };
 }
 
-/**
- * Sesuaikan bagian ini dengan variabel/array stok di aplikasi Anda.
- */
+function dsNormalizeKey_(txt) {
+  return String(txt || '').trim().toUpperCase().replace(/\s+/g, ' ');
+}
+
+function dsFindLiveStockPool_() {
+  const globalNames = [
+    'dailyStockList',
+    'dailyStockData',
+    'dailyStockItems',
+    'masterBarang',
+    'masterParts',
+    'masterData',
+    'inventoryData',
+    'stockData',
+    'partsList',
+    'itemsList'
+  ];
+
+  for (const key of globalNames) {
+    if (typeof window[key] !== 'undefined' && Array.isArray(window[key]) && window[key].length > 0) {
+      return window[key];
+    }
+  }
+
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (/stock|barang|part|daily|inventory|master/i.test(k)) {
+        const raw = localStorage.getItem(k);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0 && typeof parsed[0] === 'object') {
+          return parsed;
+        }
+        if (parsed && typeof parsed === 'object') {
+          for (const val of Object.values(parsed)) {
+            if (Array.isArray(val) && val.length > 0 && typeof val[0] === 'object') {
+              return val;
+            }
+          }
+        }
+      }
+    }
+  } catch (e) {}
+
+  return [];
+}
+
 function fetchDailyStockSourceRows_() {
-  const sources = [
-    typeof dailyStockList !== 'undefined' && Array.isArray(dailyStockList) ? dailyStockList : null,
-    typeof dailyStockData !== 'undefined' && Array.isArray(dailyStockData) ? dailyStockData : null,
-    typeof masterBarang !== 'undefined' && Array.isArray(masterBarang) ? masterBarang : null,
-    typeof inventoryData !== 'undefined' && Array.isArray(inventoryData) ? inventoryData : null
-  ].filter(Boolean);
+  const livePool = dsFindLiveStockPool_();
 
-  const list = sources[0] || [];
+  const byPartNumber = new Map();
+  const byItemName = new Map();
 
-  return list.map((item) => {
-    const wh = Number(item.warehouse ?? item.wh ?? item.gudangUtama ?? 0) || 0;
-    const ps = Number(item.pitstop ?? item.ps ?? item.mutasiTambang ?? 0) || 0;
-    const maxStock = item.maxStock ?? item.max ?? item.batasMax ?? null;
-    const isOverExplicit = Boolean(item.overStock ?? item.isOver ?? false);
+  livePool.forEach((rec) => {
+    const pn = dsNormalizeKey_(rec.partNumber ?? rec.part_number ?? rec.partNo ?? rec.kode ?? '');
+    const nm = dsNormalizeKey_(rec.item ?? rec.namaBarang ?? rec.nama_barang ?? rec.nama ?? rec.name ?? '');
+    if (pn && pn !== '-') byPartNumber.set(pn, rec);
+    if (nm) byItemName.set(nm, rec);
+  });
+
+  return DS_DEFAULT_MASTER_LIST.map((base) => {
+    const pnKey = dsNormalizeKey_(base.partNumber);
+    const nmKey = dsNormalizeKey_(base.item);
+    const matched = (pnKey && pnKey !== '-' && byPartNumber.get(pnKey)) || byItemName.get(nmKey) || null;
+
+    if (!matched) {
+      return { ...base, isOverExplicit: false };
+    }
+
+    const wh = Number(
+      matched.warehouse ?? matched.wh ?? matched.gudangUtama ?? matched.gudang_utama ?? matched.qtyWh ?? matched.stokWh ?? matched.stok ?? matched.stock ?? 0
+    ) || 0;
+    const ps = Number(
+      matched.pitstop ?? matched.ps ?? matched.mutasiTambang ?? matched.mutasi_tambang ?? matched.qtyPs ?? matched.stokPs ?? 0
+    ) || 0;
+    const maxVal = matched.maxStock ?? matched.max ?? matched.batasMax ?? matched.max_stock ?? base.maxStock;
 
     return {
-      group: String(item.kategori ?? item.category ?? item.group ?? item.part ?? '').trim().toUpperCase(),
-      partNumber: String(item.partNumber ?? item.part_number ?? item.kode ?? '').trim(),
-      item: String(item.item ?? item.namaBarang ?? item.nama ?? '').trim(),
+      group: base.group,
+      partNumber: base.partNumber,
+      item: base.item,
       warehouse: wh,
       pitstop: ps,
-      maxStock: maxStock !== null && maxStock !== '' ? Number(maxStock) : null,
-      isOverExplicit
+      maxStock: maxVal !== null && maxVal !== '' && !Number.isNaN(Number(maxVal)) ? Number(maxVal) : base.maxStock,
+      isOverExplicit: Boolean(matched.overStock ?? matched.isOver ?? false)
     };
   });
 }
@@ -1273,6 +1400,9 @@ function exportDailyStockCsv() {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+
+window.renderDailyStockOldStyle = renderDailyStockOldStyle;
+window.exportDailyStockCsv = exportDailyStockCsv;
 
 document.addEventListener('DOMContentLoaded', () => {
   if (document.getElementById('dailyStockOldStyleWrap')) {
