@@ -1089,12 +1089,12 @@ function renderTotalFisikBreakdown() {
 }
 
 // ============================================================================
-// DAILY STOCK TABLE RENDERER (FORMAT SCREENSHOT / SHARE GRUP)
+// DAILY STOCK RENDERER — FORMAT PERSIS SCREENSHOT APLIKASI LAMA
 // ============================================================================
-const DAILY_TOP_GROUPS = ['SPRING CMT', 'CMT', 'TOOTH'];
-const DAILY_BOTTOM_GROUPS = ['TYRE', 'OLI', 'REFILL'];
+const DS_LEFT_GROUPS = ['SPRING CMT', 'CMT', 'TOOTH'];
+const DS_RIGHT_GROUPS = ['TYRE', 'OLI', 'REFILL'];
 
-function escapeDailyText_(val) {
+function dsEscape_(val) {
   return String(val ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -1102,74 +1102,88 @@ function escapeDailyText_(val) {
     .replace(/"/g, '&quot;');
 }
 
-function formatDailyDateIndo_(isoVal) {
-  if (!isoVal) return '';
-  const parts = String(isoVal).split('-');
-  if (parts.length !== 3) return String(isoVal);
-  return `${parts[2]}-${parts[1]}-${parts[0]}`;
-}
+function dsGetShiftAndDateText_() {
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, '0');
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const yyyy = now.getFullYear();
+  const hour = now.getHours();
 
-function setDefaultDailyDateIfEmpty_() {
-  const dateEl = document.getElementById('dailyDateInput');
-  if (dateEl && !dateEl.value) {
-    const d = new Date();
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    dateEl.value = `${yyyy}-${mm}-${dd}`;
-  }
+  // Shift 1: 07:00-19:00 | Shift 2: 19:00-07:00
+  const isShift1 = hour >= 7 && hour < 19;
+  const shiftCode = isShift1 ? 'SHIFT 1' : 'SHIFT 2';
+  const shiftRange = isShift1 ? '(07:00 - 19:00)' : '(19:00 - 07:00)';
+
+  return {
+    dateSlash: `${dd}/${mm}/${yyyy}`,
+    dateDash: `${dd}-${mm}-${yyyy}`,
+    shiftLabel: `${shiftCode} ${shiftRange}`
+  };
 }
 
 /**
- * Ambil data stok dari state/variabel aplikasi Anda.
- * Ubah prioritas sumber data di bawah ini sesuai nama array/objek di proyek Anda.
+ * Sesuaikan bagian ini dengan variabel/array stok di aplikasi Anda.
  */
-function getDailyStockRawData_() {
-  const candidates = [
+function fetchDailyStockSourceRows_() {
+  const sources = [
+    typeof dailyStockList !== 'undefined' && Array.isArray(dailyStockList) ? dailyStockList : null,
+    typeof dailyStockData !== 'undefined' && Array.isArray(dailyStockData) ? dailyStockData : null,
     typeof masterBarang !== 'undefined' && Array.isArray(masterBarang) ? masterBarang : null,
-    typeof masterData !== 'undefined' && Array.isArray(masterData) ? masterData : null,
-    typeof inventoryData !== 'undefined' && Array.isArray(inventoryData) ? inventoryData : null,
-    typeof partsData !== 'undefined' && Array.isArray(partsData) ? partsData : null,
-    typeof itemsData !== 'undefined' && Array.isArray(itemsData) ? itemsData : null
+    typeof inventoryData !== 'undefined' && Array.isArray(inventoryData) ? inventoryData : null
   ].filter(Boolean);
 
-  const source = candidates[0] || [];
+  const list = sources[0] || [];
 
-  return source.map((row) => {
-    const wh = Number(row.warehouse ?? row.wh ?? row.stokWarehouse ?? row.stockWh ?? 0) || 0;
-    const ps = Number(row.pitstop ?? row.ps ?? row.stokPitstop ?? row.stockPs ?? 0) || 0;
+  return list.map((item) => {
+    const wh = Number(item.warehouse ?? item.wh ?? item.gudangUtama ?? 0) || 0;
+    const ps = Number(item.pitstop ?? item.ps ?? item.mutasiTambang ?? 0) || 0;
+    const maxStock = item.maxStock ?? item.max ?? item.batasMax ?? null;
+    const isOverExplicit = Boolean(item.overStock ?? item.isOver ?? false);
+
     return {
-      group: String(row.kategori ?? row.category ?? row.group ?? row.partGroup ?? '').trim().toUpperCase(),
-      partNumber: String(row.partNumber ?? row.part_number ?? row.partNo ?? row.kode ?? '').trim(),
-      item: String(row.item ?? row.namaBarang ?? row.nama ?? row.name ?? '').trim(),
+      group: String(item.kategori ?? item.category ?? item.group ?? item.part ?? '').trim().toUpperCase(),
+      partNumber: String(item.partNumber ?? item.part_number ?? item.kode ?? '').trim(),
+      item: String(item.item ?? item.namaBarang ?? item.nama ?? '').trim(),
       warehouse: wh,
-      pitstop: ps
+      pitstop: ps,
+      maxStock: maxStock !== null && maxStock !== '' ? Number(maxStock) : null,
+      isOverExplicit
     };
   });
 }
 
-function buildDailySectionRows_(items, groupList, withPartNumberCol) {
+function dsTotalClass_(row, total) {
+  if (total === 0) return 'ds-tot-zero';
+  if (row.isOverExplicit || (row.maxStock !== null && !Number.isNaN(row.maxStock) && total > row.maxStock)) {
+    return 'ds-tot-over';
+  }
+  return 'ds-tot-normal';
+}
+
+function buildDsSideRows_(rows, groups, includePartNumber) {
   let html = '';
 
-  groupList.forEach((groupName) => {
-    const rows = items.filter((item) => item.group === groupName);
-    if (!rows.length) return;
+  groups.forEach((groupName) => {
+    const matched = rows.filter((r) => r.group === groupName);
+    if (!matched.length) return;
 
-    rows.forEach((row, index) => {
+    matched.forEach((row, idx) => {
       const total = row.warehouse + row.pitstop;
-      const totalClass = total > 0 ? 'daily-td-total-active' : 'daily-td-total-zero';
+      const totClass = dsTotalClass_(row, total);
 
       html += '<tr>';
-      if (index === 0) {
-        html += `<td rowspan="${rows.length}" class="daily-td-group">${escapeDailyText_(groupName)}</td>`;
+      if (idx === 0) {
+        html += `<td rowspan="${matched.length}" class="ds-cat-cell">${dsEscape_(groupName)}</td>`;
       }
-      if (withPartNumberCol) {
-        html += `<td class="daily-td-text">${escapeDailyText_(row.partNumber || '-')}</td>`;
+      if (includePartNumber) {
+        const pnText = row.partNumber || '-';
+        const pnClass = pnText === '-' ? 'ds-center-cell' : 'ds-text-cell';
+        html += `<td class="${pnClass}">${dsEscape_(pnText)}</td>`;
       }
-      html += `<td class="daily-td-text">${escapeDailyText_(row.item)}</td>`;
-      html += `<td class="daily-td-qty">${row.warehouse}</td>`;
-      html += `<td class="daily-td-qty">${row.pitstop}</td>`;
-      html += `<td class="${totalClass}">${total}</td>`;
+      html += `<td class="ds-text-cell">${dsEscape_(row.item)}</td>`;
+      html += `<td class="ds-qty-cell">${row.warehouse}</td>`;
+      html += `<td class="ds-qty-cell">${row.pitstop}</td>`;
+      html += `<td class="${totClass}">${total}</td>`;
       html += '</tr>';
     });
   });
@@ -1177,56 +1191,92 @@ function buildDailySectionRows_(items, groupList, withPartNumberCol) {
   return html;
 }
 
-function renderDailyStockTable() {
-  setDefaultDailyDateIfEmpty_();
+function renderDailyStockOldStyle() {
+  const rows = fetchDailyStockSourceRows_();
+  const timeInfo = dsGetShiftAndDateText_();
 
-  const dateEl = document.getElementById('dailyDateInput');
-  const shiftEl = document.getElementById('dailyShiftInput');
-  const bannerEl = document.getElementById('dailyBannerTitle');
-  const partBodyEl = document.getElementById('dailyPartGridBody');
-  const bulkBodyEl = document.getElementById('dailyBulkGridBody');
+  let totalWh = 0;
+  let totalPs = 0;
+  let kosongCount = 0;
+  let overCount = 0;
 
-  const formattedDate = formatDailyDateIndo_(dateEl ? dateEl.value : '');
-  const shiftText = shiftEl ? shiftEl.value : 'SHIFT 1 (07:00 - 19:00)';
+  rows.forEach((r) => {
+    const tot = r.warehouse + r.pitstop;
+    totalWh += r.warehouse;
+    totalPs += r.pitstop;
+    if (tot === 0) kosongCount += 1;
+    if (dsTotalClass_(r, tot) === 'ds-tot-over') overCount += 1;
+  });
 
-  if (bannerEl) {
-    bannerEl.textContent = `DAILY STOK ${formattedDate} ${shiftText}`.trim();
+  const grandTotal = totalWh + totalPs;
+
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(val);
+  };
+
+  setText('dsKpiTotalItem', rows.length);
+  setText('dsKpiWarehouse', totalWh);
+  setText('dsKpiPitstop', totalPs);
+  setText('dsKpiGrandTotal', grandTotal);
+
+  setText(
+    'dsMetaText',
+    `Tanggal: ${timeInfo.dateSlash} • ${timeInfo.shiftLabel} | Sumber: "Daily_Stock_List" (Kosong: ${kosongCount} | Over: ${overCount})`
+  );
+  setText(
+    'dsYellowBanner',
+    `DAILY STOK ${timeInfo.dateDash} ${timeInfo.shiftLabel}`
+  );
+
+  const leftBody = document.getElementById('dsLeftTableBody');
+  const rightBody = document.getElementById('dsRightTableBody');
+
+  if (leftBody) {
+    leftBody.innerHTML = buildDsSideRows_(rows, DS_LEFT_GROUPS, true);
   }
-
-  const items = getDailyStockRawData_();
-
-  if (partBodyEl) {
-    partBodyEl.innerHTML = buildDailySectionRows_(items, DAILY_TOP_GROUPS, true);
-  }
-  if (bulkBodyEl) {
-    bulkBodyEl.innerHTML = buildDailySectionRows_(items, DAILY_BOTTOM_GROUPS, false);
+  if (rightBody) {
+    rightBody.innerHTML = buildDsSideRows_(rows, DS_RIGHT_GROUPS, false);
   }
 }
 
-function copyDailyStockWaText() {
-  const bannerText = document.getElementById('dailyBannerTitle')?.textContent?.trim() || 'DAILY STOK';
-  const items = getDailyStockRawData_();
-  const activeItems = items.filter((it) => (it.warehouse + it.pitstop) > 0);
+function exportDailyStockCsv() {
+  const rows = fetchDailyStockSourceRows_();
+  const timeInfo = dsGetShiftAndDateText_();
+  const lines = [
+    ['Section', 'Category', 'Part Number', 'Item', 'Warehouse', 'Pitstop', 'Total'].join(',')
+  ];
 
-  let msg = `*${bannerText}*\n`;
-  if (!activeItems.length) {
-    msg += '_Tidak ada stok aktif (semua 0)._';
-  } else {
-    activeItems.forEach((it) => {
-      const total = it.warehouse + it.pitstop;
-      const pn = it.partNumber ? `${it.partNumber} - ` : '';
-      msg += `• ${pn}${it.item}: WH ${it.warehouse} | PS ${it.pitstop} *(Total: ${total})*\n`;
-    });
-  }
+  rows.forEach((r) => {
+    const isRight = DS_RIGHT_GROUPS.includes(r.group);
+    const sec = isRight ? 'PART_NON_PN' : 'STOCK_PN';
+    const tot = r.warehouse + r.pitstop;
+    const csvRow = [
+      sec,
+      r.group,
+      isRight ? '' : (r.partNumber || '-'),
+      r.item,
+      r.warehouse,
+      r.pitstop,
+      tot
+    ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`);
+    lines.push(csvRow.join(','));
+  });
 
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(msg.trim()).catch(() => {});
-  }
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Daily_Stock_${timeInfo.dateDash}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  if (document.getElementById('dailyStockMenuWrap')) {
-    renderDailyStockTable();
+  if (document.getElementById('dailyStockOldStyleWrap')) {
+    renderDailyStockOldStyle();
   }
 });
 
