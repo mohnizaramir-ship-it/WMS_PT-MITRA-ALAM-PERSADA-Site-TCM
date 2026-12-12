@@ -562,8 +562,9 @@ async function startCameraStream_(videoEl) {
   videoEl.setAttribute('autoplay', '');
   videoEl.muted = true;
 
+  let stream;
   try {
-    return await navigator.mediaDevices.getUserMedia({
+    stream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: { ideal: 'environment' },
         width: { ideal: 1280 },
@@ -572,14 +573,26 @@ async function startCameraStream_(videoEl) {
       audio: false
     });
   } catch (errEnv) {
-    return await navigator.mediaDevices.getUserMedia({
+    stream = await navigator.mediaDevices.getUserMedia({
       video: true,
       audio: false
     });
   }
+
+  try {
+    const track = stream.getVideoTracks()[0];
+    if (track && typeof track.getCapabilities === 'function' && typeof track.applyConstraints === 'function') {
+      const caps = track.getCapabilities();
+      if (caps && Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
+        await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+      }
+    }
+  } catch (e) {}
+
+  return stream;
 }
 
-async function waitForVideoReady_(videoEl, timeoutMs = 1200) {
+async function waitForVideoReady_(videoEl, timeoutMs = 1500) {
   if (!videoEl) return;
   if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) return;
 
@@ -616,6 +629,7 @@ function buildZxingReader_() {
       window.ZXing.BarcodeFormat.UPC_A,
       window.ZXing.BarcodeFormat.UPC_E,
       window.ZXing.BarcodeFormat.ITF,
+      window.ZXing.BarcodeFormat.CODABAR,
       window.ZXing.BarcodeFormat.DATA_MATRIX
     ]);
     hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
@@ -626,11 +640,22 @@ function buildZxingReader_() {
 
 async function startBarcodeDetectorLoop_(videoEl) {
   if (!('BarcodeDetector' in window)) {
-    setBarcodeStatus('Kamera aktif — arahkan QR atau barcode batang ke tengah layar (mode kamera saja).');
-    return;
+    return false;
   }
 
-  let activeFormats = ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'data_matrix'];
+  let activeFormats = [
+    'qr_code',
+    'code_128',
+    'code_39',
+    'code_93',
+    'ean_13',
+    'ean_8',
+    'upc_a',
+    'upc_e',
+    'itf',
+    'codabar',
+    'data_matrix'
+  ];
   try {
     if (typeof window.BarcodeDetector.getSupportedFormats === 'function') {
       const supported = await window.BarcodeDetector.getSupportedFormats();
@@ -645,20 +670,19 @@ async function startBarcodeDetectorLoop_(videoEl) {
   try {
     detector = new window.BarcodeDetector({ formats: activeFormats });
   } catch (err) {
-    setBarcodeStatus('Kamera aktif — arahkan QR atau barcode batang ke tengah layar (mode kamera saja).');
-    return;
+    return false;
   }
 
   const cropCanvas = document.createElement('canvas');
   const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
 
-  setBarcodeStatus('Kamera aktif — arahkan QR atau barcode batang ke tengah layar (mode bawaan browser)...');
+  setBarcodeStatus('Kamera aktif — arahkan QR atau barcode ke tengah layar...');
 
   let lastDetectTime = 0;
   const scanFrame = async (now = 0) => {
     if (!nativeScannerStream) return;
 
-    if (videoEl.readyState < 2 || now - lastDetectTime < 120) {
+    if (videoEl.readyState < 2 || videoEl.videoWidth <= 0 || now - lastDetectTime < 120) {
       nativeScannerRafId = requestAnimationFrame(scanFrame);
       return;
     }
@@ -667,11 +691,11 @@ async function startBarcodeDetectorLoop_(videoEl) {
     try {
       let codes = await detector.detect(videoEl);
 
-      if ((!codes || codes.length === 0) && videoEl.videoWidth > 0 && videoEl.videoHeight > 0 && cropCtx) {
+      if ((!codes || codes.length === 0) && cropCtx) {
         const vw = videoEl.videoWidth;
         const vh = videoEl.videoHeight;
-        const cropW = Math.floor(vw * 0.85);
-        const cropH = Math.floor(vh * 0.4);
+        const cropW = Math.floor(vw * 0.9);
+        const cropH = Math.floor(vh * 0.45);
         const sx = Math.floor((vw - cropW) / 2);
         const sy = Math.floor((vh - cropH) / 2);
 
@@ -691,82 +715,108 @@ async function startBarcodeDetectorLoop_(videoEl) {
   };
 
   nativeScannerRafId = requestAnimationFrame(scanFrame);
+  return true;
 }
 
 async function startZxingLoop_(videoEl) {
   const reader = buildZxingReader_();
   if (!reader) {
-    await startBarcodeDetectorLoop_(videoEl);
-    return;
+    return false;
   }
 
   zxingCodeReaderInstance = reader;
 
-  const cropCanvas = document.createElement('canvas');
-  const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
   const fullCanvas = document.createElement('canvas');
   const fullCtx = fullCanvas.getContext('2d', { willReadFrequently: true });
+  const tempImg = new Image();
 
-  const tryDecodeFromSource = async (sourceEl) => {
-    try {
-      const res = await reader.decodeOnceFromCanvas(sourceEl);
-      if (res && typeof res.getText === 'function' && res.getText()) {
-        return res.getText();
+  const decodeDataUrlWithZxing = (dataUrl) => new Promise((resolve) => {
+    tempImg.onload = async () => {
+      try {
+        const res = await reader.decodeFromImageElement(tempImg);
+        const text = (res && typeof res.getText === 'function') ? res.getText() : (res && res.text) || '';
+        resolve(text);
+      } catch (e) {
+        resolve('');
       }
-      if (res && res.text) {
-        return res.text;
-      }
-    } catch (e) {}
-    return '';
-  };
+    };
+    tempImg.onerror = () => resolve('');
+    tempImg.src = dataUrl;
+  });
+
+  setBarcodeStatus('Kamera aktif — arahkan QR atau barcode ke tengah layar...');
 
   const tick = async () => {
     if (!nativeScannerStream || !zxingCodeReaderInstance) return;
 
-    if (!zxingDecodeBusy && videoEl.readyState >= 2 && videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+    if (!zxingDecodeBusy && videoEl.readyState >= 2 && videoEl.videoWidth > 0 && videoEl.videoHeight > 0 && fullCtx) {
       zxingDecodeBusy = true;
       try {
-        const vw = videoEl.videoWidth;
-        const vh = videoEl.videoHeight;
+        const targetW = Math.max(1024, videoEl.videoWidth);
+        const scale = targetW / videoEl.videoWidth;
+        fullCanvas.width = targetW;
+        fullCanvas.height = Math.round(videoEl.videoHeight * scale);
+        fullCtx.drawImage(videoEl, 0, 0, fullCanvas.width, fullCanvas.height);
 
-        if (cropCtx) {
-          const cropW = Math.floor(vw * 0.85);
-          const cropH = Math.floor(vh * 0.4);
-          const sx = Math.floor((vw - cropW) / 2);
-          const sy = Math.floor((vh - cropH) / 2);
-          cropCanvas.width = cropW;
-          cropCanvas.height = cropH;
-          cropCtx.drawImage(videoEl, sx, sy, cropW, cropH, 0, 0, cropW, cropH);
-
-          const textCenter = await tryDecodeFromSource(cropCanvas);
-          if (textCenter) {
-            zxingDecodeBusy = false;
-            handleScannedCode(textCenter);
-            return;
-          }
-        }
-
-        if (fullCtx) {
-          fullCanvas.width = vw;
-          fullCanvas.height = vh;
-          fullCtx.drawImage(videoEl, 0, 0, vw, vh);
-
-          const textFull = await tryDecodeFromSource(fullCanvas);
-          if (textFull) {
-            zxingDecodeBusy = false;
-            handleScannedCode(textFull);
-            return;
-          }
+        const dataUrl = fullCanvas.toDataURL('image/png');
+        const decoded = await decodeDataUrlWithZxing(dataUrl);
+        if (decoded) {
+          zxingDecodeBusy = false;
+          handleScannedCode(decoded);
+          return;
         }
       } finally {
         zxingDecodeBusy = false;
       }
     }
 
-    zxingScanTimerId = setTimeout(tick, 180);
+    zxingScanTimerId = setTimeout(tick, 220);
   };
 
   zxingScanTimerId = setTimeout(tick, 250);
+  return true;
+}
+
+async function startHtml5QrcodeFallback_() {
+  if (typeof window.Html5Qrcode !== 'function') {
+    return false;
+  }
+
+  const videoEl = document.getElementById('nativeBarcodeVideo');
+  const qrBox = document.getElementById('qr-reader');
+  if (!qrBox) return false;
+
+  if (videoEl) {
+    videoEl.classList.add('d-none');
+  }
+  qrBox.classList.remove('d-none');
+  qrBox.innerHTML = '';
+
+  try {
+    const html5Qr = new window.Html5Qrcode('qr-reader');
+    html5QrScannerInstance = html5Qr;
+
+    await html5Qr.start(
+      { facingMode: 'environment' },
+      {
+        fps: 12,
+        qrbox: { width: 260, height: 160 }
+      },
+      (decodedText) => {
+        if (decodedText) {
+          handleScannedCode(decodedText);
+        }
+      },
+      () => {}
+    );
+
+    setBarcodeStatus('Kamera aktif — arahkan QR atau barcode ke kotak pemindai...');
+    return true;
+  } catch (err) {
+    html5QrScannerInstance = null;
+    qrBox.classList.add('d-none');
+    return false;
+  }
 }
 
 async function startNativeBarcodeFallback(videoEl) {
@@ -786,7 +836,7 @@ async function startNativeBarcodeFallback(videoEl) {
 
     nativeScannerStream = await startCameraStream_(videoEl);
     videoEl.srcObject = nativeScannerStream;
-    await waitForVideoReady_(videoEl, 1200);
+    await waitForVideoReady_(videoEl, 1500);
 
     try {
       await videoEl.play();
@@ -795,10 +845,22 @@ async function startNativeBarcodeFallback(videoEl) {
       await videoEl.play();
     }
 
-    setBarcodeStatus('Kamera aktif — arahkan QR atau barcode batang ke tengah layar...');
-    await startZxingLoop_(videoEl);
+    const usedNative = await startBarcodeDetectorLoop_(videoEl);
+    if (usedNative) return;
+
+    const usedZxing = await startZxingLoop_(videoEl);
+    if (usedZxing) return;
+
+    stopBarcodeScanner();
+    const usedHtml5 = await startHtml5QrcodeFallback_();
+    if (!usedHtml5) {
+      setBarcodeStatus('Kamera aktif, tetapi decoder barcode tidak tersedia di browser ini.');
+    }
   } catch (err) {
-    setBarcodeStatus('Gagal mengakses kamera: ' + (err && err.message ? err.message : 'Izin kamera ditolak atau kamera tidak tersedia.'));
+    const usedHtml5 = await startHtml5QrcodeFallback_();
+    if (!usedHtml5) {
+      setBarcodeStatus('Gagal mengakses kamera: ' + (err && err.message ? err.message : 'Izin kamera ditolak atau kamera tidak tersedia.'));
+    }
   }
 }
 
