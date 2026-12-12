@@ -6,72 +6,6 @@ const SESSION_PAGE_KEY = 'wms_map_tcm_active_page';
 const SETTING_ACCOUNTS_STORAGE_KEY = 'wms_map_tcm_accounts_v1';
 const MASTER_VISIBLE_LIMIT = 12;
 
-// Template Susunan Baku Daily Stock (Sisi Kiri & Sisi Kanan Sesuai Sheet)
-const DAILY_STOCK_LEFT_TEMPLATE = [
-  // SPRING CMT
-  { kategori: 'SPRING CMT', partNumber: '4110002088001', item: 'Front Leaf Spring No.1' },
-  { kategori: 'SPRING CMT', partNumber: '4110002088002', item: 'Front Leaf Spring No.2' },
-  { kategori: 'SPRING CMT', partNumber: '4110002088003', item: 'Front Leaf Spring No.3' },
-  { kategori: 'SPRING CMT', partNumber: '4110002088004', item: 'Front Leaf Spring No.4' },
-  { kategori: 'SPRING CMT', partNumber: '4110702278005', item: 'Front Leaf Spring No.5' },
-  { kategori: 'SPRING CMT', partNumber: '4110702278006', item: 'Front Leaf Spring No.6' },
-  { kategori: 'SPRING CMT', partNumber: '4110702278007', item: 'Front Leaf Spring No.7' },
-  { kategori: 'SPRING CMT', partNumber: '4110702278008', item: 'Front Leaf Spring No.8' },
-  { kategori: 'SPRING CMT', partNumber: '4110702278009', item: 'Front Leaf Spring No.9' },
-  { kategori: 'SPRING CMT', partNumber: '4110702278010', item: 'Front Leaf Spring No.10' },
-  { kategori: 'SPRING CMT', partNumber: '4110702278011', item: 'Front Leaf Spring No.11' },
-  { kategori: 'SPRING CMT', partNumber: '4110702278012', item: 'Front Leaf Spring No.12' },
-  { kategori: 'SPRING CMT', partNumber: '4110702278013', item: 'Front Leaf Spring No.13' },
-  // CMT
-  { kategori: 'CMT', partNumber: '4110706152014', item: 'CENTER SPRING FR' },
-  { kategori: 'CMT', partNumber: '4110001448020', item: 'CENTER SPRING RR' },
-  { kategori: 'CMT', partNumber: '27120115611', item: 'UBOLT FR' },
-  { kategori: 'CMT', partNumber: '27120116781-B', item: 'UBOLT RR' },
-  { kategori: 'CMT', partNumber: '4110705633020', item: 'FRICTION PIECE' },
-  { kategori: 'CMT', partNumber: '4110705633019', item: 'FRICTION PIECE' },
-  { kategori: 'CMT', partNumber: '4110705633018', item: 'RIVET' },
-  // TOOTH
-  { kategori: 'TOOTH', partNumber: 'P120T (1007)', item: 'PC 1250K(1)', matchCodes: ['P120T', '1007'] },
-  { kategori: 'TOOTH', partNumber: 'XS115RC (1006)', item: 'PC 1250K(1)', matchCodes: ['XS115RC', '1006'] },
-  { kategori: 'TOOTH', partNumber: 'S8C07SP', item: 'PC 880H(1)', matchCodes: ['S8C07SP'] },
-  { kategori: 'TOOTH', partNumber: 'V61VYHPB', item: 'PC 870H(4)', matchCodes: ['V61VYHPB'] },
-  { kategori: 'TOOTH', partNumber: 'S8C04SP', item: 'PC 550(2)H', matchCodes: ['S8C04SP'] },
-  { kategori: 'TOOTH', partNumber: 'XS50TV', item: 'PC 500K(3)', matchCodes: ['XS50TV'] },
-  { kategori: 'TOOTH', partNumber: 'S8C08SP', item: 'PC 350(H)', matchCodes: ['S8C08SP'] },
-  { kategori: 'TOOTH', partNumber: 'XS40TV', item: 'PC 300(K3)', matchCodes: ['XS40TV'] },
-  { kategori: 'TOOTH', partNumber: '205-70-19570', item: 'PC 200K(1)', matchCodes: ['205-70-19570', '2057019570'] }
-];
-
-const DAILY_STOCK_RIGHT_TEMPLATE = [
-  // TYRE
-  { kategori: 'TYRE', item: 'CMT NEW' },
-  { kategori: 'TYRE', item: 'CMT REPAIR' },
-  { kategori: 'TYRE', item: 'HD' },
-  { kategori: 'TYRE', item: 'DT 1200-R24' },
-  { kategori: 'TYRE', item: 'DT 1100-R20' },
-  { kategori: 'TYRE', item: 'DT 1200-R20' },
-  { kategori: 'TYRE', item: 'GD' },
-  // OLI
-  { kategori: 'OLI', item: 'TELLUS HO46(IBC)' },
-  { kategori: 'OLI', item: '15W-40 RIMULA (IBC)' },
-  { kategori: 'OLI', item: 'S4 CX 30' },
-  { kategori: 'OLI', item: 'SA 85W 140' },
-  { kategori: 'OLI', item: 'OLI ATF668' },
-  { kategori: 'OLI', item: 'GREASE' },
-  { kategori: 'OLI', item: 'COOLANT (IBC)', pitUnitSuffix: 'L' },
-  { kategori: 'OLI', item: 'HTCC14 FOTON' },
-  { kategori: 'OLI', item: 'HTC46TP HYD FOTON' },
-  { kategori: 'OLI', item: 'MOHD80W90D Foton' },
-  { kategori: 'OLI', item: 'HAP DH1 ENGINE FOTON' },
-  { kategori: 'OLI', item: 'ADDBLUE(CSTR US)' },
-  { kategori: 'OLI', item: 'ENGINE HITACHI' },
-  { kategori: 'OLI', item: 'OLI ATF TOTAL' },
-  // REFILL
-  { kategori: 'REFILL', item: 'OKSIGEN' },
-  { kategori: 'REFILL', item: 'ACETYLENE' },
-  { kategori: 'REFILL', item: 'NITROGEN' }
-];
-
 let currentUser = null;
 let activePageId = 'dashboard';
 let alertViewMode = 'REORDER_OVER'; // 'REORDER_OVER' | 'DEAD'
@@ -690,10 +624,79 @@ function buildZxingReader_() {
   return new window.ZXing.BrowserMultiFormatReader(hints);
 }
 
+async function startBarcodeDetectorLoop_(videoEl) {
+  if (!('BarcodeDetector' in window)) {
+    setBarcodeStatus('Kamera aktif — arahkan QR atau barcode batang ke tengah layar (mode kamera saja).');
+    return;
+  }
+
+  let activeFormats = ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'data_matrix'];
+  try {
+    if (typeof window.BarcodeDetector.getSupportedFormats === 'function') {
+      const supported = await window.BarcodeDetector.getSupportedFormats();
+      const filtered = activeFormats.filter((f) => supported.includes(f));
+      if (filtered.length > 0) {
+        activeFormats = filtered;
+      }
+    }
+  } catch (e) {}
+
+  let detector;
+  try {
+    detector = new window.BarcodeDetector({ formats: activeFormats });
+  } catch (err) {
+    setBarcodeStatus('Kamera aktif — arahkan QR atau barcode batang ke tengah layar (mode kamera saja).');
+    return;
+  }
+
+  const cropCanvas = document.createElement('canvas');
+  const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
+
+  setBarcodeStatus('Kamera aktif — arahkan QR atau barcode batang ke tengah layar (mode bawaan browser)...');
+
+  let lastDetectTime = 0;
+  const scanFrame = async (now = 0) => {
+    if (!nativeScannerStream) return;
+
+    if (videoEl.readyState < 2 || now - lastDetectTime < 120) {
+      nativeScannerRafId = requestAnimationFrame(scanFrame);
+      return;
+    }
+
+    lastDetectTime = now;
+    try {
+      let codes = await detector.detect(videoEl);
+
+      if ((!codes || codes.length === 0) && videoEl.videoWidth > 0 && videoEl.videoHeight > 0 && cropCtx) {
+        const vw = videoEl.videoWidth;
+        const vh = videoEl.videoHeight;
+        const cropW = Math.floor(vw * 0.85);
+        const cropH = Math.floor(vh * 0.4);
+        const sx = Math.floor((vw - cropW) / 2);
+        const sy = Math.floor((vh - cropH) / 2);
+
+        cropCanvas.width = cropW;
+        cropCanvas.height = cropH;
+        cropCtx.drawImage(videoEl, sx, sy, cropW, cropH, 0, 0, cropW, cropH);
+        codes = await detector.detect(cropCanvas);
+      }
+
+      if (codes && codes.length > 0 && codes[0].rawValue) {
+        handleScannedCode(codes[0].rawValue);
+        return;
+      }
+    } catch (e) {}
+
+    nativeScannerRafId = requestAnimationFrame(scanFrame);
+  };
+
+  nativeScannerRafId = requestAnimationFrame(scanFrame);
+}
+
 async function startZxingLoop_(videoEl) {
   const reader = buildZxingReader_();
   if (!reader) {
-    setBarcodeStatus('Library ZXing belum termuat. Periksa tag script di index.html.');
+    await startBarcodeDetectorLoop_(videoEl);
     return;
   }
 
@@ -1089,7 +1092,7 @@ function renderTotalFisikBreakdown() {
 }
 
 // ============================================================================
-// DAILY STOCK RENDERER — FORMAT PERSIS APLIKASI LAMA (54 ITEM LENGKAP)
+// DAILY STOCK RENDERER & KALKULASI OTOMATIS (54 ITEM LENGKAP)
 // ============================================================================
 const DS_LEFT_GROUPS = ['SPRING CMT', 'CMT', 'TOOTH'];
 const DS_RIGHT_GROUPS = ['TYRE', 'OLI', 'REFILL'];
@@ -1193,6 +1196,10 @@ function dsNormalizeKey_(txt) {
 }
 
 function dsFindLiveStockPool_() {
+  if (Array.isArray(masterCache) && masterCache.length > 0) {
+    return masterCache;
+  }
+
   const globalNames = [
     'dailyStockList',
     'dailyStockData',
@@ -1245,7 +1252,7 @@ function fetchDailyStockSourceRows_() {
 
   livePool.forEach((rec) => {
     const pn = dsNormalizeKey_(rec.partNumber ?? rec.part_number ?? rec.partNo ?? rec.kode ?? '');
-    const nm = dsNormalizeKey_(rec.item ?? rec.namaBarang ?? rec.nama_barang ?? rec.nama ?? rec.name ?? '');
+    const nm = dsNormalizeKey_(rec.item ?? rec.namaPart ?? rec.namaBarang ?? rec.nama_barang ?? rec.nama ?? rec.name ?? '');
     if (pn && pn !== '-') byPartNumber.set(pn, rec);
     if (nm) byItemName.set(nm, rec);
   });
@@ -1259,12 +1266,22 @@ function fetchDailyStockSourceRows_() {
       return { ...base, isOverExplicit: false };
     }
 
-    const wh = Number(
-      matched.warehouse ?? matched.wh ?? matched.gudangUtama ?? matched.gudang_utama ?? matched.qtyWh ?? matched.stokWh ?? matched.stok ?? matched.stock ?? 0
-    ) || 0;
-    const ps = Number(
-      matched.pitstop ?? matched.ps ?? matched.mutasiTambang ?? matched.mutasi_tambang ?? matched.qtyPs ?? matched.stokPs ?? 0
-    ) || 0;
+    const totalVal = Number(matched.stock ?? matched.stok ?? matched.total ?? 0) || 0;
+    const rawPs = matched.pitstop ?? matched.ps ?? matched.stockTambang ?? matched.stokTambang ?? matched.stockPitstop ?? matched.stokPitstop ?? null;
+    const rawWh = matched.warehouse ?? matched.wh ?? matched.stockGudangInduk ?? matched.stokGudangInduk ?? matched.gudangUtama ?? null;
+
+    let ps = rawPs !== null && rawPs !== undefined && rawPs !== '' ? (Number(rawPs) || 0) : 0;
+    let wh = rawWh !== null && rawWh !== undefined && rawWh !== '' ? (Number(rawWh) || 0) : Math.max(0, totalVal - ps);
+
+    if (
+      (rawWh === null || rawWh === undefined || rawWh === '') &&
+      (rawPs === null || rawPs === undefined || rawPs === '') &&
+      totalVal > 0
+    ) {
+      wh = totalVal;
+      ps = 0;
+    }
+
     const maxVal = matched.maxStock ?? matched.max ?? matched.batasMax ?? matched.max_stock ?? base.maxStock;
 
     return {
@@ -1336,6 +1353,7 @@ function renderDailyStockOldStyle() {
   });
 
   const grandTotal = totalWh + totalPs;
+  dailyStockCache = { rows, totalWh, totalPs, grandTotal, kosongCount, overCount };
 
   const setText = (id, val) => {
     const el = document.getElementById(id);
@@ -1364,6 +1382,22 @@ function renderDailyStockOldStyle() {
   }
   if (rightBody) {
     rightBody.innerHTML = buildDsSideRows_(rows, DS_RIGHT_GROUPS, false);
+  }
+}
+
+async function loadDailyStock(forceMasterSync = false) {
+  try {
+    if (forceMasterSync && window.WmsDb && typeof window.WmsDb.getAllMasterBarang === 'function') {
+      const latestMaster = await window.WmsDb.getAllMasterBarang();
+      if (Array.isArray(latestMaster)) {
+        masterCache = latestMaster;
+      }
+    }
+    renderDailyStockOldStyle();
+    return dailyStockCache;
+  } catch (err) {
+    renderDailyStockOldStyle();
+    return dailyStockCache;
   }
 }
 
@@ -1401,14 +1435,9 @@ function exportDailyStockCsv() {
   URL.revokeObjectURL(url);
 }
 
+window.loadDailyStock = loadDailyStock;
 window.renderDailyStockOldStyle = renderDailyStockOldStyle;
 window.exportDailyStockCsv = exportDailyStockCsv;
-
-document.addEventListener('DOMContentLoaded', () => {
-  if (document.getElementById('dailyStockOldStyleWrap')) {
-    renderDailyStockOldStyle();
-  }
-});
 
 // ============================================================================
 // DASHBOARD, ALERT PAGE & MOVING POPUP
@@ -1509,6 +1538,7 @@ async function loadMasterCache() {
     renderMasterTable(masterCache);
     renderKatalog(document.getElementById('katalogSearchInput')?.value || '');
     renderTotalFisikBreakdown();
+    renderDailyStockOldStyle();
   } catch (err) {
     showAppError(err);
   }
@@ -1884,6 +1914,54 @@ function triggerActualPrint() {
   window.print();
 }
 
+function applyLocalStockDeltaToCache_(tipe, items) {
+  if (!Array.isArray(masterCache) || !Array.isArray(items)) return;
+
+  items.forEach((it) => {
+    const pnKey = dsNormalizeKey_(it.partNumber);
+    const qty = Number(it.qty) || 0;
+    if (!pnKey || qty <= 0) return;
+
+    const target = masterCache.find(m => dsNormalizeKey_(m.partNumber) === pnKey);
+    if (!target) return;
+
+    const curTotal = getTotalStockValue_(target);
+    const curPs = getPitStockValue_(target);
+    const curWh = getIndukStockValue_(target);
+
+    if (tipe === 'IN') {
+      const nextWh = curWh + qty;
+      const nextTotal = curTotal + qty;
+      target.warehouse = nextWh;
+      target.stockGudangInduk = nextWh;
+      target.stock = nextTotal;
+      target.stok = nextTotal;
+    } else if (tipe === 'OUT' || tipe === 'PIT_OUT') {
+      const nextTotal = Math.max(0, curTotal - qty);
+      const nextWh = Math.max(0, curWh - qty);
+      target.warehouse = nextWh;
+      target.stockGudangInduk = nextWh;
+      target.stock = nextTotal;
+      target.stok = nextTotal;
+    } else if (tipe === 'MUTASI') {
+      const moved = Math.min(curWh, qty);
+      const nextWh = Math.max(0, curWh - moved);
+      const nextPs = curPs + moved;
+      target.warehouse = nextWh;
+      target.stockGudangInduk = nextWh;
+      target.pitstop = nextPs;
+      target.stockTambang = nextPs;
+    } else if (tipe === 'PAKAI_MUTASI') {
+      const nextPs = Math.max(0, curPs - qty);
+      const nextTotal = Math.max(0, curTotal - qty);
+      target.pitstop = nextPs;
+      target.stockTambang = nextPs;
+      target.stock = nextTotal;
+      target.stok = nextTotal;
+    }
+  });
+}
+
 async function processCheckout() {
   if (cartItems.length === 0) return alert('Keranjang masih kosong!');
   const activeUser = currentUser || loadSessionUser();
@@ -1936,6 +2014,8 @@ async function processCheckout() {
   try {
     const res = await window.WmsDb.submitTransaction(payload);
     if (res && res.success) {
+      applyLocalStockDeltaToCache_(tipeDipilih, payload.items);
+
       const mergedItems = ((res.items && res.items.length) ? res.items : payload.items).map((it, i) => ({
         ...payload.items[i],
         ...it,
@@ -1957,7 +2037,7 @@ async function processCheckout() {
 
       await loadMasterCache();
       if (!pitOnly) {
-        loadDailyStock();
+        await loadDailyStock(true);
         refreshDashboard();
         loadRecap();
       }
@@ -2025,7 +2105,7 @@ async function handleSaveMaster(e) {
       document.getElementById('formMaster').reset();
       await loadMasterCache();
       refreshDashboard();
-      loadDailyStock();
+      await loadDailyStock(true);
     }
   } catch (err) {
     if (btn) {
@@ -2160,7 +2240,7 @@ async function handleUpdateMaster(e) {
       if (editMasterModalInstance) editMasterModalInstance.hide();
       await loadMasterCache();
       refreshDashboard();
-      loadDailyStock();
+      await loadDailyStock(true);
     }
   } catch (err) {
     if (btn) {
@@ -2349,7 +2429,7 @@ async function processStockOpname() {
       if (document.getElementById('soCatatan')) document.getElementById('soCatatan').value = '';
       await loadMasterCache();
       if (!pitOnly) {
-        loadDailyStock();
+        await loadDailyStock(true);
         refreshDashboard();
         loadRecap();
       }

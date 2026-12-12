@@ -77,6 +77,217 @@
       color: #854d0e !important;
       font-weight: 800 !important;
     }
+
+    /* Gaya Daily Stock Lama */
+    .ds-old-wrap {
+      background: #f1f5f9;
+      padding: 12px;
+      border-radius: 8px;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #0f172a;
+      box-sizing: border-box;
+    }
+    .ds-top-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .ds-main-title {
+      margin: 0 0 3px 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: #1d4ed8;
+      line-height: 1.25;
+    }
+    .ds-sub-note {
+      font-size: 11px;
+      color: #475569;
+    }
+    .ds-btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ds-btn {
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 5px;
+      cursor: pointer;
+      line-height: 1.2;
+    }
+    .ds-btn-refresh {
+      background: #ffffff;
+      color: #2563eb;
+      border: 1px solid #93c5fd;
+    }
+    .ds-btn-excel {
+      background: #15803d;
+      color: #ffffff;
+      border: 1px solid #15803d;
+    }
+    .ds-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .ds-kpi-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 10px 12px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+    .ds-kpi-label {
+      font-size: 11px;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+    .ds-kpi-value {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .ds-val-blue { color: #2563eb; }
+    .ds-val-dark { color: #0f172a; }
+    .ds-val-cyan { color: #0ea5e9; }
+    .ds-val-green { color: #16a34a; }
+    .ds-meta-bar {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 6px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      margin-bottom: 10px;
+    }
+    .ds-legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 600;
+    }
+    .ds-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .ds-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .ds-dot-red { background: #dc2626; }
+    .ds-dot-blue { background: #2563eb; }
+    .ds-sheet-frame {
+      background: #ffffff;
+      border: 2px solid #000000;
+      padding: 8px;
+      overflow-x: auto;
+    }
+    .ds-yellow-banner {
+      background: #ffff00;
+      color: #000000;
+      border: 1px solid #000000;
+      text-align: center;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 4px 8px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    .ds-dual-tables {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-width: 980px;
+    }
+    .ds-col-left { width: 54%; }
+    .ds-col-right { width: 46%; }
+    .ds-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 10px;
+      color: #000000;
+    }
+    .ds-table th,
+    .ds-table td {
+      border: 1px solid #000000;
+      padding: 3px 5px;
+      line-height: 1.2;
+      vertical-align: middle;
+      word-break: break-word;
+    }
+    .ds-th-yellow th {
+      background: #ffff00;
+      color: #000000;
+      font-weight: 700;
+      font-size: 9px;
+      text-align: center;
+    }
+    .w-cat-l { width: 15%; }
+    .w-pn { width: 22%; }
+    .w-item-l { width: 27%; }
+    .w-cat-r { width: 17%; }
+    .w-item-r { width: 47%; }
+    .w-qty { width: 12%; }
+    .w-tot { width: 12%; }
+    .ds-cat-cell {
+      background: #c9daf8;
+      color: #000000;
+      font-weight: 700;
+      font-size: 9.5px;
+      text-align: center;
+    }
+    .ds-text-cell {
+      background: #ffffff;
+      text-align: left;
+    }
+    .ds-center-cell {
+      background: #ffffff;
+      text-align: center;
+    }
+    .ds-qty-cell {
+      background: #ffffff;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .ds-tot-zero {
+      background: #dc2626;
+      color: #ffffff;
+      font-weight: 700;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .ds-tot-over {
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 700;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .ds-tot-normal {
+      background: #ffffff;
+      color: #000000;
+      font-weight: 700;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 768px) {
+      .ds-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
   </style>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -415,355 +626,107 @@
       </section>
 
 
-<!-- =========================================================
-     DAILY STOCK — GUDANG UTAMA (WAREHOUSE) & PIT STOP
-========================================================= -->
-<div id="dailyStockOldStyleWrap" class="ds-old-wrap">
-  <div class="ds-top-header">
-    <div>
-      <h2 class="ds-main-title">Daily Stock — Gudang Utama (Warehouse) &amp; Mutasi Tambang (Pit Stop)</h2>
-      <div class="ds-sub-note">
-        Shift 1: 07:00–19:00 | Shift 2: 19:00–07:00 &bull; Tanggal &amp; Shift otomatis mengikuti waktu server
-      </div>
-    </div>
-    <div class="ds-btn-group">
-      <button type="button" class="ds-btn ds-btn-refresh" onclick="renderDailyStockOldStyle()">
-        &#8635; Refresh Stok
-      </button>
-      <button type="button" class="ds-btn ds-btn-excel" onclick="exportDailyStockCsv()">
-        &#128196; Unduh Excel Daily Stock
-      </button>
-    </div>
-  </div>
+      <!-- ===================================================
+           DAILY STOCK (KHUSUS MENU DAILY STOCK)
+      ==================================================== -->
+      <section id="page-dailystock" class="app-page d-none">
+        <div id="dailyStockOldStyleWrap" class="ds-old-wrap">
+          <div class="ds-top-header">
+            <div>
+              <h2 class="ds-main-title">Daily Stock — Gudang Utama (Warehouse) &amp; Mutasi Tambang (Pit Stop)</h2>
+              <div class="ds-sub-note">
+                Shift 1: 07:00–19:00 | Shift 2: 19:00–07:00 &bull; Tanggal &amp; Shift otomatis mengikuti waktu server
+              </div>
+            </div>
+            <div class="ds-btn-group">
+              <button type="button" class="ds-btn ds-btn-refresh" onclick="loadDailyStock()">
+                &#8635; Refresh Stok
+              </button>
+              <button type="button" class="ds-btn ds-btn-excel" onclick="exportDailyStockCsv()">
+                &#128196; Unduh Excel Daily Stock
+              </button>
+            </div>
+          </div>
 
-  <div class="ds-kpi-grid">
-    <div class="ds-kpi-card">
-      <div class="ds-kpi-label">Total Item di Daily Stock</div>
-      <div class="ds-kpi-value ds-val-blue" id="dsKpiTotalItem">0</div>
-    </div>
-    <div class="ds-kpi-card">
-      <div class="ds-kpi-label">Total Warehouse (Gudang Utama)</div>
-      <div class="ds-kpi-value ds-val-dark" id="dsKpiWarehouse">0</div>
-    </div>
-    <div class="ds-kpi-card">
-      <div class="ds-kpi-label">Total Pit Stop (Mutasi Tambang)</div>
-      <div class="ds-kpi-value ds-val-cyan" id="dsKpiPitstop">0</div>
-    </div>
-    <div class="ds-kpi-card">
-      <div class="ds-kpi-label">Grand Total Stock</div>
-      <div class="ds-kpi-value ds-val-green" id="dsKpiGrandTotal">0</div>
-    </div>
-  </div>
+          <div class="ds-kpi-grid">
+            <div class="ds-kpi-card">
+              <div class="ds-kpi-label">Total Item di Daily Stock</div>
+              <div class="ds-kpi-value ds-val-blue" id="dsKpiTotalItem">0</div>
+            </div>
+            <div class="ds-kpi-card">
+              <div class="ds-kpi-label">Total Warehouse (Gudang Utama)</div>
+              <div class="ds-kpi-value ds-val-dark" id="dsKpiWarehouse">0</div>
+            </div>
+            <div class="ds-kpi-card">
+              <div class="ds-kpi-label">Total Pit Stop (Mutasi Tambang)</div>
+              <div class="ds-kpi-value ds-val-cyan" id="dsKpiPitstop">0</div>
+            </div>
+            <div class="ds-kpi-card">
+              <div class="ds-kpi-label">Grand Total Stock</div>
+              <div class="ds-kpi-value ds-val-green" id="dsKpiGrandTotal">0</div>
+            </div>
+          </div>
 
-  <div class="ds-meta-bar">
-    <div id="dsMetaText" class="ds-meta-text">
-      Tanggal: 12/12/2026 &bull; SHIFT 1 (07:00 - 19:00) | Sumber: "Daily_Stock_List" (Kosong: 0 | Over: 0)
-    </div>
-    <div class="ds-legend">
-      <span class="ds-legend-item">
-        <span class="ds-dot ds-dot-red"></span> Kosong (0)
-      </span>
-      <span class="ds-legend-item">
-        <span class="ds-dot ds-dot-blue"></span> Over Stock (&gt; Max)
-      </span>
-    </div>
-  </div>
+          <div class="ds-meta-bar">
+            <div id="dsMetaText" class="ds-meta-text">
+              Tanggal: 12/12/2026 &bull; SHIFT 1 (07:00 - 19:00) | Sumber: "Daily_Stock_List" (Kosong: 0 | Over: 0)
+            </div>
+            <div class="ds-legend">
+              <span class="ds-legend-item">
+                <span class="ds-dot ds-dot-red"></span> Kosong (0)
+              </span>
+              <span class="ds-legend-item">
+                <span class="ds-dot ds-dot-blue"></span> Over Stock (&gt; Max)
+              </span>
+            </div>
+          </div>
 
-  <div id="dsSheetFrame" class="ds-sheet-frame">
-    <div id="dsYellowBanner" class="ds-yellow-banner">
-      DAILY STOK 12-12-2026 SHIFT 1 (07:00 - 19:00)
-    </div>
+          <div id="dsSheetFrame" class="ds-sheet-frame">
+            <div id="dsYellowBanner" class="ds-yellow-banner">
+              DAILY STOK 12-12-2026 SHIFT 1 (07:00 - 19:00)
+            </div>
 
-    <div class="ds-dual-tables">
-      <div class="ds-col-left">
-        <table class="ds-table">
-          <thead>
-            <tr class="ds-th-yellow">
-              <th rowspan="2" class="w-cat-l"></th>
-              <th rowspan="2" class="w-pn">PART NUMBER</th>
-              <th rowspan="2" class="w-item-l">ITEM</th>
-              <th colspan="2">QUANTITY</th>
-              <th rowspan="2" class="w-tot">TO TAL</th>
-            </tr>
-            <tr class="ds-th-yellow">
-              <th class="w-qty">WAREHOUSE</th>
-              <th class="w-qty">PITSTOP</th>
-            </tr>
-          </thead>
-          <tbody id="dsLeftTableBody"></tbody>
-        </table>
-      </div>
+            <div class="ds-dual-tables">
+              <div class="ds-col-left">
+                <table class="ds-table">
+                  <thead>
+                    <tr class="ds-th-yellow">
+                      <th rowspan="2" class="w-cat-l"></th>
+                      <th rowspan="2" class="w-pn">PART NUMBER</th>
+                      <th rowspan="2" class="w-item-l">ITEM</th>
+                      <th colspan="2">QUANTITY</th>
+                      <th rowspan="2" class="w-tot">TO TAL</th>
+                    </tr>
+                    <tr class="ds-th-yellow">
+                      <th class="w-qty">WAREHOUSE</th>
+                      <th class="w-qty">PITSTOP</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dsLeftTableBody"></tbody>
+                </table>
+              </div>
 
-      <div class="ds-col-right">
-        <table class="ds-table">
-          <thead>
-            <tr class="ds-th-yellow">
-              <th rowspan="2" class="w-cat-r">PART</th>
-              <th rowspan="2" class="w-item-r">ITEM</th>
-              <th colspan="2">QUANTITY</th>
-              <th rowspan="2" class="w-tot">TO TAL</th>
-            </tr>
-            <tr class="ds-th-yellow">
-              <th class="w-qty">WAREHOUSE</th>
-              <th class="w-qty">PITSTOP</th>
-            </tr>
-          </thead>
-          <tbody id="dsRightTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</div>
-
-<style>
-  .ds-old-wrap {
-    background: #f1f5f9;
-    padding: 12px;
-    border-radius: 8px;
-    font-family: Arial, Helvetica, sans-serif;
-    color: #0f172a;
-    box-sizing: border-box;
-  }
-
-  .ds-top-header {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 10px;
-    margin-bottom: 10px;
-  }
-
-  .ds-main-title {
-    margin: 0 0 3px 0;
-    font-size: 18px;
-    font-weight: 700;
-    color: #1d4ed8;
-    line-height: 1.25;
-  }
-
-  .ds-sub-note {
-    font-size: 11px;
-    color: #475569;
-  }
-
-  .ds-btn-group {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .ds-btn {
-    padding: 6px 12px;
-    font-size: 12px;
-    font-weight: 600;
-    border-radius: 5px;
-    cursor: pointer;
-    line-height: 1.2;
-  }
-
-  .ds-btn-refresh {
-    background: #ffffff;
-    color: #2563eb;
-    border: 1px solid #93c5fd;
-  }
-
-  .ds-btn-excel {
-    background: #15803d;
-    color: #ffffff;
-    border: 1px solid #15803d;
-  }
-
-  .ds-kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-    margin-bottom: 10px;
-  }
-
-  .ds-kpi-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    padding: 10px 12px;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-  }
-
-  .ds-kpi-label {
-    font-size: 11px;
-    color: #475569;
-    margin-bottom: 4px;
-  }
-
-  .ds-kpi-value {
-    font-size: 18px;
-    font-weight: 700;
-    line-height: 1.2;
-  }
-
-  .ds-val-blue { color: #2563eb; }
-  .ds-val-dark { color: #0f172a; }
-  .ds-val-cyan { color: #0ea5e9; }
-  .ds-val-green { color: #16a34a; }
-
-  .ds-meta-bar {
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-radius: 5px;
-    padding: 6px 10px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    font-size: 11px;
-    margin-bottom: 10px;
-  }
-
-  .ds-legend {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-weight: 600;
-  }
-
-  .ds-legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-
-  .ds-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    display: inline-block;
-  }
-
-  .ds-dot-red { background: #dc2626; }
-  .ds-dot-blue { background: #2563eb; }
-
-  .ds-sheet-frame {
-    background: #ffffff;
-    border: 2px solid #000000;
-    padding: 8px;
-    overflow-x: auto;
-  }
-
-  .ds-yellow-banner {
-    background: #ffff00;
-    color: #000000;
-    border: 1px solid #000000;
-    text-align: center;
-    font-weight: 700;
-    font-size: 12px;
-    padding: 4px 8px;
-    margin-bottom: 8px;
-    text-transform: uppercase;
-  }
-
-  .ds-dual-tables {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    min-width: 980px;
-  }
-
-  .ds-col-left {
-    width: 54%;
-  }
-
-  .ds-col-right {
-    width: 46%;
-  }
-
-  .ds-table {
-    width: 100%;
-    border-collapse: collapse;
-    table-layout: fixed;
-    font-size: 10px;
-    color: #000000;
-  }
-
-  .ds-table th,
-  .ds-table td {
-    border: 1px solid #000000;
-    padding: 3px 5px;
-    line-height: 1.2;
-    vertical-align: middle;
-    word-break: break-word;
-  }
-
-  .ds-th-yellow th {
-    background: #ffff00;
-    color: #000000;
-    font-weight: 700;
-    font-size: 9px;
-    text-align: center;
-  }
-
-  .w-cat-l { width: 15%; }
-  .w-pn { width: 22%; }
-  .w-item-l { width: 27%; }
-  .w-cat-r { width: 17%; }
-  .w-item-r { width: 47%; }
-  .w-qty { width: 12%; }
-  .w-tot { width: 12%; }
-
-  .ds-cat-cell {
-    background: #c9daf8;
-    color: #000000;
-    font-weight: 700;
-    font-size: 9.5px;
-    text-align: center;
-  }
-
-  .ds-text-cell {
-    background: #ffffff;
-    text-align: left;
-  }
-
-  .ds-center-cell {
-    background: #ffffff;
-    text-align: center;
-  }
-
-  .ds-qty-cell {
-    background: #ffffff;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .ds-tot-zero {
-    background: #dc2626;
-    color: #ffffff;
-    font-weight: 700;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .ds-tot-over {
-    background: #2563eb;
-    color: #ffffff;
-    font-weight: 700;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .ds-tot-normal {
-    background: #ffffff;
-    color: #000000;
-    font-weight: 700;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-
-  @media (max-width: 768px) {
-    .ds-kpi-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-</style>
+              <div class="ds-col-right">
+                <table class="ds-table">
+                  <thead>
+                    <tr class="ds-th-yellow">
+                      <th rowspan="2" class="w-cat-r">PART</th>
+                      <th rowspan="2" class="w-item-r">ITEM</th>
+                      <th colspan="2">QUANTITY</th>
+                      <th rowspan="2" class="w-tot">TO TAL</th>
+                    </tr>
+                    <tr class="ds-th-yellow">
+                      <th class="w-qty">WAREHOUSE</th>
+                      <th class="w-qty">PITSTOP</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dsRightTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
 
       <!-- ===================================================
