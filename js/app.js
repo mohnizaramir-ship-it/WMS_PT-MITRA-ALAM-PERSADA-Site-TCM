@@ -1089,304 +1089,146 @@ function renderTotalFisikBreakdown() {
 }
 
 // ============================================================================
-// DAILY STOCK HARIAN (OTOMATIS KALKULASI DARI DATABASE)
+// DAILY STOCK TABLE RENDERER (FORMAT SCREENSHOT / SHARE GRUP)
 // ============================================================================
-function normalizeDailyText_(val) {
-  return String(val || '')
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '');
+const DAILY_TOP_GROUPS = ['SPRING CMT', 'CMT', 'TOOTH'];
+const DAILY_BOTTOM_GROUPS = ['TYRE', 'OLI', 'REFILL'];
+
+function escapeDailyText_(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
-function getClientFallbackBanner_() {
-  const now = new Date();
-  const pad = n => String(n).padStart(2, '0');
-  const dd = pad(now.getDate());
-  const mm = pad(now.getMonth() + 1);
-  const yyyy = now.getFullYear();
-  const hour = now.getHours();
-  const isShift1 = hour >= 7 && hour < 19;
-  return `DAILY STOK ${dd}-${mm}-${yyyy} ${isShift1 ? 'SHIFT 1' : 'SHIFT 2'}`;
+function formatDailyDateIndo_(isoVal) {
+  if (!isoVal) return '';
+  const parts = String(isoVal).split('-');
+  if (parts.length !== 3) return String(isoVal);
+  return `${parts[2]}-${parts[1]}-${parts[0]}`;
 }
 
-function findMasterMatchForDailyRow_(tpl, dbList, usedPartNumbers) {
-  const list = Array.isArray(dbList) ? dbList : [];
-  const targetPnNorm = normalizeDailyText_(tpl.partNumber);
-  const targetItemNorm = normalizeDailyText_(tpl.item);
-  const extraCodes = Array.isArray(tpl.matchCodes)
-    ? tpl.matchCodes.map(c => normalizeDailyText_(c)).filter(Boolean)
-    : [];
-
-  // 1. Cocokkan berdasarkan Part Number persis
-  if (targetPnNorm) {
-    const exactPn = list.find(m => {
-      const mPn = normalizeDailyText_(m.partNumber);
-      return mPn && mPn === targetPnNorm;
-    });
-    if (exactPn) return exactPn;
+function setDefaultDailyDateIfEmpty_() {
+  const dateEl = document.getElementById('dailyDateInput');
+  if (dateEl && !dateEl.value) {
+    const d = new Date();
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    dateEl.value = `${yyyy}-${mm}-${dd}`;
   }
-
-  // 2. Cocokkan berdasarkan matchCodes (misal kode tooth di dalam kurung)
-  if (extraCodes.length > 0) {
-    const codeMatch = list.find(m => {
-      const mPn = normalizeDailyText_(m.partNumber);
-      const mName = normalizeDailyText_(m.namaPart);
-      return extraCodes.some(c => mPn.includes(c) || mName.includes(c));
-    });
-    if (codeMatch) return codeMatch;
-  }
-
-  // 3. Cocokkan berdasarkan nama item (untuk tabel kanan: TYRE, OLI, REFILL)
-  if (targetItemNorm) {
-    const exactName = list.find(m => {
-      if (usedPartNumbers && usedPartNumbers.has(String(m.partNumber || ''))) return false;
-      const mName = normalizeDailyText_(m.namaPart);
-      return mName && mName === targetItemNorm;
-    });
-    if (exactName) return exactName;
-
-    const partialName = list.find(m => {
-      if (usedPartNumbers && usedPartNumbers.has(String(m.partNumber || ''))) return false;
-      const mName = normalizeDailyText_(m.namaPart);
-      return mName && (mName.includes(targetItemNorm) || targetItemNorm.includes(mName));
-    });
-    if (partialName) return partialName;
-  }
-
-  return null;
 }
 
-function buildAutoDailyStockFromMaster_(dbList, backendData) {
-  const list = Array.isArray(dbList) ? dbList : [];
-  const usedPn = new Set();
+/**
+ * Ambil data stok dari state/variabel aplikasi Anda.
+ * Ubah prioritas sumber data di bawah ini sesuai nama array/objek di proyek Anda.
+ */
+function getDailyStockRawData_() {
+  const candidates = [
+    typeof masterBarang !== 'undefined' && Array.isArray(masterBarang) ? masterBarang : null,
+    typeof masterData !== 'undefined' && Array.isArray(masterData) ? masterData : null,
+    typeof inventoryData !== 'undefined' && Array.isArray(inventoryData) ? inventoryData : null,
+    typeof partsData !== 'undefined' && Array.isArray(partsData) ? partsData : null,
+    typeof itemsData !== 'undefined' && Array.isArray(itemsData) ? itemsData : null
+  ].filter(Boolean);
 
-  // Map data dari backend daily report jika tersedia
-  const backendMapByPn = new Map();
-  const backendMapByItem = new Map();
-  if (backendData && Array.isArray(backendData.allItems)) {
-    backendData.allItems.forEach(b => {
-      const pnKey = normalizeDailyText_(b.partNumber);
-      const itemKey = normalizeDailyText_(b.item);
-      if (pnKey) backendMapByPn.set(pnKey, b);
-      if (itemKey && !backendMapByItem.has(itemKey)) backendMapByItem.set(itemKey, b);
-    });
-  }
+  const source = candidates[0] || [];
 
-  const computeRow = (tpl, side) => {
-    const masterMatch = findMasterMatchForDailyRow_(tpl, list, usedPn);
-    const bMatch = (tpl.partNumber && backendMapByPn.get(normalizeDailyText_(tpl.partNumber)))
-      || backendMapByItem.get(normalizeDailyText_(tpl.item))
-      || null;
-
-    let warehouse = 0;
-    let pitStop = 0;
-    let total = 0;
-    let satuan = 'Pcs';
-    let lokasi = '-';
-    let maxStock = 0;
-
-    if (masterMatch) {
-      usedPn.add(String(masterMatch.partNumber || ''));
-      warehouse = getIndukStockValue_(masterMatch);
-      pitStop = getPitStockValue_(masterMatch);
-      // Kalkulasi otomatis: total = warehouse + pitStop (atau mengikuti stock total bila selisih)
-      const calcTotal = warehouse + pitStop;
-      const dbTotal = getTotalStockValue_(masterMatch);
-      total = calcTotal > 0 ? calcTotal : dbTotal;
-      if (calcTotal === 0 && dbTotal > 0) {
-        warehouse = dbTotal;
-      }
-      satuan = masterMatch.satuan || 'Pcs';
-      lokasi = masterMatch.lokasi || '-';
-      maxStock = Number(masterMatch.maxStock) || 0;
-    } else if (bMatch) {
-      warehouse = Number(bMatch.warehouse) || 0;
-      pitStop = Number(bMatch.pitStop) || 0;
-      total = warehouse + pitStop;
-      satuan = bMatch.satuan || 'Pcs';
-      lokasi = bMatch.lokasi || '-';
-    }
-
-    const pitDisplay = (tpl.pitUnitSuffix && pitStop > 0)
-      ? `${pitStop}${tpl.pitUnitSuffix}`
-      : String(pitStop);
-
+  return source.map((row) => {
+    const wh = Number(row.warehouse ?? row.wh ?? row.stokWarehouse ?? row.stockWh ?? 0) || 0;
+    const ps = Number(row.pitstop ?? row.ps ?? row.stokPitstop ?? row.stockPs ?? 0) || 0;
     return {
-      side,
-      kategori: tpl.kategori,
-      partNumber: tpl.partNumber || (masterMatch && masterMatch.partNumber) || '-',
-      item: tpl.item,
-      warehouse,
-      pitStop,
-      pitDisplay,
-      total,
-      isZero: total === 0,
-      isOver: maxStock > 0 && total > maxStock,
-      satuan,
-      lokasi
+      group: String(row.kategori ?? row.category ?? row.group ?? row.partGroup ?? '').trim().toUpperCase(),
+      partNumber: String(row.partNumber ?? row.part_number ?? row.partNo ?? row.kode ?? '').trim(),
+      item: String(row.item ?? row.namaBarang ?? row.nama ?? row.name ?? '').trim(),
+      warehouse: wh,
+      pitstop: ps
     };
-  };
-
-  const leftItems = DAILY_STOCK_LEFT_TEMPLATE.map(tpl => computeRow(tpl, 'LEFT'));
-  const rightItems = DAILY_STOCK_RIGHT_TEMPLATE.map(tpl => computeRow(tpl, 'RIGHT'));
-  const allItems = [...leftItems, ...rightItems];
-
-  const totalItem = allItems.length;
-  const totalWarehouse = allItems.reduce((acc, r) => acc + (Number(r.warehouse) || 0), 0);
-  const totalPitStop = allItems.reduce((acc, r) => acc + (Number(r.pitStop) || 0), 0);
-  const totalAll = totalWarehouse + totalPitStop;
-
-  return {
-    bannerTitle: getClientFallbackBanner_(),
-    leftItems,
-    rightItems,
-    allItems,
-    summary: {
-      totalItem,
-      totalWarehouse,
-      totalPitStop,
-      totalAll
-    }
-  };
-}
-
-function buildLeftDailyRowsHtml(items) {
-  if (!items || items.length === 0) {
-    return '<tr><td colspan="6" class="text-center text-muted py-3">Belum ada data pada sisi kiri.</td></tr>';
-  }
-
-  const groupCounts = {};
-  items.forEach(item => {
-    const cat = item.kategori || 'GENERAL';
-    groupCounts[cat] = (groupCounts[cat] || 0) + 1;
   });
-
-  const renderedCats = {};
-  return items.map(item => {
-    const cat = item.kategori || 'GENERAL';
-    let catCell = '';
-    if (!renderedCats[cat]) {
-      renderedCats[cat] = true;
-      catCell = `<td rowspan="${groupCounts[cat]}" class="daily-cat-cell">${escapeHtml(cat)}</td>`;
-    }
-
-    let totalCellClass = 'daily-total-cell';
-    if (item.isZero) totalCellClass += ' daily-zero-cell';
-    else if (item.isOver) totalCellClass += ' daily-over-cell';
-
-    return `
-      <tr>
-        ${catCell}
-        <td class="fw-bold text-nowrap">${escapeHtml(item.partNumber)}</td>
-        <td class="fw-semibold">${escapeHtml(item.item)}</td>
-        <td class="daily-num-cell">${item.warehouse}</td>
-        <td class="daily-num-cell">${escapeHtml(item.pitDisplay || String(item.pitStop))}</td>
-        <td class="${totalCellClass}">${item.total}</td>
-      </tr>
-    `;
-  }).join('');
 }
 
-function buildRightDailyRowsHtml(items) {
-  if (!items || items.length === 0) {
-    return '<tr><td colspan="5" class="text-center text-muted py-3">Belum ada data pada sisi kanan.</td></tr>';
-  }
+function buildDailySectionRows_(items, groupList, withPartNumberCol) {
+  let html = '';
 
-  const groupCounts = {};
-  items.forEach(item => {
-    const cat = item.kategori || 'GENERAL';
-    groupCounts[cat] = (groupCounts[cat] || 0) + 1;
-  });
+  groupList.forEach((groupName) => {
+    const rows = items.filter((item) => item.group === groupName);
+    if (!rows.length) return;
 
-  const renderedCats = {};
-  return items.map(item => {
-    const cat = item.kategori || 'GENERAL';
-    let catCell = '';
-    if (!renderedCats[cat]) {
-      renderedCats[cat] = true;
-      catCell = `<td rowspan="${groupCounts[cat]}" class="daily-cat-cell">${escapeHtml(cat)}</td>`;
-    }
+    rows.forEach((row, index) => {
+      const total = row.warehouse + row.pitstop;
+      const totalClass = total > 0 ? 'daily-td-total-active' : 'daily-td-total-zero';
 
-    let totalCellClass = 'daily-total-cell';
-    if (item.isZero) totalCellClass += ' daily-zero-cell';
-    else if (item.isOver) totalCellClass += ' daily-over-cell';
-
-    return `
-      <tr>
-        ${catCell}
-        <td class="fw-bold">${escapeHtml(item.item)}</td>
-        <td class="daily-num-cell">${item.warehouse}</td>
-        <td class="daily-num-cell">${escapeHtml(item.pitDisplay || String(item.pitStop))}</td>
-        <td class="${totalCellClass}">${item.total}</td>
-      </tr>
-    `;
-  }).join('');
-}
-
-async function loadDailyStock() {
-  try {
-    // Ambil data terbaru langsung dari database master barang agar stok selalu sinkron
-    if (window.WmsDb && typeof window.WmsDb.getAllMasterBarang === 'function') {
-      const freshMaster = await window.WmsDb.getAllMasterBarang();
-      if (Array.isArray(freshMaster)) {
-        masterCache = freshMaster;
+      html += '<tr>';
+      if (index === 0) {
+        html += `<td rowspan="${rows.length}" class="daily-td-group">${escapeDailyText_(groupName)}</td>`;
       }
-    }
+      if (withPartNumberCol) {
+        html += `<td class="daily-td-text">${escapeDailyText_(row.partNumber || '-')}</td>`;
+      }
+      html += `<td class="daily-td-text">${escapeDailyText_(row.item)}</td>`;
+      html += `<td class="daily-td-qty">${row.warehouse}</td>`;
+      html += `<td class="daily-td-qty">${row.pitstop}</td>`;
+      html += `<td class="${totalClass}">${total}</td>`;
+      html += '</tr>';
+    });
+  });
 
-    let backendDaily = null;
-    if (window.WmsDb && typeof window.WmsDb.getDailyStockReport === 'function') {
-      try {
-        backendDaily = await window.WmsDb.getDailyStockReport();
-      } catch (e) {}
-    }
+  return html;
+}
 
-    const computed = buildAutoDailyStockFromMaster_(masterCache, backendDaily);
-    dailyStockCache = computed;
-    const s = computed.summary;
+function renderDailyStockTable() {
+  setDefaultDailyDateIfEmpty_();
 
-    const elItem = document.getElementById('dsTotalItem');
-    const elWh = document.getElementById('dsTotalWarehouse');
-    const elPit = document.getElementById('dsTotalPitStop');
-    const elAll = document.getElementById('dsTotalAll');
-    const elBanner = document.getElementById('dsSheetBanner');
-    const elLeft = document.getElementById('dailyStockLeftBody');
-    const elRight = document.getElementById('dailyStockRightBody');
+  const dateEl = document.getElementById('dailyDateInput');
+  const shiftEl = document.getElementById('dailyShiftInput');
+  const bannerEl = document.getElementById('dailyBannerTitle');
+  const partBodyEl = document.getElementById('dailyPartGridBody');
+  const bulkBodyEl = document.getElementById('dailyBulkGridBody');
 
-    if (elItem) elItem.innerText = s.totalItem;
-    if (elWh) elWh.innerText = s.totalWarehouse;
-    if (elPit) elPit.innerText = s.totalPitStop;
-    if (elAll) elAll.innerText = s.totalAll;
-    if (elBanner) elBanner.innerText = computed.bannerTitle;
+  const formattedDate = formatDailyDateIndo_(dateEl ? dateEl.value : '');
+  const shiftText = shiftEl ? shiftEl.value : 'SHIFT 1 (07:00 - 19:00)';
 
-    if (elLeft) elLeft.innerHTML = buildLeftDailyRowsHtml(computed.leftItems);
-    if (elRight) elRight.innerHTML = buildRightDailyRowsHtml(computed.rightItems);
-  } catch (err) {
-    showAppError(err);
+  if (bannerEl) {
+    bannerEl.textContent = `DAILY STOK ${formattedDate} ${shiftText}`.trim();
+  }
+
+  const items = getDailyStockRawData_();
+
+  if (partBodyEl) {
+    partBodyEl.innerHTML = buildDailySectionRows_(items, DAILY_TOP_GROUPS, true);
+  }
+  if (bulkBodyEl) {
+    bulkBodyEl.innerHTML = buildDailySectionRows_(items, DAILY_BOTTOM_GROUPS, false);
   }
 }
 
-function exportDailyStockExcel() {
-  if (!dailyStockCache || !dailyStockCache.allItems || dailyStockCache.allItems.length === 0) {
-    return alert('Belum ada data Daily Stock untuk diunduh!');
+function copyDailyStockWaText() {
+  const bannerText = document.getElementById('dailyBannerTitle')?.textContent?.trim() || 'DAILY STOK';
+  const items = getDailyStockRawData_();
+  const activeItems = items.filter((it) => (it.warehouse + it.pitstop) > 0);
+
+  let msg = `*${bannerText}*\n`;
+  if (!activeItems.length) {
+    msg += '_Tidak ada stok aktif (semua 0)._';
+  } else {
+    activeItems.forEach((it) => {
+      const total = it.warehouse + it.pitstop;
+      const pn = it.partNumber ? `${it.partNumber} - ` : '';
+      msg += `• ${pn}${it.item}: WH ${it.warehouse} | PS ${it.pitstop} *(Total: ${total})*\n`;
+    });
   }
 
-  const rows = dailyStockCache.allItems.map(item => ({
-    Judul_Sheet: dailyStockCache.bannerTitle || getClientFallbackBanner_(),
-    Sisi: item.side === 'RIGHT' ? 'Kanan' : 'Kiri',
-    Kategori: item.kategori,
-    Part_Number: item.partNumber,
-    Item: item.item,
-    Warehouse: item.warehouse,
-    Pitstop: item.pitStop,
-    Total: item.total,
-    Satuan: item.satuan,
-    Lokasi_Rak: item.lokasi
-  }));
-
-  const ws = XLSX.utils.json_to_sheet(rows);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Daily_Stock');
-  XLSX.writeFile(wb, `Daily_Stock_MAP_TCM_${formatLocalDateInput(new Date())}.xlsx`);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(msg.trim()).catch(() => {});
+  }
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (document.getElementById('dailyStockMenuWrap')) {
+    renderDailyStockTable();
+  }
+});
 
 // ============================================================================
 // DASHBOARD, ALERT PAGE & MOVING POPUP

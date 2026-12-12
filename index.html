@@ -415,116 +415,255 @@
       </section>
 
 
-      <!-- ===================================================
-           DAILY STOCK (TANPA NAVBAR BIRU, LANGSUNG NAIK KE ATAS)
-      ==================================================== -->
-      <section id="page-dailystock" class="app-page d-none">
+      <!-- =========================================================
+     MENU DAILY STOCK — FORMAT RAPI UNTUK SCREENSHOT / SHARE GRUP
+========================================================= -->
+<div id="dailyStockMenuWrap" class="daily-menu-wrap">
+  <!-- Kontrol Tanggal, Shift & Tombol Aksi (tidak ikut tercetak saat window.print) -->
+  <div class="daily-toolbar d-print-none">
+    <div class="daily-controls">
+      <input type="date" id="dailyDateInput" class="daily-input" aria-label="Tanggal Daily Stock">
+      <select id="dailyShiftInput" class="daily-select" aria-label="Shift">
+        <option value="SHIFT 1 (07:00 - 19:00)">SHIFT 1 (07:00 - 19:00)</option>
+        <option value="SHIFT 2 (19:00 - 07:00)">SHIFT 2 (19:00 - 07:00)</option>
+      </select>
+      <button type="button" class="daily-btn daily-btn-primary" onclick="renderDailyStockTable()">
+        Tampilkan
+      </button>
+    </div>
 
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-          <div>
-            <h4 class="fw-bold mb-0">Daily Stock List</h4>
-          </div>
+    <div class="daily-actions">
+      <button type="button" class="daily-btn daily-btn-wa" onclick="copyDailyStockWaText()">
+        Salin Teks WA
+      </button>
+      <button type="button" class="daily-btn daily-btn-light" onclick="window.print()">
+        Cetak / PDF
+      </button>
+    </div>
+  </div>
 
-          <div class="d-flex gap-2">
-            <button type="button" class="btn btn-reload-clean btn-sm" onclick="loadDailyStock()">
-              <i class="bi bi-arrow-clockwise"></i> Refresh
-            </button>
-            <button type="button" class="btn btn-success btn-sm rounded-3" onclick="exportDailyStockExcel()">
-              <i class="bi bi-file-earmark-excel"></i> Excel
-            </button>
-          </div>
-        </div>
+  <!-- Area Utama yang Di-screenshot ke Grup -->
+  <div id="dailyCaptureArea" class="daily-capture-area">
+    <div id="dailyBannerTitle" class="daily-banner-title">
+      DAILY STOK 12-12-2026 SHIFT 1 (07:00 - 19:00)
+    </div>
 
-        <!-- Ringkasan Atas Naik -->
-        <div class="row g-2 mb-3">
-          <div class="col-6 col-xl-3">
-            <div class="card report-card"><div class="card-body py-2 px-3">
-              <div class="report-label mb-1">Total Item</div>
-              <div id="dsTotalItem" class="report-value">0</div>
-            </div></div>
-          </div>
+    <!-- Tabel 1: Part dengan Part Number (SPRING CMT, CMT, TOOTH) -->
+    <div class="daily-table-scroll">
+      <table class="daily-grid-table" id="dailyPartGridTable">
+        <thead>
+          <tr class="daily-th-yellow">
+            <th rowspan="2" class="col-group"></th>
+            <th rowspan="2" class="col-partnum">PART NUMBER</th>
+            <th rowspan="2" class="col-item">ITEM</th>
+            <th colspan="2" class="col-qty-group">QUANTITY</th>
+            <th rowspan="2" class="col-total">TOTAL</th>
+          </tr>
+          <tr class="daily-th-yellow">
+            <th class="col-qty">WAREHOUSE</th>
+            <th class="col-qty">PITSTOP</th>
+          </tr>
+        </thead>
+        <tbody id="dailyPartGridBody"></tbody>
+      </table>
+    </div>
 
-          <div class="col-6 col-xl-3">
-            <div class="card report-card"><div class="card-body py-2 px-3">
-              <div class="report-label mb-1">Warehouse</div>
-              <div id="dsTotalWarehouse" class="report-value text-primary">0</div>
-            </div></div>
-          </div>
+    <!-- Tabel 2: Non-Part Number (TYRE, OLI, REFILL) -->
+    <div class="daily-table-scroll">
+      <table class="daily-grid-table" id="dailyBulkGridTable">
+        <thead>
+          <tr class="daily-th-yellow">
+            <th rowspan="2" class="col-group">PART</th>
+            <th rowspan="2" class="col-item-wide">ITEM</th>
+            <th colspan="2" class="col-qty-group">QUANTITY</th>
+            <th rowspan="2" class="col-total">TOTAL</th>
+          </tr>
+          <tr class="daily-th-yellow">
+            <th class="col-qty">WAREHOUSE</th>
+            <th class="col-qty">PITSTOP</th>
+          </tr>
+        </thead>
+        <tbody id="dailyBulkGridBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
 
-          <div class="col-6 col-xl-3">
-            <div class="card report-card"><div class="card-body py-2 px-3">
-              <div class="report-label mb-1">Pit Stop</div>
-              <div id="dsTotalPitStop" class="report-value text-info">0</div>
-            </div></div>
-          </div>
+<style>
+  #dailyStockMenuWrap {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    font-family: Arial, Helvetica, sans-serif;
+  }
 
-          <div class="col-6 col-xl-3">
-            <div class="card report-card"><div class="card-body py-2 px-3">
-              <div class="report-label mb-1">Total Keseluruhan</div>
-              <div id="dsTotalAll" class="report-value text-success">0</div>
-            </div></div>
-          </div>
-        </div>
+  #dailyStockMenuWrap .daily-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
 
-        <!-- Sheet Daily Stock Format Excel (Kiri & Kanan) -->
-        <div class="daily-sheet-wrapper shadow-sm">
-          <div id="dsSheetBanner" class="daily-sheet-top-banner">DAILY STOK</div>
+  #dailyStockMenuWrap .daily-controls,
+  #dailyStockMenuWrap .daily-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
 
-          <div class="p-2">
-            <div class="row g-2">
+  #dailyStockMenuWrap .daily-input,
+  #dailyStockMenuWrap .daily-select {
+    height: 32px;
+    padding: 2px 8px;
+    font-size: 12px;
+    border: 1px solid #b5bec9;
+    border-radius: 6px;
+    background: #fff;
+    color: #111827;
+  }
 
-              <!-- SISI KIRI (SPRING CMT, CMT, TOOTH) -->
-              <div class="col-xl-7">
-                <div class="table-responsive">
-                  <table class="daily-excel-table">
-                    <thead>
-                      <tr>
-                        <th rowspan="2">PART</th>
-                        <th rowspan="2">PART NUMBER</th>
-                        <th rowspan="2">ITEM</th>
-                        <th colspan="2">QUANTITY</th>
-                        <th rowspan="2">TOTAL</th>
-                      </tr>
-                      <tr>
-                        <th>WAREHOUSE</th>
-                        <th>PITSTOP</th>
-                      </tr>
-                    </thead>
-                    <tbody id="dailyStockLeftBody">
-                      <tr><td colspan="6" class="text-center text-muted py-3">Memuat data sisi kiri...</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+  #dailyStockMenuWrap .daily-btn {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    cursor: pointer;
+  }
 
-              <!-- SISI KANAN (TYRE, OLI, REFILL) -->
-              <div class="col-xl-5">
-                <div class="table-responsive">
-                  <table class="daily-excel-table">
-                    <thead>
-                      <tr>
-                        <th rowspan="2">PART</th>
-                        <th rowspan="2">ITEM</th>
-                        <th colspan="2">QUANTITY</th>
-                        <th rowspan="2">TOTAL</th>
-                      </tr>
-                      <tr>
-                        <th>WAREHOUSE</th>
-                        <th>PITSTOP</th>
-                      </tr>
-                    </thead>
-                    <tbody id="dailyStockRightBody">
-                      <tr><td colspan="5" class="text-center text-muted py-3">Memuat data sisi kanan...</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+  #dailyStockMenuWrap .daily-btn-primary {
+    background: #1d4ed8;
+    color: #fff;
+  }
 
-            </div>
-          </div>
-        </div>
+  #dailyStockMenuWrap .daily-btn-wa {
+    background: #15803d;
+    color: #fff;
+  }
 
-      </section>
+  #dailyStockMenuWrap .daily-btn-light {
+    background: #f3f4f6;
+    color: #111827;
+    border-color: #d1d5db;
+  }
+
+  /* Kontainer utama yang di-screenshot */
+  #dailyCaptureArea {
+    width: 100%;
+    max-width: 100%;
+    background: #ffffff;
+    color: #000000;
+    border: 1px solid #8a8a8a;
+    padding: 6px;
+    box-sizing: border-box;
+  }
+
+  #dailyCaptureArea .daily-banner-title {
+    background: #ffff00;
+    color: #000000;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    padding: 5px 6px;
+    border: 1px solid #7a7a7a;
+    margin-bottom: 6px;
+    letter-spacing: 0.2px;
+    text-transform: uppercase;
+  }
+
+  #dailyCaptureArea .daily-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #dailyCaptureArea .daily-table-scroll + .daily-table-scroll {
+    margin-top: 8px;
+  }
+
+  #dailyCaptureArea table.daily-grid-table {
+    width: 100%;
+    min-width: 340px;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 9.5px;
+    line-height: 1.15;
+    background: #ffffff;
+  }
+
+  #dailyCaptureArea table.daily-grid-table th,
+  #dailyCaptureArea table.daily-grid-table td {
+    border: 1px solid #8a8a8a;
+    padding: 2.5px 4px;
+    vertical-align: middle;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  #dailyCaptureArea .daily-th-yellow th {
+    background: #ffff00;
+    color: #000000;
+    font-weight: 700;
+    font-size: 8.5px;
+    text-align: center;
+  }
+
+  #dailyCaptureArea .col-group { width: 15%; }
+  #dailyCaptureArea .col-partnum { width: 22%; }
+  #dailyCaptureArea .col-item { width: 27%; }
+  #dailyCaptureArea .col-item-wide { width: 49%; }
+  #dailyCaptureArea .col-qty-group { width: 24%; }
+  #dailyCaptureArea .col-qty { width: 12%; }
+  #dailyCaptureArea .col-total { width: 12%; }
+
+  #dailyCaptureArea .daily-td-group {
+    background: #c9daf8;
+    color: #000000;
+    font-weight: 700;
+    font-size: 8.5px;
+    text-align: center;
+  }
+
+  #dailyCaptureArea .daily-td-text {
+    background: #ffffff;
+    color: #000000;
+    text-align: left;
+  }
+
+  #dailyCaptureArea .daily-td-qty {
+    background: #ffffff;
+    color: #000000;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #dailyCaptureArea .daily-td-total-zero {
+    background: #e60000;
+    color: #ffffff;
+    font-weight: 700;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #dailyCaptureArea .daily-td-total-active {
+    background: #2979ff;
+    color: #ffffff;
+    font-weight: 700;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (min-width: 768px) {
+    #dailyCaptureArea {
+      max-width: 540px;
+      margin: 0 auto;
+    }
+  }
+</style>
 
 
       <!-- ===================================================
