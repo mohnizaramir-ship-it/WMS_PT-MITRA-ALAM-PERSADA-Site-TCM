@@ -127,7 +127,7 @@ function syncBottomNav(pageId) {
 function applyRolePermissions(user) {
   const pitOnly = isPitStopRole(user);
   const supervisor = isSupervisorRole(user);
-  const roleLabel = String((user && u.role) || (pitOnly ? 'PITSTOP' : 'ADMIN')).toUpperCase();
+  const roleLabel = String((user && user.role) || (pitOnly ? 'PITSTOP' : 'ADMIN')).toUpperCase();
 
   const roleBadge = document.getElementById('roleBadge');
   if (roleBadge) roleBadge.innerText = roleLabel;
@@ -2046,7 +2046,6 @@ async function processCheckout() {
   if (pitOnly) {
     finalKet = ketVal ? `[PITSTOP] ${ketVal}` : `[PITSTOP] Pemakaian Unit ${finalKepada}`;
   } else if (tipeDipilih === 'MUTASI') {
-    // Simpan keterangan transaksi mutasi sesuai input pengguna (default: "stock gudang tambang")
     finalKet = ketVal || 'stock gudang tambang';
   }
 
