@@ -2752,4 +2752,3 @@ function exportAlertExcel(mode) {
   XLSX.utils.book_append_sheet(wb, ws, 'Alert_Stok');
   XLSX.writeFile(wb, `Alert_WMS_MAP_TCM_${mode}_${formatLocalDateInput(new Date())}.xlsx`);
 }
-s
