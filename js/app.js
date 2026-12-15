@@ -127,7 +127,7 @@ function syncBottomNav(pageId) {
 function applyRolePermissions(user) {
   const pitOnly = isPitStopRole(user);
   const supervisor = isSupervisorRole(user);
-  const roleLabel = String((user && user.role) || (pitOnly ? 'PITSTOP' : 'ADMIN')).toUpperCase();
+  const roleLabel = String((user && u.role) || (pitOnly ? 'PITSTOP' : 'ADMIN')).toUpperCase();
 
   const roleBadge = document.getElementById('roleBadge');
   if (roleBadge) roleBadge.innerText = roleLabel;
@@ -216,7 +216,7 @@ function applyRolePermissions(user) {
       `;
     }
     if (trxKepada) {
-      trxKepada.placeholder = 'Contoh: TCM - Melak / PC500-01';
+      trxKepada.placeholder = 'Contoh: TCM - Melak / Gudang Tambang';
     }
   }
 
@@ -1640,7 +1640,7 @@ function handleTrxTipeChange() {
       infoEl.innerHTML = '<strong>PEMAKAIAN UNIT PITSTOP:</strong> Mengurangi total stok sistem &amp; mencatat histori transaksi otomatis agar terbaca di sistem utama (Gudang Induk).';
     } else if (tipe === 'MUTASI') {
       infoEl.className = 'alert alert-warning py-2 px-2 small mt-3 mb-0 text-dark';
-      infoEl.innerHTML = '<strong>MUTASI KE TAMBANG:</strong> Stok sistem utama tetap, saldo <em>Stok Mutasi Tambang</em> bertambah.';
+      infoEl.innerHTML = '<strong>MUTASI KE TAMBANG:</strong> Stok sistem utama tetap, saldo <em>Stok Mutasi Tambang</em> bertambah. Keterangan disimpan sesuai input (default: <em>stock gudang tambang</em>).';
     } else if (tipe === 'PAKAI_MUTASI') {
       infoEl.className = 'alert alert-danger py-2 px-2 small mt-3 mb-0';
       infoEl.innerHTML = '<strong>PEMAKAIAN UNIT (DARI MUTASI):</strong> Memotong stok sistem utama &amp; saldo <em>Stok Mutasi Tambang</em> saat barang terpakai ke unit.';
@@ -2036,14 +2036,19 @@ async function processCheckout() {
   const karyawanVal = String(document.getElementById('trxKaryawan')?.value || '').trim();
 
   if (pitOnly && !kepadaVal && !ketVal) {
-    return alert('Untuk pemakaian unit di Pitstop, isi Tujuan/Unit atau Keterangan/No. Lambung terlebih dahulu.');
+    return alert('Untuk pemakaian unit di Pitstop, isi Tujuan atau Keterangan terlebih dahulu.');
   }
 
   const detectedLambung = extractNoLambung(`${kepadaVal} ${ketVal}`);
   const finalKepada = kepadaVal || (pitOnly ? (detectedLambung || 'Unit Pitstop Tambang') : getDefaultKepadaSafe());
-  const finalKet = pitOnly
-    ? (ketVal ? `[PITSTOP] ${ketVal}` : `[PITSTOP] Pemakaian Unit ${finalKepada}`)
-    : ketVal;
+
+  let finalKet = ketVal;
+  if (pitOnly) {
+    finalKet = ketVal ? `[PITSTOP] ${ketVal}` : `[PITSTOP] Pemakaian Unit ${finalKepada}`;
+  } else if (tipeDipilih === 'MUTASI') {
+    // Simpan keterangan transaksi mutasi sesuai input pengguna (default: "stock gudang tambang")
+    finalKet = ketVal || 'stock gudang tambang';
+  }
 
   const payload = {
     tipe: tipeDipilih,
@@ -2081,11 +2086,13 @@ async function processCheckout() {
       const mergedItems = ((res.items && res.items.length) ? res.items : payload.items).map((it, i) => ({
         ...payload.items[i],
         ...it,
-        lokasi: it.lokasi || (payload.items[i] && payload.items[i].lokasi) || '-'
+        lokasi: it.lokasi || (payload.items[i] && payload.items[i].lokasi) || '-',
+        keteranganItem: (payload.items[i] && payload.items[i].keteranganItem) || finalKet
       }));
       const summaryData = {
         ...payload,
         ...res,
+        keterangan: finalKet,
         items: mergedItems
       };
       cartItems = [];
@@ -2745,3 +2752,4 @@ function exportAlertExcel(mode) {
   XLSX.utils.book_append_sheet(wb, ws, 'Alert_Stok');
   XLSX.writeFile(wb, `Alert_WMS_MAP_TCM_${mode}_${formatLocalDateInput(new Date())}.xlsx`);
 }
+s

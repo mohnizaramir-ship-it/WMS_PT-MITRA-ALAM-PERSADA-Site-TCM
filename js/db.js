@@ -468,8 +468,14 @@
     },
 
     async submitTransaction(payload) {
+      const normalizedPayload = {
+        ...(payload || {}),
+        keterangan: String((payload && payload.keterangan) || '').trim() ||
+          (String((payload && payload.tipe) || '').toUpperCase() === 'MUTASI' ? 'stock gudang tambang' : '')
+      };
+
       const { data, error } = await supabaseClient.rpc('submit_wms_transaction', {
-        p_payload: payload
+        p_payload: normalizedPayload
       });
       if (error) throw new Error(error.message);
       return data;
@@ -520,22 +526,29 @@
         ].some(val => String(val || '').toLowerCase().includes(kw));
       });
 
-      return rows.map(r => ({
-        noTrx: r.no_transaksi,
-        waktu: formatDateTimeDmyHm(r.tanggal_waktu),
-        tipe: r.tipe,
-        partNumber: r.part_number,
-        namaPart: r.nama_part,
-        lokasi: r.lokasi,
-        qty: Number(r.qty) || 0,
-        qtyDiterima: r.qty_diterima === null || r.qty_diterima === undefined ? '' : (Number(r.qty_diterima) || 0),
-        selisihTerima: r.selisih_terima === null || r.selisih_terima === undefined ? '' : r.selisih_terima,
-        satuan: r.satuan,
-        stockSebelum: Number(r.stock_sebelum) || 0,
-        stockSesudah: Number(r.stock_sesudah) || 0,
-        keterangan: r.keterangan_ref || '',
-        user: r.user_nama || ''
-      }));
+      return rows.map(r => {
+        const ketVal = String(r.keterangan_ref || '');
+        const cleanKet = String(r.tipe || '').toUpperCase() === 'MUTASI' && ketVal.toLowerCase() === 'general/tool'
+          ? 'stock gudang tambang'
+          : ketVal;
+
+        return {
+          noTrx: r.no_transaksi,
+          waktu: formatDateTimeDmyHm(r.tanggal_waktu),
+          tipe: r.tipe,
+          partNumber: r.part_number,
+          namaPart: r.nama_part,
+          lokasi: r.lokasi,
+          qty: Number(r.qty) || 0,
+          qtyDiterima: r.qty_diterima === null || r.qty_diterima === undefined ? '' : (Number(r.qty_diterima) || 0),
+          selisihTerima: r.selisih_terima === null || r.selisih_terima === undefined ? '' : r.selisih_terima,
+          satuan: r.satuan,
+          stockSebelum: Number(r.stock_sebelum) || 0,
+          stockSesudah: Number(r.stock_sesudah) || 0,
+          keterangan: cleanKet,
+          user: r.user_nama || ''
+        };
+      });
     }
   };
 })();
