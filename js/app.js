@@ -2325,9 +2325,9 @@ function renderMasterTable(list) {
   tbody.innerHTML = items.map(m => {
     const realIdx = masterCache.findIndex(item => item.partNumber === m.partNumber);
     const editIdx = realIdx >= 0 ? realIdx : 0;
-    const stokVal = getTotalStockValue_(m);
-    const minVal = Number(m.minStock) || 0;
-    const maxVal = Number(m.maxStock) || 0;
+    const stokVal = toSafeNumber(getTotalStockValue_(m), 0, 0);
+    const minVal = toSafeNumber(m.minStock, 0, 0);
+    const maxVal = toSafeNumber(m.maxStock, 0, 0);
     let badge = '<span class="badge bg-success">Aman</span>';
     if (stokVal <= minVal) badge = '<span class="badge bg-warning text-dark">Reorder</span>';
     if (maxVal > 0 && stokVal > maxVal) badge = '<span class="badge bg-info text-dark">Over</span>';
@@ -2339,7 +2339,7 @@ function renderMasterTable(list) {
         <td><span class="badge bg-secondary">${escapeHtml(m.lokasi)}</span></td>
         <td class="fw-bold">${stokVal} ${escapeHtml(m.satuan)}</td>
         <td>${minVal}</td>
-        <td>${maxVal || '-'}</td>
+        <td>${maxVal > 0 ? maxVal : '-'}</td>
         <td>${badge}</td>
         <td class="text-center">
           <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="openEditMasterModal(${editIdx})">
@@ -2484,15 +2484,17 @@ function openKatalogDetailModal(partNumber) {
     trackEl.scrollLeft = 0;
   }
 
-  const stokPit = getPitStockValue_(item);
-  const stokTotal = getTotalStockValue_(item);
+  const stokPit = toSafeNumber(getPitStockValue_(item), 0, 0);
+  const stokTotal = toSafeNumber(getTotalStockValue_(item), 0, 0);
+  const minVal = toSafeNumber(item.minStock, 0, 0);
+  const maxVal = toSafeNumber(item.maxStock, 0, 0);
   const satuanStr = item.satuan || 'Pcs';
 
   document.getElementById('katDetailUnit').innerText = item.typeUnit || '-';
   document.getElementById('katDetailJenis').innerText = item.jenisPart || '-';
   document.getElementById('katDetailLokasi').innerText = item.lokasi || '-';
   document.getElementById('katDetailStok').innerText = `${stokTotal} ${satuanStr} (Pit: ${stokPit})`;
-  document.getElementById('katDetailMinMax').innerText = `${item.minStock ?? 0} / ${item.maxStock || '-'}`;
+  document.getElementById('katDetailMinMax').innerText = `${minVal} / ${maxVal > 0 ? maxVal : '-'}`;
   document.getElementById('katDetailDimensi').innerText = item.dimensi || '-';
   document.getElementById('katDetailDeskripsi').innerText = item.deskripsi || '-';
 
@@ -2541,9 +2543,10 @@ function renderKatalog(kw) {
   grid.innerHTML = filtered.slice(0, 60).map(m => {
     const photos = getItemPhotoUrls_(m);
     const imgSrc = photos[0] || 'https://placehold.co/400x200/e2e8f0/475569?text=No+Image';
-    const stokPit = getPitStockValue_(m);
-    const stokTotal = getTotalStockValue_(m);
+    const stokPit = toSafeNumber(getPitStockValue_(m), 0, 0);
+    const stokTotal = toSafeNumber(getTotalStockValue_(m), 0, 0);
     const satuanStr = escapeHtml(m.satuan || 'Pcs');
+    const safePartAttr = escapeHtml(String(m.partNumber || '').replace(/'/g, ''));
 
     const stokInfo = pitOnly
       ? `<span class="badge bg-info text-dark">Pit: ${stokPit} | Total: ${stokTotal} ${satuanStr}</span>`
@@ -2560,12 +2563,12 @@ function renderKatalog(kw) {
     return `
       <div class="col-sm-6 col-md-4 col-lg-3">
         <div class="card catalog-card h-100 bg-white">
-          <div class="position-relative" style="cursor:pointer;" onclick="openKatalogDetailModal('${escapeHtml(m.partNumber)}')">
+          <div class="position-relative" style="cursor:pointer;" onclick="openKatalogDetailModal('${safePartAttr}')">
             <img src="${escapeHtml(imgSrc)}" class="card-img-top catalog-img" alt="${escapeHtml(m.namaPart)}" loading="lazy">
             ${photoCountBadge}
           </div>
           <div class="card-body d-flex flex-column justify-content-between">
-            <div style="cursor:pointer;" onclick="openKatalogDetailModal('${escapeHtml(m.partNumber)}')">
+            <div style="cursor:pointer;" onclick="openKatalogDetailModal('${safePartAttr}')">
               <div class="d-flex justify-content-between align-items-start gap-1 mb-1">
                 <span class="fw-bold text-primary small">${escapeHtml(m.partNumber)}</span>
                 <span class="badge bg-secondary">${escapeHtml(m.lokasi || '-')}</span>
@@ -2575,7 +2578,7 @@ function renderKatalog(kw) {
             </div>
             <div class="d-flex justify-content-between align-items-center pt-2 border-top gap-1">
               ${stokInfo}
-              <button type="button" class="btn btn-sm btn-outline-success" title="Keluar ke Unit" onclick="addPartToCart('${escapeHtml(m.partNumber)}'); switchPage('kasir')">
+              <button type="button" class="btn btn-sm btn-outline-success" title="Keluar ke Unit" onclick="addPartToCart('${safePartAttr}'); switchPage('kasir')">
                 ${actionBtnLabel}
               </button>
             </div>
@@ -2585,6 +2588,7 @@ function renderKatalog(kw) {
     `;
   }).join('') || `<div class="col-12 text-center text-muted py-4">${escapeHtml(emptyMsg)}</div>`;
 }
+
 
 // ============================================================================
 // STOCK OPNAME
