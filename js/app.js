@@ -1,6 +1,21 @@
 // ============================================================================
 // LOGIKA ANTARMUKA & PROSES WMS LOGISTIK (js/app.js)
 // ============================================================================
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function toSafeNumber(value, fallback = 0, min = 0) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return num < min ? min : num;
+}
+
 const SESSION_USER_KEY = 'wms_map_tcm_session_user';
 const SESSION_PAGE_KEY = 'wms_map_tcm_active_page';
 const SETTING_ACCOUNTS_STORAGE_KEY = 'wms_map_tcm_accounts_v1';
