@@ -980,6 +980,1063 @@
       </section>
 
 
+      <!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>WMS PT Mitra Alam Persada - Site TCM</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+  <meta name="theme-color" content="#1c3faa">
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="shortcut icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="./css/style.css" rel="stylesheet">
+
+  <style>
+    /* Gaya Khusus Sheet Daily Stock (Sesuai Template Laporan Shift) */
+    .daily-sheet-wrapper {
+      background: #ffffff;
+      border: 2px solid #111827;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .daily-sheet-top-banner {
+      background: #ffff00;
+      color: #000000;
+      font-weight: 800;
+      text-align: center;
+      padding: 6px 10px;
+      border-bottom: 2px solid #111827;
+      font-size: 0.9rem;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+    .daily-excel-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      color: #111827;
+    }
+    .daily-excel-table th,
+    .daily-excel-table td {
+      border: 1px solid #111827 !important;
+      padding: 4px 6px !important;
+      vertical-align: middle !important;
+    }
+    .daily-excel-table thead th {
+      background: #ffff00 !important;
+      color: #000000 !important;
+      font-weight: 800;
+      text-align: center;
+      text-transform: uppercase;
+    }
+    .daily-cat-cell {
+      background: #d9e1f2 !important;
+      color: #000000 !important;
+      font-weight: 800;
+      text-align: center;
+      text-transform: uppercase;
+      min-width: 92px;
+    }
+    .daily-num-cell {
+      text-align: center;
+      font-weight: 600;
+      min-width: 58px;
+    }
+    .daily-total-cell {
+      text-align: center;
+      font-weight: 800;
+      min-width: 56px;
+    }
+    .daily-zero-cell {
+      background: #ff0000 !important;
+      color: #ffffff !important;
+      font-weight: 800 !important;
+    }
+    .daily-over-cell {
+      background: #fef08a !important;
+      color: #854d0e !important;
+      font-weight: 800 !important;
+    }
+
+    /* Gaya Daily Stock Lama */
+    .ds-old-wrap {
+      background: #f1f5f9;
+      padding: 12px;
+      border-radius: 8px;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #0f172a;
+      box-sizing: border-box;
+    }
+    .ds-top-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .ds-main-title {
+      margin: 0 0 3px 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: #1d4ed8;
+      line-height: 1.25;
+    }
+    .ds-sub-note {
+      font-size: 11px;
+      color: #475569;
+    }
+    .ds-btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ds-btn {
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 5px;
+      cursor: pointer;
+      line-height: 1.2;
+    }
+    .ds-btn-refresh {
+      background: #ffffff;
+      color: #2563eb;
+      border: 1px solid #93c5fd;
+    }
+    .ds-btn-excel {
+      background: #15803d;
+      color: #ffffff;
+      border: 1px solid #15803d;
+    }
+    .ds-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .ds-kpi-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 10px 12px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+    .ds-kpi-label {
+      font-size: 11px;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+    .ds-kpi-value {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .ds-val-blue { color: #2563eb; }
+    .ds-val-dark { color: #0f172a; }
+    .ds-val-cyan { color: #0ea5e9; }
+    .ds-val-green { color: #16a34a; }
+    .ds-meta-bar {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 6px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      margin-bottom: 10px;
+    }
+    .ds-legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 600;
+    }
+    .ds-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .ds-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .ds-dot-red { background: #dc2626; }
+    .ds-dot-blue { background: #2563eb; }
+    .ds-sheet-frame {
+      background: #ffffff;
+      border: 2px solid #000000;
+      padding: 8px;
+      overflow-x: auto;
+    }
+    .ds-yellow-banner {
+      background: #ffff00;
+      color: #000000;
+      border: 1px solid #000000;
+      text-align: center;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 4px 8px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    .ds-dual-tables {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-width: 980px;
+    }
+    .ds-col-left { width: 54%; }
+    .ds-col-right { width: 46%; }
+    .ds-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 10px;
+      color: #000000;
+    }
+    .ds-table th,
+    .ds-table td {
+      border: 1px solid #000000;
+      padding: 3px 5px;
+      line-height: 1.2;
+      vertical-align: middle;
+      word-break: break-word;
+    }
+    .ds-th-yellow th {
+      background: #ffff00;
+      color: #000000;
+      font-weight: 700;
+      font-size: 9px;
+      text-align: center;
+    }
+    .w-cat-l { width: 15%; }
+    .w-pn { width: 22%; }
+    .w-item-l { width: 27%; }
+    .w-cat-r { width: 17%; }
+    .w-item-r { width: 47%; }
+    .w-qty { width: 12%; }
+    .w-tot { width: 12%; }
+    .ds-cat-cell {
+      background: #c9daf8;
+      color: #000000;
+      font-weight: 700;
+      font-size: 9.5px;
+      text-align: center;
+    }
+    .ds-text-cell {
+      background: #ffffff;
+      text-align: left;
+    }
+    .ds-center-cell {
+      background: #ffffff;
+      text-align: center;
+    }
+    .ds-qty-cell {
+      background: #ffffff;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .ds-tot-zero {
+      background: #dc2626;
+      color: #ffffff;
+      font-weight: 700;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .ds-tot-over {
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 700;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .ds-tot-normal {
+      background: #ffffff;
+      color: #000000;
+      font-weight: 700;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 768px) {
+      .ds-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* Multi-foto preview & Galeri Geser Detail Katalog */
+    .photo-draft-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .photo-draft-thumb {
+      position: relative;
+      width: 78px;
+      height: 78px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+    }
+    .photo-draft-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .photo-draft-remove {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(220, 38, 38, 0.9);
+      color: #ffffff;
+      font-size: 12px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .catalog-swipe-track {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      gap: 12px;
+      padding-bottom: 6px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .catalog-swipe-slide {
+      flex: 0 0 100%;
+      scroll-snap-align: center;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 240px;
+      max-height: 360px;
+    }
+    .catalog-swipe-slide img {
+      width: 100%;
+      height: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      display: block;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.6.0/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+
+<body>
+
+<!-- =========================================================
+     LOGIN (BIRU ROYAL & KARTU MODERN)
+========================================================= -->
+<div id="loginSection" class="login-wrapper">
+  <div class="login-card">
+    <div class="text-center mb-4">
+      <img
+        id="loginBrandLogo"
+        src="./icons/icon-192.png"
+        alt="Logo PT Mitra Alam Persada"
+        class="brand-logo-login mb-3"
+        onerror="this.style.display='none'"
+      >
+      <h4 class="fw-bold mt-1 mb-1 text-white">PT MITRA ALAM PERSADA</h4>
+      <div class="login-subtitle">WMS LOGISTICS • SITE TCM</div>
+      <div class="login-site-pill mt-2">
+        <i class="bi bi-geo-alt-fill me-1"></i> Kutai Barat, Site TCM
+      </div>
+    </div>
+
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="mb-3">
+        <label for="loginUser" class="visually-hidden">Username / ID Karyawan</label>
+        <div class="login-input-wrap">
+          <i class="bi bi-person login-input-icon"></i>
+          <input
+            type="text"
+            id="loginUser"
+            class="form-control login-pill-input"
+            placeholder="Username / ID Karyawan"
+            required
+            autocomplete="username"
+          >
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <label for="loginPass" class="visually-hidden">Password</label>
+        <div class="login-input-wrap position-relative">
+          <i class="bi bi-lock login-input-icon"></i>
+          <input
+            type="password"
+            id="loginPass"
+            class="form-control login-pill-input pe-5"
+            placeholder="Password"
+            required
+            autocomplete="current-password"
+          >
+          <button
+            type="button"
+            class="btn-toggle-pass"
+            aria-label="Tampilkan atau sembunyikan password"
+            onclick="const p=document.getElementById('loginPass'); const i=this.querySelector('i'); if(p.type==='password'){p.type='text'; i.className='bi bi-eye-slash-fill';}else{p.type='password'; i.className='bi bi-eye-fill';}"
+          >
+            <i class="bi bi-eye-fill"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" id="btnLogin" class="btn login-pill-btn w-100 fw-bold">
+        MASUK SISTEM <i class="bi bi-arrow-right ms-1"></i>
+      </button>
+
+      <div class="text-center mt-4 pt-2 login-footer-note">
+        <span><i class="bi bi-shield-check me-1"></i> Sistem Logistik &amp; Inventori Gudang • Site TCM</span>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- =========================================================
+     BACKDROP MOBILE
+========================================================= -->
+<div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
+
+
+<!-- =========================================================
+     APLIKASI UTAMA
+========================================================= -->
+<div id="mainApp" class="container-fluid d-none p-0 app-shell">
+
+  <!-- TOPBAR MOBILE -->
+  <div class="mobile-topbar">
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="btn btn-mobile-menu btn-sm" onclick="toggleMobileSidebar()">
+        <i class="bi bi-list fs-5"></i>
+      </button>
+
+      <div>
+        <div class="fw-bold small text-white lh-1">Halo, LOGISTIK MAP</div>
+        <small id="mobileRoleSubtitle" class="text-white-50">Gudang Induk • Site TCM</small>
+      </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      <span id="mobileRoleBadge" class="badge mobile-role-pill">ADMIN</span>
+    </div>
+  </div>
+
+
+  <div class="row g-0 app-layout-row">
+
+    <!-- =====================================================
+         SIDEBAR
+    ====================================================== -->
+    <aside id="sidebarCol" class="col-lg-2 sidebar-col sidebar d-flex flex-column">
+
+      <div class="sidebar-brand p-3">
+        <div class="d-flex align-items-center gap-2">
+          <img
+            src="./icons/icon-192.png"
+            alt="Logo"
+            class="brand-logo-sidebar"
+            onerror="this.style.display='none'"
+          >
+          <div>
+            <div class="fw-bold text-white lh-sm">MAP LOGISTIK</div>
+            <small class="sidebar-brand-sub">SITE TCM</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-user-box mx-3 my-2 p-3">
+        <div class="small text-white-50">Pengguna Aktif</div>
+        <div id="userDisplay" class="fw-bold text-white text-truncate">User</div>
+        <span id="roleBadge" class="badge sidebar-role-badge mt-1">ADMIN</span>
+      </div>
+
+      <nav class="sidebar-menu p-2 flex-grow-1">
+
+        <div class="sidebar-section-label px-3 py-2">Menu Utama</div>
+
+        <button id="menu-dashboard" type="button" class="nav-link-custom active"
+          onclick="switchPage('dashboard', this)">
+          <i class="bi bi-house-door"></i> <span>Dashboard</span>
+        </button>
+
+        <button id="menu-dailystock" type="button" class="nav-link-custom"
+          onclick="switchPage('dailystock', this)">
+          <i class="bi bi-clipboard-data"></i> <span>Daily Stock</span>
+        </button>
+
+        <button id="menu-kasir" type="button" class="nav-link-custom"
+          onclick="switchPage('kasir', this)">
+          <i class="bi bi-cart-check"></i> <span>Transaksi / Kasir</span>
+        </button>
+
+        <button id="menu-master" type="button" class="nav-link-custom"
+          onclick="switchPage('master', this)">
+          <i class="bi bi-box-seam"></i> <span>Master Barang</span>
+        </button>
+
+        <button id="menu-katalog" type="button" class="nav-link-custom"
+          onclick="switchPage('katalog', this)">
+          <i class="bi bi-grid"></i> <span>Katalog Barang</span>
+        </button>
+
+        <button id="menu-totalfisik" type="button" class="nav-link-custom"
+          onclick="switchPage('totalfisik', this)">
+          <i class="bi bi-bar-chart"></i> <span>Total Fisik</span>
+        </button>
+
+        <button id="menu-alert" type="button" class="nav-link-custom"
+          onclick="openAlertFocus('REORDER_OVER', this)">
+          <i class="bi bi-exclamation-triangle"></i> <span>Alert Stok</span>
+        </button>
+
+        <button id="menu-opname" type="button" class="nav-link-custom"
+          onclick="switchPage('opname', this)">
+          <i class="bi bi-clipboard-check"></i> <span>Stock Opname</span>
+        </button>
+
+        <button id="menu-recap" type="button" class="nav-link-custom"
+          onclick="switchPage('recap', this)">
+          <i class="bi bi-journal-text"></i> <span>Rekap Transaksi</span>
+        </button>
+
+        <button id="menu-setting" type="button" class="nav-link-custom d-none"
+          onclick="switchPage('setting', this)">
+          <i class="bi bi-gear"></i> <span>Setting Akun &amp; Role</span>
+        </button>
+
+      </nav>
+
+      <div class="p-3 mt-auto">
+        <button type="button" class="btn btn-sidebar-logout w-100" onclick="logout()">
+          <i class="bi bi-box-arrow-right me-2"></i> Logout
+        </button>
+      </div>
+
+    </aside>
+
+
+    <!-- =====================================================
+         KONTEN UTAMA
+    ====================================================== -->
+    <main class="col-lg-10 main-content main-content-col p-3 p-md-4">
+
+
+      <!-- ===================================================
+           DASHBOARD (CLEAN 1 LAYAR)
+      ==================================================== -->
+      <section id="page-dashboard" class="app-page">
+
+        <div class="mb-3">
+          <h4 class="fw-bold text-dark mb-1">General Report &amp; Dashboard Gudang</h4>
+          <div id="dashboardRoleNote" class="text-muted small">
+            Ringkasan stok &amp; pergerakan barang PT Mitra Alam Persada
+          </div>
+        </div>
+
+        <div class="d-lg-none mb-3">
+          <div class="quick-hub-grid">
+            <button type="button" class="quick-hub-btn" onclick="switchPage('kasir')">
+              <span class="quick-hub-icon"><i class="bi bi-box-arrow-up-right"></i></span>
+              <span>Kasir / Issue</span>
+            </button>
+            <button type="button" class="quick-hub-btn" onclick="switchPage('master')">
+              <span class="quick-hub-icon"><i class="bi bi-box-seam"></i></span>
+              <span>Master Barang</span>
+            </button>
+            <button type="button" class="quick-hub-btn" onclick="switchPage('dailystock')">
+              <span class="quick-hub-icon"><i class="bi bi-calendar3"></i></span>
+              <span>Daily Stock</span>
+            </button>
+            <button type="button" class="quick-hub-btn" onclick="switchPage('opname')">
+              <span class="quick-hub-icon"><i class="bi bi-clipboard-check"></i></span>
+              <span>Stock Opname</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+
+          <div class="col-6 col-xl-3">
+            <div class="card report-card h-100" onclick="switchPage('master')" style="cursor:pointer;">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="report-icon icon-blue"><i class="bi bi-box-seam"></i></span>
+                  <span class="report-pill pill-blue">Master</span>
+                </div>
+                <div id="dashTotalItem" class="report-value">0</div>
+                <div class="report-label">Total Item</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-6 col-xl-3">
+            <div class="card report-card h-100" onclick="switchPage('totalfisik')" style="cursor:pointer;">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="report-icon icon-green"><i class="bi bi-layers"></i></span>
+                  <span class="report-pill pill-green">Aktif</span>
+                </div>
+                <div id="dashTotalStock" class="report-value">0</div>
+                <div class="report-label">Total Stok</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-6 col-xl-3">
+            <div class="card report-card h-100" onclick="openAlertFocus('REORDER_OVER')" style="cursor:pointer;">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="report-icon icon-amber"><i class="bi bi-exclamation-circle"></i></span>
+                  <span class="report-pill pill-amber">Pantau</span>
+                </div>
+                <div id="dashReorderOver" class="report-value">0 / 0</div>
+                <div class="report-label">Reorder / Over Stock</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-6 col-xl-3">
+            <div class="card report-card h-100" onclick="openAlertFocus('DEAD')" style="cursor:pointer;">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="report-icon icon-red"><i class="bi bi-archive"></i></span>
+                  <span class="report-pill pill-red">Pasif</span>
+                </div>
+                <div id="dashDeadStock" class="report-value">0</div>
+                <div class="report-label">Dead Stock</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="row g-3 mb-2">
+
+          <div class="col-6">
+            <div class="card report-card square-stat-card h-100" onclick="openMovementPopup('FAST')" style="cursor:pointer;">
+              <div class="card-body d-flex flex-column justify-content-between">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="report-icon icon-green"><i class="bi bi-lightning-charge"></i></span>
+                  <span class="report-pill pill-green">3 Hari</span>
+                </div>
+                <div id="dashFastCount" class="report-value text-primary">0</div>
+                <div>
+                  <div class="fw-semibold small text-dark">Fast Moving</div>
+                  <div class="report-label mt-0">Lihat Detail</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-6">
+            <div class="card report-card square-stat-card h-100" onclick="openMovementPopup('SLOW')" style="cursor:pointer;">
+              <div class="card-body d-flex flex-column justify-content-between">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="report-icon icon-blue"><i class="bi bi-hourglass-split"></i></span>
+                  <span class="report-pill pill-blue">7 Hari</span>
+                </div>
+                <div id="dashSlowCount" class="report-value text-primary">0</div>
+                <div>
+                  <div class="fw-semibold small text-dark">Slow Moving</div>
+                  <div class="report-label mt-0">Lihat Detail</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+
+      <!-- ===================================================
+           DAILY STOCK (KHUSUS MENU DAILY STOCK)
+      ==================================================== -->
+      <section id="page-dailystock" class="app-page d-none">
+        <div id="dailyStockOldStyleWrap" class="ds-old-wrap">
+          <div class="ds-top-header">
+            <div>
+              <h2 class="ds-main-title">Daily Stock — Gudang Utama (Warehouse) &amp; Mutasi Tambang (Pit Stop)</h2>
+              <div class="ds-sub-note">
+                Shift 1: 07:00–19:00 | Shift 2: 19:00–07:00 &bull; Tanggal &amp; Shift otomatis mengikuti waktu server
+              </div>
+            </div>
+            <div class="ds-btn-group">
+              <button type="button" class="ds-btn ds-btn-refresh" onclick="loadDailyStock()">
+                &#8635; Refresh Stok
+              </button>
+              <button type="button" class="ds-btn ds-btn-excel" onclick="exportDailyStockCsv()">
+                &#128196; Unduh Excel Daily Stock
+              </button>
+            </div>
+          </div>
+
+          <div class="ds-kpi-grid">
+            <div class="ds-kpi-card">
+              <div class="ds-kpi-label">Total Item di Daily Stock</div>
+              <div class="ds-kpi-value ds-val-blue" id="dsKpiTotalItem">0</div>
+            </div>
+            <div class="ds-kpi-card">
+              <div class="ds-kpi-label">Total Warehouse (Gudang Utama)</div>
+              <div class="ds-kpi-value ds-val-dark" id="dsKpiWarehouse">0</div>
+            </div>
+            <div class="ds-kpi-card">
+              <div class="ds-kpi-label">Total Pit Stop (Mutasi Tambang)</div>
+              <div class="ds-kpi-value ds-val-cyan" id="dsKpiPitstop">0</div>
+            </div>
+            <div class="ds-kpi-card">
+              <div class="ds-kpi-label">Grand Total Stock</div>
+              <div class="ds-kpi-value ds-val-green" id="dsKpiGrandTotal">0</div>
+            </div>
+          </div>
+
+          <div class="ds-meta-bar">
+            <div id="dsMetaText" class="ds-meta-text">
+              Tanggal: 12/12/2026 &bull; SHIFT 1 (07:00 - 19:00) | Sumber: "Daily_Stock_List" (Kosong: 0 | Over: 0)
+            </div>
+            <div class="ds-legend">
+              <span class="ds-legend-item">
+                <span class="ds-dot ds-dot-red"></span> Kosong (0)
+              </span>
+              <span class="ds-legend-item">
+                <span class="ds-dot ds-dot-blue"></span> Over Stock (&gt; Max)
+              </span>
+            </div>
+          </div>
+
+          <div id="dsSheetFrame" class="ds-sheet-frame">
+            <div id="dsYellowBanner" class="ds-yellow-banner">
+              DAILY STOK 12-12-2026 SHIFT 1 (07:00 - 19:00)
+            </div>
+
+            <div class="ds-dual-tables">
+              <div class="ds-col-left">
+                <table class="ds-table">
+                  <thead>
+                    <tr class="ds-th-yellow">
+                      <th rowspan="2" class="w-cat-l"></th>
+                      <th rowspan="2" class="w-pn">PART NUMBER</th>
+                      <th rowspan="2" class="w-item-l">ITEM</th>
+                      <th colspan="2">QUANTITY</th>
+                      <th rowspan="2" class="w-tot">TO TAL</th>
+                    </tr>
+                    <tr class="ds-th-yellow">
+                      <th class="w-qty">WAREHOUSE</th>
+                      <th class="w-qty">PITSTOP</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dsLeftTableBody"></tbody>
+                </table>
+              </div>
+
+              <div class="ds-col-right">
+                <table class="ds-table">
+                  <thead>
+                    <tr class="ds-th-yellow">
+                      <th rowspan="2" class="w-cat-r">PART</th>
+                      <th rowspan="2" class="w-item-r">ITEM</th>
+                      <th colspan="2">QUANTITY</th>
+                      <th rowspan="2" class="w-tot">TO TAL</th>
+                    </tr>
+                    <tr class="ds-th-yellow">
+                      <th class="w-qty">WAREHOUSE</th>
+                      <th class="w-qty">PITSTOP</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dsRightTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ===================================================
+           KASIR / TRANSAKSI
+      ==================================================== -->
+      <section id="page-kasir" class="app-page d-none">
+
+        <div class="mb-3">
+          <h4 id="kasirPageTitle" class="fw-bold">Transaksi Barang Masuk / Keluar / Mutasi (Kasir)</h4>
+          <div id="kasirPageSubtitle" class="text-muted small">
+            Kelola keluar/masuk barang dan cetak form Barang Keluar
+          </div>
+        </div>
+
+        <div class="card clean-panel mb-3">
+          <div class="card-body">
+
+            <div class="row g-3">
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Jenis Transaksi</label>
+                <select id="trxTipe" class="form-select" onchange="handleTrxTipeChange()">
+                  <option value="OUT">BARANG KELUAR (OUT / ISSUE)</option>
+                  <option value="IN">BARANG MASUK (IN / RECEIVING)</option>
+                  <option value="MUTASI">MUTASI KE WORKSHOP TAMBANG (STOK UTAMA TETAP)</option>
+                  <option value="PAKAI_MUTASI">PEMAKAIAN UNIT DARI MUTASI TAMBANG (POTONG STOK)</option>
+                </select>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Kepada / Tujuan</label>
+                <input id="trxKepada" class="form-control" placeholder="Contoh: TCM - Melak / Gudang Tambang">
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Nama Karyawan / Penerima</label>
+                <input id="trxKaryawan" class="form-control" placeholder="Nama penerima barang">
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Keterangan Transaksi</label>
+                <input id="trxKeterangan" class="form-control" placeholder="Contoh: stock gudang tambang">
+              </div>
+
+            </div>
+
+            <div id="trxMutasiInfo" class="alert alert-info py-2 px-2 small mt-3 mb-0">
+              BARANG KELUAR (OUT): Memotong stok gudang induk langsung ke pemakaian.
+            </div>
+
+          </div>
+        </div>
+
+        <div class="card clean-panel mb-3">
+          <div class="card-body">
+
+            <label class="form-label fw-semibold">Cari Barang / Scan Barcode</label>
+
+            <div class="input-group">
+              <input
+                id="kasirSearchInput"
+                class="form-control"
+                placeholder="Cari Part Number atau Nama Barang..."
+                oninput="searchPartForKasir(this.value)"
+              >
+              <button type="button" class="btn btn-outline-primary" onclick="openBarcodeScanner('kasir')" title="Scan Barcode / QR">
+                <i class="bi bi-qr-code-scan"></i> <span class="d-none d-sm-inline">Scan</span>
+              </button>
+              <button type="button" class="btn btn-primary" onclick="addPartByExactCode()">
+                <i class="bi bi-plus-lg"></i> Tambah
+              </button>
+            </div>
+
+            <div id="kasirSearchDropdown" class="list-group mt-1"></div>
+
+          </div>
+        </div>
+
+        <div class="card clean-panel">
+          <div class="card-header fw-bold">Keranjang Transaksi</div>
+
+          <div class="table-responsive table-scroll-box-sm">
+            <table class="table table-bordered table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Barang</th>
+                  <th>Lokasi</th>
+                  <th>Stok</th>
+                  <th style="min-width:90px">Qty</th>
+                  <th>Qty Diterima</th>
+                  <th>Selisih</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="cartTableBody">
+                <tr><td colspan="7" class="text-center text-muted py-3">Keranjang masih kosong</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card-body text-end">
+            <button type="button" class="btn btn-success px-4" onclick="processCheckout()">
+              <i class="bi bi-check-circle me-1"></i> PROSES TRANSAKSI
+            </button>
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- ===================================================
+           MASTER BARANG
+      ==================================================== -->
+      <section id="page-master" class="app-page d-none">
+
+        <div class="mb-3">
+          <h4 class="fw-bold">Master Barang</h4>
+          <div class="text-muted small">Tambah dan kelola data sparepart gudang.</div>
+        </div>
+
+        <div class="card clean-panel mb-3">
+          <div class="card-header fw-bold">Tambah Barang Baru</div>
+
+          <div class="card-body">
+            <form id="formMaster" onsubmit="handleSaveMaster(event)">
+
+              <div class="row g-3">
+
+                <div class="col-md-4">
+                  <label class="form-label">Part Number</label>
+                  <div class="input-group">
+                    <input id="mPartNum" class="form-control" required>
+                    <button type="button" class="btn btn-outline-primary" onclick="openBarcodeScanner('master_add')" title="Scan Barcode / QR">
+                      <i class="bi bi-qr-code-scan"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="col-md-4">
+                  <label class="form-label">Nama Part</label>
+                  <input id="mNama" class="form-control" required>
+                </div>
+
+                <div class="col-md-4">
+                  <label class="form-label">Type Unit</label>
+                  <input id="mUnit" class="form-control" placeholder="Contoh: PC500, HD465">
+                </div>
+
+                <div class="col-md-4">
+                  <label class="form-label">Jenis Part</label>
+                  <input id="mJenis" class="form-control">
+                </div>
+
+                <div class="col-md-4">
+                  <label class="form-label">Lokasi Rak</label>
+                  <input id="mLokasi" class="form-control">
+                </div>
+
+                <div class="col-md-4">
+                  <label class="form-label">Satuan</label>
+                  <input id="mSatuan" class="form-control" placeholder="Pcs, Unit, Set">
+                </div>
+
+                <div class="col-md-4">
+                  <label class="form-label">Minimum Stock</label>
+                  <input id="mMinStock" type="number" min="0" class="form-control" value="0">
+                </div>
+
+                <div class="col-md-4">
+                  <label class="form-label">Maximum Stock</label>
+                  <input id="mMaxStock" type="number" min="0" class="form-control" value="0">
+                </div>
+
+                <div class="col-md-4">
+                  <label class="form-label">Stok Awal</label>
+                  <input id="mInitStock" type="number" min="0" class="form-control" value="0">
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label">Dimensi</label>
+                  <input id="mDimensi" class="form-control">
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label">Foto Sparepart (Bisa Lebih dari 1 / Kamera)</label>
+                  <div class="input-group">
+                    <input id="mFoto" type="file" accept="image/*" multiple class="form-control" onchange="handleMasterPhotosSelected(event, 'add')">
+                    <input id="mFotoCamera" type="file" accept="image/*" capture="environment" class="d-none" onchange="handleMasterPhotosSelected(event, 'add')">
+                    <button type="button" class="btn btn-outline-primary" onclick="triggerCameraCapture('add')" title="Ambil Foto dari Kamera">
+                      <i class="bi bi-camera-fill"></i> <span class="d-none d-sm-inline">Kamera</span>
+                    </button>
+                  </div>
+                  <div class="form-text">Pilih banyak berkas sekaligus atau klik Kamera untuk menambah foto satu per satu.</div>
+                  <div id="mFotoPreviewList" class="photo-draft-grid mt-2"></div>
+                </div>
+
+                <div class="col-12">
+                  <label class="form-label">Deskripsi</label>
+                  <textarea id="mDeskripsi" class="form-control" rows="2"></textarea>
+                </div>
+
+              </div>
+
+              <div class="mt-3 text-end">
+                <button id="btnSaveMaster" type="submit" class="btn btn-primary px-4">
+                  <i class="bi bi-save me-1"></i> Simpan Part
+                </button>
+              </div>
+
+            </form>
+          </div>
+        </div>
+
+        <div class="card clean-panel">
+          <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="fw-bold">Daftar Master Barang</span>
+            <small id="masterLimitNote" class="text-muted">Tampil maks. 12 baris di layar • Scroll untuk lainnya</small>
+          </div>
+
+          <div class="card-body">
+            <div class="input-group mb-3">
+              <input
+                id="masterSearchInput"
+                class="form-control"
+                placeholder="Cari Part Number, Nama, Unit, atau Lokasi..."
+                oninput="filterMasterTable(this.value)"
+              >
+              <button type="button" class="btn btn-outline-primary" onclick="openBarcodeScanner('master_search')" title="Scan Barcode / QR">
+                <i class="bi bi-qr-code-scan"></i> <span class="d-none d-sm-inline">Scan</span>
+              </button>
+            </div>
+
+            <div class="table-responsive master-scroll-12">
+              <table class="table table-bordered table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Part Number</th>
+                    <th>Nama Part</th>
+                    <th>Type Unit</th>
+                    <th>Lokasi</th>
+                    <th>Stok</th>
+                    <th>Min</th>
+                    <th>Max</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="masterTableBody">
+                  <tr><td colspan="9" class="text-center text-muted">Belum ada data</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+
       <!-- ===================================================
            KATALOG
       ==================================================== -->
@@ -1455,6 +2512,50 @@
 
 
 <!-- =========================================================
+     MODAL DETAIL KATALOG (GALERI FOTO GESER)
+========================================================= -->
+<div class="modal fade" id="katalogDetailModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <div>
+          <h5 id="katDetailTitle" class="modal-title fw-bold mb-0">Detail Barang</h5>
+          <small id="katDetailPartNum" class="text-white-50">-</small>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <div class="modal-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <small class="text-muted"><i class="bi bi-arrows-move me-1"></i> Geser ke kiri / kanan untuk melihat foto</small>
+          <span id="katDetailPhotoCount" class="badge bg-secondary">1 Foto</span>
+        </div>
+        <div id="katDetailSwipeTrack" class="catalog-swipe-track mb-3"></div>
+
+        <div class="row g-2 small border-top pt-3">
+          <div class="col-6 col-md-4"><strong>Type Unit:</strong> <span id="katDetailUnit">-</span></div>
+          <div class="col-6 col-md-4"><strong>Jenis Part:</strong> <span id="katDetailJenis">-</span></div>
+          <div class="col-6 col-md-4"><strong>Lokasi Rak:</strong> <span id="katDetailLokasi">-</span></div>
+          <div class="col-6 col-md-4"><strong>Stok:</strong> <span id="katDetailStok">-</span></div>
+          <div class="col-6 col-md-4"><strong>Min / Max:</strong> <span id="katDetailMinMax">-</span></div>
+          <div class="col-6 col-md-4"><strong>Dimensi:</strong> <span id="katDetailDimensi">-</span></div>
+          <div class="col-12 mt-2">
+            <strong>Deskripsi:</strong>
+            <div id="katDetailDeskripsi" class="text-muted mt-1">-</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+        <button type="button" id="katDetailAddCartBtn" class="btn btn-success btn-sm">
+          <i class="bi bi-cart-plus me-1"></i> Masukkan ke Keranjang
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- =========================================================
      MODAL RINGKASAN TRANSAKSI (SAVE & CANCEL - 1 LAYAR)
 ========================================================= -->
 <div class="modal fade" id="trxSummaryModal" tabindex="-1" aria-hidden="true">
@@ -1635,8 +2736,16 @@
             </div>
 
             <div class="col-md-6">
-              <label class="form-label">Foto Baru</label>
-              <input id="editFoto" type="file" accept="image/*" class="form-control">
+              <label class="form-label">Tambah / Ganti Foto (Bisa Lebih dari 1 / Kamera)</label>
+              <div class="input-group">
+                <input id="editFoto" type="file" accept="image/*" multiple class="form-control" onchange="handleMasterPhotosSelected(event, 'edit')">
+                <input id="editFotoCamera" type="file" accept="image/*" capture="environment" class="d-none" onchange="handleMasterPhotosSelected(event, 'edit')">
+                <button type="button" class="btn btn-outline-primary" onclick="triggerCameraCapture('edit')" title="Ambil Foto dari Kamera">
+                  <i class="bi bi-camera-fill"></i> <span class="d-none d-sm-inline">Kamera</span>
+                </button>
+              </div>
+              <div class="form-text">Foto tersimpan bisa dipertahankan atau dihapus satu per satu sebelum simpan.</div>
+              <div id="editFotoPreviewList" class="photo-draft-grid mt-2"></div>
             </div>
 
             <div class="col-12">

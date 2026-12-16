@@ -20,11 +20,17 @@ let pendingTrxSummary = null;
 let trxSummaryModalInstance = null;
 let printPreviewModalInstance = null;
 let editMasterModalInstance = null;
+let katalogDetailModalInstance = null;
 let barcodeScannerModalInstance = null;
 let barcodeScanTarget = null;
 let html5QrScannerInstance = null;
 let nativeScannerStream = null;
 let nativeScannerRafId = null;
+
+// Draft foto untuk Master Barang (Tambah & Edit)
+let addMasterNewPhotos = []; // [{ base64, name }]
+let editMasterExistingUrls = []; // [url]
+let editMasterNewPhotos = []; // [{ base64, name }]
 
 function escapeHtml(str) {
   return String(str || '')
@@ -341,6 +347,7 @@ document.addEventListener('DOMContentLoaded', function() {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
   registerBackToDashboardReload_();
+  renderMasterPhotoDrafts('add');
   const scannerModalEl = document.getElementById('barcodeScannerModal');
   if (scannerModalEl) {
     scannerModalEl.addEventListener('hidden.bs.modal', stopBarcodeScanner);
@@ -2119,7 +2126,7 @@ async function processCheckout() {
 }
 
 // ============================================================================
-// MASTER BARANG & KATALOG
+// MASTER BARANG (MULTI-FOTO & KAMERA) & KATALOG (GALERI GESER)
 // ============================================================================
 function readFileAsBase64(file) {
   return new Promise((resolve, reject) => {
@@ -2128,6 +2135,95 @@ function readFileAsBase64(file) {
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
+}
+
+function triggerCameraCapture(mode) {
+  const camInput = document.getElementById(mode === 'edit' ? 'editFotoCamera' : 'mFotoCamera');
+  if (camInput) {
+    camInput.value = '';
+    camInput.click();
+  }
+}
+
+function renderMasterPhotoDrafts(mode) {
+  const isEdit = mode === 'edit';
+  const container = document.getElementById(isEdit ? 'editFotoPreviewList' : 'mFotoPreviewList');
+  if (!container) return;
+
+  const existingList = isEdit ? editMasterExistingUrls : [];
+  const newList = isEdit ? editMasterNewPhotos : addMasterNewPhotos;
+
+  const existingHtml = existingList.map((url, idx) => `
+    <div class="photo-draft-thumb" title="Foto tersimpan">
+      <img src="${escapeHtml(url)}" alt="Foto tersimpan ${idx + 1}">
+      <button type="button" class="photo-draft-remove" onclick="removeMasterExistingPhoto(${idx})" title="Hapus foto">&times;</button>
+    </div>
+  `).join('');
+
+  const newHtml = newList.map((photo, idx) => `
+    <div class="photo-draft-thumb" title="${escapeHtml(photo.name || 'Foto baru')}">
+      <img src="${escapeHtml(photo.base64)}" alt="Foto baru ${idx + 1}">
+      <button type="button" class="photo-draft-remove" onclick="removeMasterNewPhoto('${isEdit ? 'edit' : 'add'}', ${idx})" title="Hapus foto">&times;</button>
+    </div>
+  `).join('');
+
+  container.innerHTML = (existingHtml + newHtml) || '<small class="text-muted">Belum ada foto dipilih.</small>';
+}
+
+function removeMasterExistingPhoto(idx) {
+  editMasterExistingUrls.splice(idx, 1);
+  renderMasterPhotoDrafts('edit');
+}
+
+function removeMasterNewPhoto(mode, idx) {
+  if (mode === 'edit') {
+    editMasterNewPhotos.splice(idx, 1);
+    renderMasterPhotoDrafts('edit');
+  } else {
+    addMasterNewPhotos.splice(idx, 1);
+    renderMasterPhotoDrafts('add');
+  }
+}
+
+async function handleMasterPhotosSelected(e, mode) {
+  const files = Array.from((e && e.target && e.target.files) || []);
+  if (!files.length) return;
+
+  const isEdit = mode === 'edit';
+  const targetArr = isEdit ? editMasterNewPhotos : addMasterNewPhotos;
+
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    if (!f || !f.type || !f.type.startsWith('image/')) continue;
+    const base64 = await readFileAsBase64(f);
+    targetArr.push({
+      base64,
+      name: f.name || `kamera_${Date.now()}_${i + 1}.jpg`
+    });
+  }
+
+  renderMasterPhotoDrafts(mode);
+}
+
+function getItemPhotoUrls_(item) {
+  if (!item) return [];
+  if (Array.isArray(item.fotoUrls) && item.fotoUrls.length > 0) {
+    return item.fotoUrls.filter(Boolean);
+  }
+  if (!item.fotoUrl) return [];
+  const raw = String(item.fotoUrl).trim();
+  if (!raw) return [];
+  if (raw.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.filter(Boolean);
+    } catch (e) {}
+  }
+  if (raw.includes('\n') || raw.includes(',')) {
+    const parts = raw.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+    if (parts.length > 1) return parts;
+  }
+  return [raw];
 }
 
 async function handleSaveMaster(e) {
@@ -2140,12 +2236,19 @@ async function handleSaveMaster(e) {
 
   try {
     const fileInput = document.getElementById('mFoto');
-    let fotoBase64 = '';
-    let fotoName = '';
-    if (fileInput && fileInput.files && fileInput.files[0]) {
-      fotoName = fileInput.files[0].name;
-      fotoBase64 = await readFileAsBase64(fileInput.files[0]);
+    if (fileInput && fileInput.files && fileInput.files.length > 0 && addMasterNewPhotos.length === 0) {
+      for (let i = 0; i < fileInput.files.length; i++) {
+        const f = fileInput.files[i];
+        if (f && f.type && f.type.startsWith('image/')) {
+          addMasterNewPhotos.push({
+            base64: await readFileAsBase64(f),
+            name: f.name
+          });
+        }
+      }
     }
+
+    const firstPhoto = addMasterNewPhotos[0] || { base64: '', name: '' };
 
     const payload = {
       partNumber: document.getElementById('mPartNum').value,
@@ -2159,18 +2262,21 @@ async function handleSaveMaster(e) {
       initialStock: document.getElementById('mInitStock').value,
       dimensi: document.getElementById('mDimensi').value,
       deskripsi: document.getElementById('mDeskripsi').value,
-      fotoBase64,
-      fotoName
+      fotoBase64: firstPhoto.base64,
+      fotoName: firstPhoto.name,
+      fotoList: addMasterNewPhotos.slice()
     };
 
     const res = await window.WmsDb.saveMasterBarang(payload);
     if (btn) {
       btn.disabled = false;
-      btn.innerText = 'Simpan Part';
+      btn.innerHTML = '<i class="bi bi-save me-1"></i> Simpan Part';
     }
     alert(res.message || 'Selesai');
     if (res.success) {
       document.getElementById('formMaster').reset();
+      addMasterNewPhotos = [];
+      renderMasterPhotoDrafts('add');
       await loadMasterCache();
       refreshDashboard();
       await loadDailyStock(true);
@@ -2178,7 +2284,7 @@ async function handleSaveMaster(e) {
   } catch (err) {
     if (btn) {
       btn.disabled = false;
-      btn.innerText = 'Simpan Part';
+      btn.innerHTML = '<i class="bi bi-save me-1"></i> Simpan Part';
     }
     showAppError(err);
   }
@@ -2258,6 +2364,10 @@ function openEditMasterModal(index) {
   document.getElementById('editDeskripsi').value = item.deskripsi;
   document.getElementById('editFoto').value = '';
 
+  editMasterExistingUrls = getItemPhotoUrls_(item);
+  editMasterNewPhotos = [];
+  renderMasterPhotoDrafts('edit');
+
   const modalEl = document.getElementById('editMasterModal');
   editMasterModalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
   editMasterModalInstance.show();
@@ -2273,12 +2383,19 @@ async function handleUpdateMaster(e) {
 
   try {
     const fileInput = document.getElementById('editFoto');
-    let fotoBase64 = '';
-    let fotoName = '';
-    if (fileInput && fileInput.files && fileInput.files[0]) {
-      fotoName = fileInput.files[0].name;
-      fotoBase64 = await readFileAsBase64(fileInput.files[0]);
+    if (fileInput && fileInput.files && fileInput.files.length > 0 && editMasterNewPhotos.length === 0) {
+      for (let i = 0; i < fileInput.files.length; i++) {
+        const f = fileInput.files[i];
+        if (f && f.type && f.type.startsWith('image/')) {
+          editMasterNewPhotos.push({
+            base64: await readFileAsBase64(f),
+            name: f.name
+          });
+        }
+      }
     }
+
+    const firstPhoto = editMasterNewPhotos[0] || { base64: '', name: '' };
 
     const payload = {
       originalPartNumber: document.getElementById('editOrigPartNum').value,
@@ -2294,8 +2411,10 @@ async function handleUpdateMaster(e) {
       stock: document.getElementById('editStock').value,
       dimensi: document.getElementById('editDimensi').value,
       deskripsi: document.getElementById('editDeskripsi').value,
-      fotoBase64,
-      fotoName
+      fotoBase64: firstPhoto.base64,
+      fotoName: firstPhoto.name,
+      existingFotoUrls: editMasterExistingUrls.slice(),
+      fotoList: editMasterNewPhotos.slice()
     };
 
     const res = await window.WmsDb.updateMasterBarang(payload);
@@ -2306,6 +2425,9 @@ async function handleUpdateMaster(e) {
     alert(res.message || 'Selesai');
     if (res.success) {
       if (editMasterModalInstance) editMasterModalInstance.hide();
+      editMasterExistingUrls = [];
+      editMasterNewPhotos = [];
+      renderMasterPhotoDrafts('edit');
       await loadMasterCache();
       refreshDashboard();
       await loadDailyStock(true);
@@ -2316,6 +2438,62 @@ async function handleUpdateMaster(e) {
       btn.innerText = 'Simpan Perubahan';
     }
     showAppError(err);
+  }
+}
+
+function openKatalogDetailModal(partNumber) {
+  const pnUpper = String(partNumber || '').trim().toUpperCase();
+  const item = masterCache.find(m => String(m.partNumber || '').trim().toUpperCase() === pnUpper);
+  if (!item) return;
+
+  const photos = getItemPhotoUrls_(item);
+  const displayPhotos = photos.length > 0
+    ? photos
+    : ['https://placehold.co/600x360/e2e8f0/475569?text=No+Image'];
+
+  const titleEl = document.getElementById('katDetailTitle');
+  const pnEl = document.getElementById('katDetailPartNum');
+  const countEl = document.getElementById('katDetailPhotoCount');
+  const trackEl = document.getElementById('katDetailSwipeTrack');
+
+  if (titleEl) titleEl.innerText = item.namaPart || '-';
+  if (pnEl) pnEl.innerText = `Part Number: ${item.partNumber || '-'}`;
+  if (countEl) countEl.innerText = `${displayPhotos.length} Foto`;
+
+  if (trackEl) {
+    trackEl.innerHTML = displayPhotos.map((src, idx) => `
+      <div class="catalog-swipe-slide">
+        <img src="${escapeHtml(src)}" alt="${escapeHtml(item.namaPart)} - Foto ${idx + 1}">
+      </div>
+    `).join('');
+    trackEl.scrollLeft = 0;
+  }
+
+  const stokPit = getPitStockValue_(item);
+  const stokTotal = getTotalStockValue_(item);
+  const satuanStr = item.satuan || 'Pcs';
+
+  document.getElementById('katDetailUnit').innerText = item.typeUnit || '-';
+  document.getElementById('katDetailJenis').innerText = item.jenisPart || '-';
+  document.getElementById('katDetailLokasi').innerText = item.lokasi || '-';
+  document.getElementById('katDetailStok').innerText = `${stokTotal} ${satuanStr} (Pit: ${stokPit})`;
+  document.getElementById('katDetailMinMax').innerText = `${item.minStock ?? 0} / ${item.maxStock || '-'}`;
+  document.getElementById('katDetailDimensi').innerText = item.dimensi || '-';
+  document.getElementById('katDetailDeskripsi').innerText = item.deskripsi || '-';
+
+  const addBtn = document.getElementById('katDetailAddCartBtn');
+  if (addBtn) {
+    addBtn.onclick = function() {
+      if (katalogDetailModalInstance) katalogDetailModalInstance.hide();
+      addPartToCart(item.partNumber);
+      switchPage('kasir');
+    };
+  }
+
+  const modalEl = document.getElementById('katalogDetailModal');
+  if (modalEl && window.bootstrap && bootstrap.Modal) {
+    katalogDetailModalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
+    katalogDetailModalInstance.show();
   }
 }
 
@@ -2346,7 +2524,8 @@ function renderKatalog(kw) {
     : 'Tidak ada barang yang cocok.';
 
   grid.innerHTML = filtered.slice(0, 60).map(m => {
-    const imgSrc = m.fotoUrl || 'https://placehold.co/400x200/e2e8f0/475569?text=No+Image';
+    const photos = getItemPhotoUrls_(m);
+    const imgSrc = photos[0] || 'https://placehold.co/400x200/e2e8f0/475569?text=No+Image';
     const stokPit = getPitStockValue_(m);
     const stokTotal = getTotalStockValue_(m);
     const satuanStr = escapeHtml(m.satuan || 'Pcs');
@@ -2359,12 +2538,19 @@ function renderKatalog(kw) {
       ? '<i class="bi bi-box-arrow-up-right me-1"></i> Pakai'
       : '<i class="bi bi-cart-plus"></i>';
 
+    const photoCountBadge = photos.length > 1
+      ? `<span class="badge bg-dark bg-opacity-75 position-absolute top-0 end-0 m-2"><i class="bi bi-images me-1"></i>${photos.length}</span>`
+      : '';
+
     return `
       <div class="col-sm-6 col-md-4 col-lg-3">
         <div class="card catalog-card h-100 bg-white">
-          <img src="${escapeHtml(imgSrc)}" class="card-img-top catalog-img" alt="${escapeHtml(m.namaPart)}" loading="lazy">
+          <div class="position-relative" style="cursor:pointer;" onclick="openKatalogDetailModal('${escapeHtml(m.partNumber)}')">
+            <img src="${escapeHtml(imgSrc)}" class="card-img-top catalog-img" alt="${escapeHtml(m.namaPart)}" loading="lazy">
+            ${photoCountBadge}
+          </div>
           <div class="card-body d-flex flex-column justify-content-between">
-            <div>
+            <div style="cursor:pointer;" onclick="openKatalogDetailModal('${escapeHtml(m.partNumber)}')">
               <div class="d-flex justify-content-between align-items-start gap-1 mb-1">
                 <span class="fw-bold text-primary small">${escapeHtml(m.partNumber)}</span>
                 <span class="badge bg-secondary">${escapeHtml(m.lokasi || '-')}</span>
