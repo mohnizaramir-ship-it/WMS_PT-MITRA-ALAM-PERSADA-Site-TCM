@@ -1702,19 +1702,21 @@ function searchPartForKasir(kw) {
     .slice(0, 8);
 
   drop.innerHTML = matches.map(m => {
-    const stokTambang = getPitStockValue_(m);
-    const stokTotal = getTotalStockValue_(m);
-    const stokInduk = getIndukStockValue_(m);
+    const stokTambang = toSafeNumber(getPitStockValue_(m), 0, 0);
+    const stokTotal = toSafeNumber(getTotalStockValue_(m), 0, 0);
+    const stokInduk = toSafeNumber(getIndukStockValue_(m), 0, 0);
+    const safePartAttr = escapeHtml(String(m.partNumber || '').replace(/'/g, ''));
     const badgeText = (pitOnly || tipe === 'PIT_OUT')
       ? `Pitstop: ${stokTambang} | Total: ${stokTotal} ${m.satuan || 'Pcs'}`
       : `Induk: ${stokInduk} | Pit: ${stokTambang}`;
     return `
-      <button type="button" class="list-group-item list-group-item-action py-1 small" onclick="addPartToCart('${escapeHtml(m.partNumber)}')">
+      <button type="button" class="list-group-item list-group-item-action py-1 small" onclick="addPartToCart('${safePartAttr}')">
         <strong>${escapeHtml(m.partNumber)}</strong> - ${escapeHtml(m.namaPart)} <span class="badge bg-info text-dark float-end">${escapeHtml(badgeText)}</span>
       </button>
     `;
   }).join('');
 }
+
 
 function addPartByExactCode() {
   const val = document.getElementById('kasirSearchInput')?.value.trim().toUpperCase();
@@ -1760,10 +1762,12 @@ function renderCart() {
   const pitOnly = isPitStopRole(currentUser);
 
   tbody.innerHTML = cartItems.map((c, idx) => {
-    const stokTotal = getTotalStockValue_(c);
-    const stokTambang = getPitStockValue_(c);
-    const stokInduk = getIndukStockValue_(c);
-    const qtyVal = c.qty !== undefined ? c.qty : 1;
+    const stokTotal = toSafeNumber(getTotalStockValue_(c), 0, 0);
+    const stokTambang = toSafeNumber(getPitStockValue_(c), 0, 0);
+    const stokInduk = toSafeNumber(getIndukStockValue_(c), 0, 0);
+    const minVal = toSafeNumber(c.minStock, 0, 0);
+    const maxVal = toSafeNumber(c.maxStock, 0, 0);
+    const qtyVal = toSafeNumber(c.qty, 1, 1);
     const satuanStr = escapeHtml(c.satuan || 'Pcs');
 
     let stokDisplay = `${stokTotal} ${satuanStr}`;
@@ -1783,10 +1787,10 @@ function renderCart() {
         </td>
         <td>
           <span class="badge bg-secondary">${escapeHtml(c.lokasi || '-')}</span>
-          <div class="small text-muted">Min:${c.minStock ?? 0} / Max:${c.maxStock || '-'}</div>
+          <div class="small text-muted">Min:${minVal} / Max:${maxVal > 0 ? maxVal : '-'}</div>
         </td>
         <td>${stokDisplay}</td>
-        <td><input type="number" min="1" class="form-control form-control-sm" value="${qtyVal}" oninput="cartItems[${idx}].qty = Number(this.value) || 1"></td>
+        <td><input type="number" min="1" class="form-control form-control-sm" value="${qtyVal}" oninput="cartItems[${idx}].qty = toSafeNumber(this.value, 1, 1)"></td>
         <td style="height: 36px;"></td>
         <td style="height: 36px;"></td>
         <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="cartItems.splice(${idx},1); renderCart()"><i class="bi bi-trash"></i></button></td>
@@ -1794,6 +1798,7 @@ function renderCart() {
     `;
   }).join('') || '<tr><td colspan="7" class="text-center text-muted py-3">Keranjang masih kosong</td></tr>';
 }
+
 
 function buildOutboundFormHtml(trx) {
   const safeTrx = trx || {};
@@ -1814,7 +1819,7 @@ function buildOutboundFormHtml(trx) {
         <td class="fw-bold text-nowrap">${escapeHtml(pnClean || '-')}</td>
         <td>${escapeHtml(item.namaPart || '-')}</td>
         <td class="text-center text-nowrap">${escapeHtml(lokasiVal)}</td>
-        <td class="text-center fw-bold">${Number(item.qty || 0)}</td>
+        <td class="text-center fw-bold">${toSafeNumber(item.qty, 0, 0)}</td>
         <td></td>
         <td></td>
         <td class="text-center">${escapeHtml(item.satuan || 'Pcs')}</td>
@@ -1954,7 +1959,7 @@ function openTrxSummaryModal(trxData) {
           <div class="fw-semibold">${escapeHtml(item.partNumber || '')}</div>
           <div class="text-muted small">${escapeHtml(item.namaPart || '')}</div>
         </td>
-        <td class="text-center fw-bold">${Number(item.qty || 0)}</td>
+        <td class="text-center fw-bold">${toSafeNumber(item.qty, 0, 0)}</td>
         <td class="text-center">${escapeHtml(item.satuan || 'Pcs')}</td>
       </tr>
     `).join('') || '<tr><td colspan="3" class="text-center text-muted">Tidak ada item</td></tr>';
@@ -1966,6 +1971,7 @@ function openTrxSummaryModal(trxData) {
     trxSummaryModalInstance.show();
   }
 }
+
 
 function cancelTrxSummary() {
   pendingTrxSummary = null;
