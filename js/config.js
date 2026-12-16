@@ -37,3 +37,5 @@ const APP_CONFIG = {
     'Keterangan_Ref', 'User'
   ]
 };
+
+window.APP_CONFIG = APP_CONFIG;
