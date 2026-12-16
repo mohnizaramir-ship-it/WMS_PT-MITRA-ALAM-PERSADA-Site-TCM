@@ -2088,7 +2088,7 @@ async function processCheckout() {
     karyawan: karyawanVal,
     user: activeUser.nama || activeUser.username,
     items: cartItems.map(c => {
-      const qtyNum = Math.max(1, Number(c.qty) || 1);
+      const qtyNum = toSafeNumber(c.qty, 1, 1);
       return {
         partNumber: c.partNumber,
         namaPart: c.namaPart,
@@ -2145,6 +2145,7 @@ async function processCheckout() {
     showAppError(err);
   }
 }
+
 
 // ============================================================================
 // MASTER BARANG (MULTI-FOTO & KAMERA) & KATALOG (GALERI GESER)
@@ -2614,10 +2615,11 @@ function searchPartForOpname(kw) {
     .slice(0, 8);
 
   drop.innerHTML = matches.map(m => {
-    const stokPit = getPitStockValue_(m);
-    const stokTotal = getTotalStockValue_(m);
+    const stokPit = toSafeNumber(getPitStockValue_(m), 0, 0);
+    const stokTotal = toSafeNumber(getTotalStockValue_(m), 0, 0);
+    const safePartAttr = escapeHtml(String(m.partNumber || '').replace(/'/g, ''));
     return `
-      <button type="button" class="list-group-item list-group-item-action py-1 small" onclick="addPartToOpname('${escapeHtml(m.partNumber)}')">
+      <button type="button" class="list-group-item list-group-item-action py-1 small" onclick="addPartToOpname('${safePartAttr}')">
         <strong>${escapeHtml(m.partNumber)}</strong> - ${escapeHtml(m.namaPart)} <span class="badge bg-secondary float-end">Pit: ${stokPit} | Total: ${stokTotal}</span>
       </button>
     `;
@@ -2631,7 +2633,7 @@ function addPartToOpname(partNumber) {
   if (soItems.some(s => s.partNumber === item.partNumber)) return alert('Part sudah ada di daftar Stock Opname.');
 
   const pitMode = isPitStopRole(currentUser) || document.getElementById('soMode')?.value === 'PIT_BALANCE';
-  const sistemVal = pitMode ? getPitStockValue_(item) : getTotalStockValue_(item);
+  const sistemVal = toSafeNumber(pitMode ? getPitStockValue_(item) : getTotalStockValue_(item), 0, 0);
 
   soItems.push({
     partNumber: item.partNumber,
@@ -2653,7 +2655,9 @@ function renderOpnameTable() {
   const tbody = document.getElementById('soTableBody');
   if (!tbody) return;
   tbody.innerHTML = soItems.map((s, idx) => {
-    const selisih = (Number(s.fisik) || 0) - (Number(s.sistem) || 0);
+    const sistemNum = toSafeNumber(s.sistem, 0, 0);
+    const fisikNum = toSafeNumber(s.fisik, 0, 0);
+    const selisih = fisikNum - sistemNum;
     const selisihText = selisih === 0
       ? '<span class="badge bg-success-subtle text-success">Sesuai (0)</span>'
       : (selisih > 0
@@ -2664,8 +2668,8 @@ function renderOpnameTable() {
       <tr>
         <td><div class="fw-bold">${escapeHtml(s.partNumber)}</div><div class="small text-muted">${escapeHtml(s.namaPart)}</div></td>
         <td><span class="badge bg-secondary">${escapeHtml(s.lokasi || '-')}</span></td>
-        <td class="fw-bold">${s.sistem} ${escapeHtml(s.satuan)}</td>
-        <td><input type="number" min="0" class="form-control form-control-sm" value="${s.fisik}" oninput="soItems[${idx}].fisik = Number(this.value) || 0; renderOpnameTable()"></td>
+        <td class="fw-bold">${sistemNum} ${escapeHtml(s.satuan)}</td>
+        <td><input type="number" min="0" class="form-control form-control-sm" value="${fisikNum}" oninput="soItems[${idx}].fisik = toSafeNumber(this.value, 0, 0); renderOpnameTable()"></td>
         <td>${selisihText}</td>
         <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="soItems.splice(${idx},1); renderOpnameTable()"><i class="bi bi-trash"></i></button></td>
       </tr>
@@ -2695,7 +2699,7 @@ async function processStockOpname() {
     user: activeUser.nama || activeUser.username,
     items: soItems.map(s => ({
       partNumber: s.partNumber,
-      fisik: Number(s.fisik) || 0
+      fisik: toSafeNumber(s.fisik, 0, 0)
     }))
   };
 
@@ -2744,14 +2748,15 @@ function resolveRowUnitLabel(row) {
 }
 
 function buildUnitTrackSummaryHtml(rawUnitText, items) {
-  const totalQty = items.reduce((acc, item) => acc + (Number(item.qty) || 0), 0);
+  const safeItems = Array.isArray(items) ? items : [];
+  const totalQty = safeItems.reduce((acc, item) => acc + toSafeNumber(item.qty, 0, 0), 0);
   const partMap = {};
 
-  items.forEach(item => {
+  safeItems.forEach(item => {
     const pn = String(item.partNumber || '-').trim() || '-';
     const nama = String(item.namaPart || '').trim();
     const satuan = String(item.satuan || 'Pcs').trim() || 'Pcs';
-    const qty = Number(item.qty) || 0;
+    const qty = toSafeNumber(item.qty, 0, 0);
     const key = `${pn}__${satuan}`;
 
     if (!partMap[key]) {
@@ -2769,7 +2774,7 @@ function buildUnitTrackSummaryHtml(rawUnitText, items) {
             <span class="fw-semibold">${escapeHtml(p.partNumber)}</span>
             ${p.namaPart ? `<span class="text-muted">• ${escapeHtml(p.namaPart)}</span>` : ''}
           </div>
-          <span class="badge bg-primary-subtle text-primary border text-nowrap">${p.qty} ${escapeHtml(p.satuan)}</span>
+          <span class="badge bg-primary-subtle text-primary border text-nowrap">${toSafeNumber(p.qty, 0, 0)} ${escapeHtml(p.satuan)}</span>
         </div>
       `).join('')
     : '<div class="text-muted">Tidak ada part pada unit ini</div>';
@@ -2777,7 +2782,7 @@ function buildUnitTrackSummaryHtml(rawUnitText, items) {
   return `
     <div class="d-flex justify-content-between align-items-center mb-1">
       <strong class="text-primary">Track: ${escapeHtml(rawUnitText)}</strong>
-      <span class="badge bg-dark">${items.length} trx • Total ${totalQty}</span>
+      <span class="badge bg-dark">${safeItems.length} trx • Total ${totalQty}</span>
     </div>
     <div style="max-height:110px; overflow-y:auto;">
       ${partRowsHtml}
@@ -2878,12 +2883,12 @@ async function loadRecap() {
             <td>${escapeHtml(r.namaPart)}</td>
             <td><span class="badge bg-light text-dark border">${escapeHtml(r.unitLabel)}</span></td>
             <td>${escapeHtml(r.lokasi)}</td>
-            <td class="text-end">${r.qty}</td>
-            <td class="text-end">${r.qtyDiterima}</td>
-            <td class="text-end">${r.selisihTerima}</td>
+            <td class="text-end">${toSafeNumber(r.qty, 0, 0)}</td>
+            <td class="text-end">${toSafeNumber(r.qtyDiterima, 0, 0)}</td>
+            <td class="text-end">${toSafeNumber(r.selisihTerima, 0, 0)}</td>
             <td>${escapeHtml(r.satuan)}</td>
-            <td class="text-end">${r.stockSebelum}</td>
-            <td class="text-end fw-bold">${r.stockSesudah}</td>
+            <td class="text-end">${toSafeNumber(r.stockSebelum, 0, 0)}</td>
+            <td class="text-end fw-bold">${toSafeNumber(r.stockSesudah, 0, 0)}</td>
             <td>${escapeHtml(r.keterangan)}</td>
             <td>${escapeHtml(r.user)}</td>
           </tr>
@@ -2962,3 +2967,4 @@ function exportAlertExcel(mode) {
   XLSX.utils.book_append_sheet(wb, ws, 'Alert_Stok');
   XLSX.writeFile(wb, `Alert_WMS_MAP_TCM_${mode}_${formatLocalDateInput(new Date())}.xlsx`);
 }
+
