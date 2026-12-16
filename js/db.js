@@ -210,25 +210,17 @@
     async loginUser(username, password) {
       const u = String(username || '').trim();
       const p = String(password || '').trim();
-      const { data, error } = await supabaseClient
-        .from(TABLES.USERS)
-        .select('username, password, nama, role')
-        .eq('username', u)
-        .maybeSingle();
+
+      const { data, error } = await supabaseClient.rpc('wms_login_user', {
+        p_username: u,
+        p_password: p
+      });
 
       if (error) throw new Error(error.message);
-      if (!data || String(data.password).trim() !== p) {
-        return { success: false, message: 'Username atau Password salah!' };
+      if (!data || typeof data !== 'object') {
+        return { success: false, message: 'Respon login tidak valid.' };
       }
-
-      return {
-        success: true,
-        user: {
-          username: String(data.username).trim(),
-          nama: String(data.nama).trim(),
-          role: String(data.role || 'ADMIN').trim()
-        }
-      };
+      return data;
     },
 
     async getAllMasterBarang() {
