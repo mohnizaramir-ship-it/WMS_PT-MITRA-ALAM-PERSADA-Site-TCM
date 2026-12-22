@@ -235,6 +235,31 @@
       return data;
     },
 
+    async createUser(payload) {
+      const p = payload || {};
+      const username = String(p.username || '').trim();
+      const nama = String(p.nama || '').trim();
+      const role = String(p.role || '').trim();
+      const password = String(p.password || '');
+
+      if (!username || !nama || !role || !password) {
+        return { success: false, message: 'Username, nama, role, dan password wajib diisi.' };
+      }
+
+      const { data, error } = await supabaseClient.rpc('wms_create_user', {
+        p_username: username,
+        p_nama: nama,
+        p_role: role,
+        p_password: password
+      });
+
+      if (error) {
+        return { success: false, message: error.message };
+      }
+
+      return { success: true, data };
+    },
+
     async getAllMasterBarang() {
       const pageSize = 1000;
       let from = 0;
@@ -689,6 +714,54 @@
           user: r.user_nama || ''
         };
       });
+    },
+
+    async searchRplCatalog(keyword = '', limit = 50) {
+      const kw = String(keyword || '').trim();
+      let query = supabaseClient
+        .from('rpl_catalog')
+        .select('*')
+        .order('part_number', { ascending: true })
+        .limit(limit);
+
+      if (kw) {
+        query = query.or(`part_number.ilike.%${kw}%,nama_part.ilike.%${kw}%,type_unit.ilike.%${kw}%`);
+      }
+
+      const { data, error } = await query;
+      if (error) throw new Error(error.message);
+      return data || [];
+    },
+
+    async submitRplRequest(payload) {
+      const p = payload || {};
+      const { data, error } = await supabaseClient
+        .from('rpl_requests')
+        .insert({
+          requester_username: String(p.requesterUsername || '').trim(),
+          requester_nama: String(p.requesterNama || '').trim(),
+          unit_code: String(p.unitCode || '').trim(),
+          catatan: String(p.catatan || '').trim(),
+          items: Array.isArray(p.items) ? p.items : [],
+          status: 'SENT_WA',
+          created_at: new Date().toISOString()
+        })
+        .select()
+        .single();
+
+      if (error) throw new Error(error.message);
+      return data;
+    },
+
+    async getRplRequests(limit = 30) {
+      const { data, error } = await supabaseClient
+        .from('rpl_requests')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(limit);
+
+      if (error) throw new Error(error.message);
+      return data || [];
     }
   };
 })();
