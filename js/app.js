@@ -47,15 +47,6 @@ let addMasterNewPhotos = []; // [{ base64, name }]
 let editMasterExistingUrls = []; // [url]
 let editMasterNewPhotos = []; // [{ base64, name }]
 
-function escapeHtml(str) {
-  return String(str || '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
-
 function getDefaultKepadaSafe() {
   return (typeof APP_CONFIG !== 'undefined' && APP_CONFIG && APP_CONFIG.DEFAULT_KEPADA)
     ? APP_CONFIG.DEFAULT_KEPADA
@@ -1182,7 +1173,6 @@ const DS_LEFT_GROUPS = ['SPRING CMT', 'CMT', 'TOOTH'];
 const DS_RIGHT_GROUPS = ['TYRE', 'OLI', 'REFILL'];
 
 const DS_DEFAULT_MASTER_LIST = [
-  // SPRING CMT (13 item)
   { group: 'SPRING CMT', partNumber: '4110002083001', item: 'Front Leaf Spring No.1', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'SPRING CMT', partNumber: '4110002083002', item: 'Front Leaf Spring No.2', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'SPRING CMT', partNumber: '4110002083003', item: 'Front Leaf Spring No.3', warehouse: 0, pitstop: 0, maxStock: 10 },
@@ -1196,8 +1186,6 @@ const DS_DEFAULT_MASTER_LIST = [
   { group: 'SPRING CMT', partNumber: '4110702278011', item: 'Front Leaf Spring No.11', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'SPRING CMT', partNumber: '4110702278012', item: 'Front Leaf Spring No.12', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'SPRING CMT', partNumber: '4110702278013', item: 'Front Leaf Spring No.13', warehouse: 0, pitstop: 0, maxStock: 10 },
-
-  // CMT (7 item)
   { group: 'CMT', partNumber: '4110706152014', item: 'CENTER SPRING FR', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'CMT', partNumber: '4110001448020', item: 'CENTER SPRING RR', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'CMT', partNumber: '27120115611', item: 'UBOLT FR', warehouse: 0, pitstop: 0, maxStock: 10 },
@@ -1205,8 +1193,6 @@ const DS_DEFAULT_MASTER_LIST = [
   { group: 'CMT', partNumber: '4110705633020', item: 'FRICTION PIECE', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'CMT', partNumber: '4110705633019', item: 'FRICTION PIECE', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'CMT', partNumber: '4110705633018', item: 'RIVET', warehouse: 0, pitstop: 0, maxStock: 10 },
-
-  // TOOTH (10 item)
   { group: 'TOOTH', partNumber: 'P120T (1007)', item: 'PC 1250K (1)', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'TOOTH', partNumber: 'XS115RC (1006)', item: 'PC 1250K (1)', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'TOOTH', partNumber: 'SBC07SP', item: 'PC 890H(1)', warehouse: 0, pitstop: 0, maxStock: 10 },
@@ -1217,8 +1203,6 @@ const DS_DEFAULT_MASTER_LIST = [
   { group: 'TOOTH', partNumber: 'XS40TV', item: 'PC 300 ( K 3)', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'TOOTH', partNumber: '205-70-19570', item: 'PC 200K(1)', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'TOOTH', partNumber: '-', item: 'PC 210H(1)', warehouse: 0, pitstop: 0, maxStock: 10 },
-
-  // TYRE (7 item)
   { group: 'TYRE', partNumber: '', item: 'CMT NEW', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'TYRE', partNumber: '', item: 'CMT REPAIR', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'TYRE', partNumber: '', item: 'HD', warehouse: 0, pitstop: 0, maxStock: 10 },
@@ -1226,8 +1210,6 @@ const DS_DEFAULT_MASTER_LIST = [
   { group: 'TYRE', partNumber: '', item: 'DT 1100-R20', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'TYRE', partNumber: '', item: 'DT 1200-R20', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'TYRE', partNumber: '', item: 'GD', warehouse: 0, pitstop: 0, maxStock: 10 },
-
-  // OLI (14 item)
   { group: 'OLI', partNumber: '', item: 'TELLUS HO46(IBC)', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'OLI', partNumber: '', item: '15W-40 RIMULA (IBC)', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'OLI', partNumber: '', item: 'S4 CX 30', warehouse: 0, pitstop: 0, maxStock: 10 },
@@ -1242,8 +1224,6 @@ const DS_DEFAULT_MASTER_LIST = [
   { group: 'OLI', partNumber: '', item: 'ADDBLUE(QSTR U5)', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'OLI', partNumber: '', item: 'ENGINE HITACHI', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'OLI', partNumber: '', item: 'OLI ATF TOTAL', warehouse: 0, pitstop: 0, maxStock: 10 },
-
-  // REFILL (3 item)
   { group: 'REFILL', partNumber: '', item: 'OKSIGEN', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'REFILL', partNumber: '', item: 'ACETYLENE', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'REFILL', partNumber: '', item: 'NITROGEN', warehouse: 0, pitstop: 0, maxStock: 10 }
@@ -1583,11 +1563,14 @@ async function refreshDashboard() {
 }
 
 function openMovementPopup(type) {
-  if (!dashboardCache) return;
-  const isFast = type === 'FAST';
-  const list = isFast ? (dashboardCache.fastMovingList || []) : (dashboardCache.slowMovingList || []);
+  const normalized = String(type || '').trim().toUpperCase();
+  const isFast = normalized === 'FAST';
+  const cache = dashboardCache || {};
+  const list = isFast ? (cache.fastMovingList || []) : (cache.slowMovingList || []);
+
   const header = document.getElementById('movementModalHeader');
   if (header) header.className = `modal-header text-white ${isFast ? 'bg-info' : 'bg-primary'}`;
+
   const titleEl = document.getElementById('movementModalTitle');
   if (titleEl) {
     titleEl.innerText = isFast
@@ -1603,16 +1586,18 @@ function openMovementPopup(type) {
             <td class="fw-bold text-primary">${escapeHtml(m.partNumber)}</td>
             <td>${escapeHtml(m.namaPart)}</td>
             <td><span class="badge bg-dark">${escapeHtml(m.lokasi)}</span></td>
-            <td>${m.trxCount}x</td>
-            <td class="fw-bold">${m.totalMovedQty} ${escapeHtml(m.satuan)}</td>
-            <td class="fw-bold text-success">${m.stock} ${escapeHtml(m.satuan)}</td>
+            <td>${toSafeNumber(m.trxCount, 0, 0)}x</td>
+            <td class="fw-bold">${toSafeNumber(m.totalMovedQty, 0, 0)} ${escapeHtml(m.satuan || 'Pcs')}</td>
+            <td class="fw-bold text-success">${toSafeNumber(m.stock, 0, 0)} ${escapeHtml(m.satuan || 'Pcs')}</td>
           </tr>
         `).join('')
-      : '<tr><td colspan="6" class="text-center text-muted">Belum ada data pergerakan.</td></tr>';
+      : `<tr><td colspan="6" class="text-center text-muted py-3">${dashboardCache ? 'Belum ada data pergerakan.' : 'Data dashboard belum dimuat.'}</td></tr>`;
   }
 
   const modalEl = document.getElementById('movementModal');
-  if (modalEl) new bootstrap.Modal(modalEl).show();
+  if (modalEl && window.bootstrap && bootstrap.Modal) {
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+  }
 }
 
 async function loadMasterCache() {
@@ -1717,7 +1702,6 @@ function searchPartForKasir(kw) {
   }).join('');
 }
 
-
 function addPartByExactCode() {
   const val = document.getElementById('kasirSearchInput')?.value.trim().toUpperCase();
   if (val) addPartToCart(val);
@@ -1799,7 +1783,6 @@ function renderCart() {
   }).join('') || '<tr><td colspan="7" class="text-center text-muted py-3">Keranjang masih kosong</td></tr>';
 }
 
-
 function buildOutboundFormHtml(trx) {
   const safeTrx = trx || {};
   const itemList = Array.isArray(safeTrx.items) ? safeTrx.items : [];
@@ -1831,15 +1814,7 @@ function buildOutboundFormHtml(trx) {
   const extraBlankCount = itemList.length < 8 ? (8 - itemList.length) : 0;
   const blankRows = Array.from({ length: extraBlankCount }, () => `
     <tr class="print-empty-row">
-      <td></td>
-      <td></td>
-      <td></td>
-      <td></td>
-      <td></td>
-      <td></td>
-      <td></td>
-      <td></td>
-      <td></td>
+      <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
     </tr>
   `).join('');
 
@@ -1849,46 +1824,17 @@ function buildOutboundFormHtml(trx) {
         <div>
           <div class="print-company-title">PT. Mitra Alam Persada</div>
           <table class="print-meta-table">
-            <tr>
-              <td class="print-meta-label">Untuk Alamat</td>
-              <td class="print-meta-sep">:</td>
-              <td>${escapeHtml(tujuanText)}</td>
-            </tr>
-            <tr>
-              <td class="print-meta-label">Nomor</td>
-              <td class="print-meta-sep">:</td>
-              <td><strong>${escapeHtml(safeTrx.noTransaksi || '-')}</strong></td>
-            </tr>
-            <tr>
-              <td class="print-meta-label">Tanggal</td>
-              <td class="print-meta-sep">:</td>
-              <td>${escapeHtml(safeTrx.tanggal || safeTrx.waktu || '-')}</td>
-            </tr>
-            <tr>
-              <td class="print-meta-label">Status</td>
-              <td class="print-meta-sep">:</td>
-              <td>${escapeHtml(safeTrx.statusLabel || safeTrx.tipe || 'OUT')}</td>
-            </tr>
-            <tr>
-              <td class="print-meta-label">Keterangan</td>
-              <td class="print-meta-sep">:</td>
-              <td>${escapeHtml(safeTrx.keterangan || '-')}</td>
-            </tr>
+            <tr><td class="print-meta-label">Untuk Alamat</td><td class="print-meta-sep">:</td><td>${escapeHtml(tujuanText)}</td></tr>
+            <tr><td class="print-meta-label">Nomor</td><td class="print-meta-sep">:</td><td><strong>${escapeHtml(safeTrx.noTransaksi || '-')}</strong></td></tr>
+            <tr><td class="print-meta-label">Tanggal</td><td class="print-meta-sep">:</td><td>${escapeHtml(safeTrx.tanggal || safeTrx.waktu || '-')}</td></tr>
+            <tr><td class="print-meta-label">Status</td><td class="print-meta-sep">:</td><td>${escapeHtml(safeTrx.statusLabel || safeTrx.tipe || 'OUT')}</td></tr>
+            <tr><td class="print-meta-label">Keterangan</td><td class="print-meta-sep">:</td><td>${escapeHtml(safeTrx.keterangan || '-')}</td></tr>
           </table>
         </div>
-
         <div style="padding-top: 22px;">
           <table class="print-meta-table">
-            <tr>
-              <td class="print-meta-label">Kepada</td>
-              <td class="print-meta-sep">:</td>
-              <td>${escapeHtml(tujuanText)}</td>
-            </tr>
-            <tr>
-              <td class="print-meta-label">Karyawan</td>
-              <td class="print-meta-sep">:</td>
-              <td>${escapeHtml(safeTrx.karyawan || '-')}</td>
-            </tr>
+            <tr><td class="print-meta-label">Kepada</td><td class="print-meta-sep">:</td><td>${escapeHtml(tujuanText)}</td></tr>
+            <tr><td class="print-meta-label">Karyawan</td><td class="print-meta-sep">:</td><td>${escapeHtml(safeTrx.karyawan || '-')}</td></tr>
           </table>
         </div>
       </div>
@@ -1896,33 +1842,20 @@ function buildOutboundFormHtml(trx) {
       <table class="print-main-table">
         <thead>
           <tr>
-            <th style="width:32px">No</th>
-            <th style="width:125px">Part Number</th>
-            <th>Deskripsi Part</th>
-            <th style="width:72px">Lokasi</th>
-            <th style="width:48px">Qty</th>
-            <th style="width:78px">Qty Diterima</th>
-            <th style="width:55px">Selisih</th>
-            <th style="width:58px">Satuan</th>
-            <th style="width:120px">Keterangan</th>
+            <th style="width:32px">No</th><th style="width:125px">Part Number</th><th>Deskripsi Part</th>
+            <th style="width:72px">Lokasi</th><th style="width:48px">Qty</th><th style="width:78px">Qty Diterima</th>
+            <th style="width:55px">Selisih</th><th style="width:58px">Satuan</th><th style="width:120px">Keterangan</th>
           </tr>
         </thead>
-        <tbody>
-          ${itemRows}
-          ${blankRows}
-        </tbody>
+        <tbody>${itemRows}${blankRows}</tbody>
       </table>
 
       <table class="print-footer-table">
         <thead>
           <tr>
-            <th rowspan="2" class="print-footer-note-cell">
-              <div class="fw-bold mb-1">Catatan:</div>
-            </th>
-            <th class="print-footer-sign-head">Picker</th>
-            <th class="print-footer-sign-head">Pembukuan</th>
-            <th class="print-footer-sign-head">Pengirim</th>
-            <th class="print-footer-sign-head">Penerima</th>
+            <th rowspan="2" class="print-footer-note-cell"><div class="fw-bold mb-1">Catatan:</div></th>
+            <th class="print-footer-sign-head">Picker</th><th class="print-footer-sign-head">Pembukuan</th>
+            <th class="print-footer-sign-head">Pengirim</th><th class="print-footer-sign-head">Penerima</th>
           </tr>
           <tr>
             <td class="print-footer-sign-body">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</td>
@@ -1971,7 +1904,6 @@ function openTrxSummaryModal(trxData) {
     trxSummaryModalInstance.show();
   }
 }
-
 
 function cancelTrxSummary() {
   pendingTrxSummary = null;
@@ -2022,32 +1954,20 @@ function applyLocalStockDeltaToCache_(tipe, items) {
     if (tipe === 'IN') {
       const nextWh = curWh + qty;
       const nextTotal = curTotal + qty;
-      target.warehouse = nextWh;
-      target.stockGudangInduk = nextWh;
-      target.stock = nextTotal;
-      target.stok = nextTotal;
+      target.warehouse = nextWh; target.stockGudangInduk = nextWh; target.stock = nextTotal; target.stok = nextTotal;
     } else if (tipe === 'OUT' || tipe === 'PIT_OUT') {
       const nextTotal = Math.max(0, curTotal - qty);
       const nextWh = Math.max(0, curWh - qty);
-      target.warehouse = nextWh;
-      target.stockGudangInduk = nextWh;
-      target.stock = nextTotal;
-      target.stok = nextTotal;
+      target.warehouse = nextWh; target.stockGudangInduk = nextWh; target.stock = nextTotal; target.stok = nextTotal;
     } else if (tipe === 'MUTASI') {
       const moved = Math.min(curWh, qty);
       const nextWh = Math.max(0, curWh - moved);
       const nextPs = curPs + moved;
-      target.warehouse = nextWh;
-      target.stockGudangInduk = nextWh;
-      target.pitstop = nextPs;
-      target.stockTambang = nextPs;
+      target.warehouse = nextWh; target.stockGudangInduk = nextWh; target.pitstop = nextPs; target.stockTambang = nextPs;
     } else if (tipe === 'PAKAI_MUTASI') {
       const nextPs = Math.max(0, curPs - qty);
       const nextTotal = Math.max(0, curTotal - qty);
-      target.pitstop = nextPs;
-      target.stockTambang = nextPs;
-      target.stock = nextTotal;
-      target.stok = nextTotal;
+      target.pitstop = nextPs; target.stockTambang = nextPs; target.stock = nextTotal; target.stok = nextTotal;
     }
   });
 }
@@ -2116,12 +2036,7 @@ async function processCheckout() {
         lokasi: it.lokasi || (payload.items[i] && payload.items[i].lokasi) || '-',
         keteranganItem: (payload.items[i] && payload.items[i].keteranganItem) || finalKet
       }));
-      const summaryData = {
-        ...payload,
-        ...res,
-        keterangan: finalKet,
-        items: mergedItems
-      };
+      const summaryData = { ...payload, ...res, keterangan: finalKet, items: mergedItems };
       cartItems = [];
       renderCart();
       const ketEl = document.getElementById('trxKeterangan');
@@ -2145,7 +2060,6 @@ async function processCheckout() {
     showAppError(err);
   }
 }
-
 
 // ============================================================================
 // MASTER BARANG (MULTI-FOTO & KAMERA) & KATALOG (GALERI GESER)
@@ -2218,10 +2132,7 @@ async function handleMasterPhotosSelected(e, mode) {
     const f = files[i];
     if (!f || !f.type || !f.type.startsWith('image/')) continue;
     const base64 = await readFileAsBase64(f);
-    targetArr.push({
-      base64,
-      name: f.name || `kamera_${Date.now()}_${i + 1}.jpg`
-    });
+    targetArr.push({ base64, name: f.name || `kamera_${Date.now()}_${i + 1}.jpg` });
   }
 
   renderMasterPhotoDrafts(mode);
@@ -2229,9 +2140,7 @@ async function handleMasterPhotosSelected(e, mode) {
 
 function getItemPhotoUrls_(item) {
   if (!item) return [];
-  if (Array.isArray(item.fotoUrls) && item.fotoUrls.length > 0) {
-    return item.fotoUrls.filter(Boolean);
-  }
+  if (Array.isArray(item.fotoUrls) && item.fotoUrls.length > 0) return item.fotoUrls.filter(Boolean);
   if (!item.fotoUrl) return [];
   const raw = String(item.fotoUrl).trim();
   if (!raw) return [];
@@ -2251,10 +2160,7 @@ function getItemPhotoUrls_(item) {
 async function handleSaveMaster(e) {
   e.preventDefault();
   const btn = document.getElementById('btnSaveMaster');
-  if (btn) {
-    btn.disabled = true;
-    btn.innerText = 'Menyimpan...';
-  }
+  if (btn) { btn.disabled = true; btn.innerText = 'Menyimpan...'; }
 
   try {
     const fileInput = document.getElementById('mFoto');
@@ -2262,10 +2168,7 @@ async function handleSaveMaster(e) {
       for (let i = 0; i < fileInput.files.length; i++) {
         const f = fileInput.files[i];
         if (f && f.type && f.type.startsWith('image/')) {
-          addMasterNewPhotos.push({
-            base64: await readFileAsBase64(f),
-            name: f.name
-          });
+          addMasterNewPhotos.push({ base64: await readFileAsBase64(f), name: f.name });
         }
       }
     }
@@ -2290,10 +2193,7 @@ async function handleSaveMaster(e) {
     };
 
     const res = await window.WmsDb.saveMasterBarang(payload);
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = '<i class="bi bi-save me-1"></i> Simpan Part';
-    }
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-save me-1"></i> Simpan Part'; }
     alert(res.message || 'Selesai');
     if (res.success) {
       document.getElementById('formMaster').reset();
@@ -2304,10 +2204,7 @@ async function handleSaveMaster(e) {
       await loadDailyStock(true);
     }
   } catch (err) {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = '<i class="bi bi-save me-1"></i> Simpan Part';
-    }
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-save me-1"></i> Simpan Part'; }
     showAppError(err);
   }
 }
@@ -2398,10 +2295,7 @@ function openEditMasterModal(index) {
 async function handleUpdateMaster(e) {
   e.preventDefault();
   const btn = document.getElementById('btnUpdateMaster');
-  if (btn) {
-    btn.disabled = true;
-    btn.innerText = 'Menyimpan...';
-  }
+  if (btn) { btn.disabled = true; btn.innerText = 'Menyimpan...'; }
 
   try {
     const fileInput = document.getElementById('editFoto');
@@ -2409,10 +2303,7 @@ async function handleUpdateMaster(e) {
       for (let i = 0; i < fileInput.files.length; i++) {
         const f = fileInput.files[i];
         if (f && f.type && f.type.startsWith('image/')) {
-          editMasterNewPhotos.push({
-            base64: await readFileAsBase64(f),
-            name: f.name
-          });
+          editMasterNewPhotos.push({ base64: await readFileAsBase64(f), name: f.name });
         }
       }
     }
@@ -2440,10 +2331,7 @@ async function handleUpdateMaster(e) {
     };
 
     const res = await window.WmsDb.updateMasterBarang(payload);
-    if (btn) {
-      btn.disabled = false;
-      btn.innerText = 'Simpan Perubahan';
-    }
+    if (btn) { btn.disabled = false; btn.innerText = 'Simpan Perubahan'; }
     alert(res.message || 'Selesai');
     if (res.success) {
       if (editMasterModalInstance) editMasterModalInstance.hide();
@@ -2455,10 +2343,7 @@ async function handleUpdateMaster(e) {
       await loadDailyStock(true);
     }
   } catch (err) {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerText = 'Simpan Perubahan';
-    }
+    if (btn) { btn.disabled = false; btn.innerText = 'Simpan Perubahan'; }
     showAppError(err);
   }
 }
@@ -2469,9 +2354,7 @@ function openKatalogDetailModal(partNumber) {
   if (!item) return;
 
   const photos = getItemPhotoUrls_(item);
-  const displayPhotos = photos.length > 0
-    ? photos
-    : ['https://placehold.co/600x360/e2e8f0/475569?text=No+Image'];
+  const displayPhotos = photos.length > 0 ? photos : ['https://placehold.co/600x360/e2e8f0/475569?text=No+Image'];
 
   const titleEl = document.getElementById('katDetailTitle');
   const pnEl = document.getElementById('katDetailPartNum');
@@ -2484,9 +2367,7 @@ function openKatalogDetailModal(partNumber) {
 
   if (trackEl) {
     trackEl.innerHTML = displayPhotos.map((src, idx) => `
-      <div class="catalog-swipe-slide">
-        <img src="${escapeHtml(src)}" alt="${escapeHtml(item.namaPart)} - Foto ${idx + 1}">
-      </div>
+      <div class="catalog-swipe-slide"><img src="${escapeHtml(src)}" alt="${escapeHtml(item.namaPart)} - Foto ${idx + 1}"></div>
     `).join('');
     trackEl.scrollLeft = 0;
   }
@@ -2535,17 +2416,12 @@ function renderKatalog(kw) {
   const q = String(kw || '').toLowerCase().trim();
   const pitOnly = isPitStopRole(currentUser);
 
-  const pool = pitOnly
-    ? masterCache.filter(m => isItemInPitstop_(m))
-    : masterCache;
-
+  const pool = pitOnly ? masterCache.filter(m => isItemInPitstop_(m)) : masterCache;
   const filtered = q
     ? pool.filter(m => [m.partNumber, m.namaPart, m.typeUnit, m.jenisPart, m.lokasi].some(v => String(v || '').toLowerCase().includes(q)))
     : pool;
 
-  const emptyMsg = pitOnly
-    ? 'Belum ada barang hasil mutasi di Pitstop Tambang.'
-    : 'Tidak ada barang yang cocok.';
+  const emptyMsg = pitOnly ? 'Belum ada barang hasil mutasi di Pitstop Tambang.' : 'Tidak ada barang yang cocok.';
 
   grid.innerHTML = filtered.slice(0, 60).map(m => {
     const photos = getItemPhotoUrls_(m);
@@ -2559,10 +2435,7 @@ function renderKatalog(kw) {
       ? `<span class="badge bg-info text-dark">Pit: ${stokPit} | Total: ${stokTotal} ${satuanStr}</span>`
       : `<span class="badge bg-primary">Stok: ${stokTotal} ${satuanStr}</span>`;
 
-    const actionBtnLabel = pitOnly
-      ? '<i class="bi bi-box-arrow-up-right me-1"></i> Pakai'
-      : '<i class="bi bi-cart-plus"></i>';
-
+    const actionBtnLabel = pitOnly ? '<i class="bi bi-box-arrow-up-right me-1"></i> Pakai' : '<i class="bi bi-cart-plus"></i>';
     const photoCountBadge = photos.length > 1
       ? `<span class="badge bg-dark bg-opacity-75 position-absolute top-0 end-0 m-2"><i class="bi bi-images me-1"></i>${photos.length}</span>`
       : '';
@@ -2585,9 +2458,7 @@ function renderKatalog(kw) {
             </div>
             <div class="d-flex justify-content-between align-items-center pt-2 border-top gap-1">
               ${stokInfo}
-              <button type="button" class="btn btn-sm btn-outline-success" title="Keluar ke Unit" onclick="addPartToCart('${safePartAttr}'); switchPage('kasir')">
-                ${actionBtnLabel}
-              </button>
+              <button type="button" class="btn btn-sm btn-outline-success" title="Keluar ke Unit" onclick="addPartToCart('${safePartAttr}'); switchPage('kasir')">${actionBtnLabel}</button>
             </div>
           </div>
         </div>
@@ -2595,7 +2466,6 @@ function renderKatalog(kw) {
     `;
   }).join('') || `<div class="col-12 text-center text-muted py-4">${escapeHtml(emptyMsg)}</div>`;
 }
-
 
 // ============================================================================
 // STOCK OPNAME
@@ -2606,9 +2476,7 @@ function searchPartForOpname(kw) {
   if (!kw.trim()) { drop.innerHTML = ''; return; }
   const q = kw.toLowerCase();
   const pitOnly = isPitStopRole(currentUser);
-  const pool = pitOnly
-    ? masterCache.filter(i => isItemInPitstop_(i) || getTotalStockValue_(i) > 0)
-    : masterCache;
+  const pool = pitOnly ? masterCache.filter(i => isItemInPitstop_(i) || getTotalStockValue_(i) > 0) : masterCache;
 
   const matches = pool
     .filter(i => String(i.partNumber || '').toLowerCase().includes(q) || String(i.namaPart || '').toLowerCase().includes(q))
@@ -2635,14 +2503,7 @@ function addPartToOpname(partNumber) {
   const pitMode = isPitStopRole(currentUser) || document.getElementById('soMode')?.value === 'PIT_BALANCE';
   const sistemVal = toSafeNumber(pitMode ? getPitStockValue_(item) : getTotalStockValue_(item), 0, 0);
 
-  soItems.push({
-    partNumber: item.partNumber,
-    namaPart: item.namaPart,
-    lokasi: item.lokasi,
-    satuan: item.satuan || 'Pcs',
-    sistem: sistemVal,
-    fisik: sistemVal
-  });
+  soItems.push({ partNumber: item.partNumber, namaPart: item.namaPart, lokasi: item.lokasi, satuan: item.satuan || 'Pcs', sistem: sistemVal, fisik: sistemVal });
 
   const searchEl = document.getElementById('soSearchInput');
   const dropEl = document.getElementById('soSearchDropdown');
@@ -2683,9 +2544,7 @@ async function processStockOpname() {
   if (!activeUser) return alert('Sesi pengguna tidak ditemukan.');
 
   const pitOnly = isPitStopRole(activeUser);
-  const mode = pitOnly
-    ? 'PIT_BALANCE'
-    : (document.getElementById('soMode')?.value || 'FULL');
+  const mode = pitOnly ? 'PIT_BALANCE' : (document.getElementById('soMode')?.value || 'FULL');
 
   const rawCatatan = String(document.getElementById('soCatatan')?.value || '').trim();
   const finalCatatan = pitOnly
@@ -2697,10 +2556,7 @@ async function processStockOpname() {
     source: pitOnly ? 'PITSTOP' : 'MAIN',
     catatan: finalCatatan,
     user: activeUser.nama || activeUser.username,
-    items: soItems.map(s => ({
-      partNumber: s.partNumber,
-      fisik: toSafeNumber(s.fisik, 0, 0)
-    }))
+    items: soItems.map(s => ({ partNumber: s.partNumber, fisik: toSafeNumber(s.fisik, 0, 0) }))
   };
 
   try {
@@ -2759,9 +2615,7 @@ function buildUnitTrackSummaryHtml(rawUnitText, items) {
     const qty = toSafeNumber(item.qty, 0, 0);
     const key = `${pn}__${satuan}`;
 
-    if (!partMap[key]) {
-      partMap[key] = { partNumber: pn, namaPart: nama, satuan, qty: 0, trxCount: 0 };
-    }
+    if (!partMap[key]) partMap[key] = { partNumber: pn, namaPart: nama, satuan, qty: 0, trxCount: 0 };
     partMap[key].qty += qty;
     partMap[key].trxCount += 1;
   });
@@ -2784,9 +2638,7 @@ function buildUnitTrackSummaryHtml(rawUnitText, items) {
       <strong class="text-primary">Track: ${escapeHtml(rawUnitText)}</strong>
       <span class="badge bg-dark">${safeItems.length} trx • Total ${totalQty}</span>
     </div>
-    <div style="max-height:110px; overflow-y:auto;">
-      ${partRowsHtml}
-    </div>
+    <div style="max-height:110px; overflow-y:auto;">${partRowsHtml}</div>
   `;
 }
 
@@ -2803,10 +2655,7 @@ function resetRecapFilter() {
   if (tipeEl) tipeEl.value = 'ALL';
   if (unitEl) unitEl.value = '';
   if (kwEl) kwEl.value = '';
-  if (summaryEl) {
-    summaryEl.className = 'small text-muted mt-1';
-    summaryEl.innerHTML = '';
-  }
+  if (summaryEl) { summaryEl.className = 'small text-muted mt-1'; summaryEl.innerHTML = ''; }
   loadRecap();
 }
 
@@ -2816,16 +2665,11 @@ async function loadRecap() {
   if (!tbody) return;
 
   try {
-    if (!masterCache || masterCache.length === 0) {
-      await loadMasterCache();
-    }
+    if (!masterCache || masterCache.length === 0) await loadMasterCache();
 
     const rawUnitInput = String(document.getElementById('recapUnit')?.value || '').trim();
     const unitQuery = rawUnitInput.toLowerCase();
-    const unitTokens = unitQuery
-      .split(/[\s/,;|]+/)
-      .map(t => t.trim())
-      .filter(Boolean);
+    const unitTokens = unitQuery.split(/[\s/,;|]+/).map(t => t.trim()).filter(Boolean);
 
     const filter = {
       startDate: document.getElementById('recapStartDate')?.value || '',
@@ -2835,10 +2679,7 @@ async function loadRecap() {
     };
 
     const rows = await window.WmsDb.getRecapTransactions(filter);
-    let list = (Array.isArray(rows) ? rows : []).map(r => ({
-      ...r,
-      unitLabel: resolveRowUnitLabel(r)
-    }));
+    let list = (Array.isArray(rows) ? rows : []).map(r => ({ ...r, unitLabel: resolveRowUnitLabel(r) }));
 
     if (unitTokens.length > 0) {
       list = list.filter(r => {
@@ -2846,17 +2687,8 @@ async function loadRecap() {
           m => String(m.partNumber || '').trim().toUpperCase() === String(r.partNumber || '').trim().toUpperCase()
         );
         const masterUnit = (masterMatch && masterMatch.typeUnit) || '';
-        const combinedText = [
-          r.unitLabel,
-          r.noLambung,
-          r.unit,
-          r.kepada,
-          r.keterangan,
-          masterUnit
-        ]
-          .map(v => String(v || '').toLowerCase())
-          .join(' ');
-
+        const combinedText = [r.unitLabel, r.noLambung, r.unit, r.kepada, r.keterangan, masterUnit]
+          .map(v => String(v || '').toLowerCase()).join(' ');
         return unitTokens.every(token => combinedText.includes(token));
       });
     }
@@ -2902,21 +2734,10 @@ async function loadRecap() {
 function exportRecapExcel() {
   if (!recapCache || recapCache.length === 0) return alert('Belum ada data recap untuk diunduh.');
   const rows = recapCache.map(r => ({
-    No_Transaksi: r.noTrx,
-    Waktu: r.waktu,
-    Tipe: r.tipe,
-    Part_Number: r.partNumber,
-    Nama_Part: r.namaPart,
-    No_Lambung_Unit: r.unitLabel || resolveRowUnitLabel(r),
-    Lokasi: r.lokasi,
-    Qty: r.qty,
-    Qty_Diterima: r.qtyDiterima,
-    Selisih_Terima: r.selisihTerima,
-    Satuan: r.satuan,
-    Stock_Sebelum: r.stockSebelum,
-    Stock_Sesudah: r.stockSesudah,
-    Keterangan: r.keterangan,
-    User: r.user
+    No_Transaksi: r.noTrx, Waktu: r.waktu, Tipe: r.tipe, Part_Number: r.partNumber, Nama_Part: r.namaPart,
+    No_Lambung_Unit: r.unitLabel || resolveRowUnitLabel(r), Lokasi: r.lokasi, Qty: r.qty, Qty_Diterima: r.qtyDiterima,
+    Selisih_Terima: r.selisihTerima, Satuan: r.satuan, Stock_Sebelum: r.stockSebelum, Stock_Sesudah: r.stockSesudah,
+    Keterangan: r.keterangan, User: r.user
   }));
   const ws = XLSX.utils.json_to_sheet(rows);
   const wb = XLSX.utils.book_new();
@@ -2949,17 +2770,9 @@ function exportRecapPDF() {
 function exportAlertExcel(mode) {
   if (!dashboardCache) return alert('Data alert belum dimuat.');
   let rows = [];
-  if (mode === 'REORDER') {
-    rows = dashboardCache.reorderList || [];
-  } else if (mode === 'DEAD') {
-    rows = dashboardCache.deadStockList || [];
-  } else {
-    rows = [
-      ...(dashboardCache.reorderList || []),
-      ...(dashboardCache.overStockList || []),
-      ...(dashboardCache.deadStockList || [])
-    ];
-  }
+  if (mode === 'REORDER') rows = dashboardCache.reorderList || [];
+  else if (mode === 'DEAD') rows = dashboardCache.deadStockList || [];
+  else rows = [...(dashboardCache.reorderList || []), ...(dashboardCache.overStockList || []), ...(dashboardCache.deadStockList || [])];
   if (!rows.length) return alert('Tidak ada item alert untuk mode ini.');
 
   const ws = XLSX.utils.json_to_sheet(rows);
