@@ -376,77 +376,7 @@ document.addEventListener('DOMContentLoaded', function() {
 // ============================================================================
 // MENU SETTING AKUN & ROLE (KHUSUS SUPERVISOR)
 // ============================================================================
-function getDefaultAccountsList_() {
-  return [
-    { nama: 'Supervisor Site', username: 'supervisor', role: 'SUPERVISOR' },
-    { nama: 'Admin Gudang', username: 'admin', role: 'ADMIN' },
-    { nama: 'Pitstop Tambang', username: 'pitstop', role: 'PITSTOP' }
-  ];
-}
-
-function loadSettingAccounts() {
-  try {
-    const raw = localStorage.getItem(SETTING_ACCOUNTS_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        settingAccountsCache = parsed;
-        return settingAccountsCache;
-      }
-    }
-  } catch (e) {}
-
-  settingAccountsCache = getDefaultAccountsList_();
-  if (currentUser && currentUser.username) {
-    const exists = settingAccountsCache.some(
-      a => String(a.username || '').toLowerCase() === String(currentUser.username || '').toLowerCase()
-    );
-    if (!exists) {
-      settingAccountsCache.unshift({
-        nama: currentUser.nama || currentUser.username,
-        username: currentUser.username,
-        role: String(currentUser.role || 'ADMIN').toUpperCase()
-      });
-    }
-  }
-  return settingAccountsCache;
-}
-
-function saveSettingAccountsToStorage(list) {
-  settingAccountsCache = Array.isArray(list) ? list : [];
-  try {
-    localStorage.setItem(SETTING_ACCOUNTS_STORAGE_KEY, JSON.stringify(settingAccountsCache));
-  } catch (e) {}
-}
-
-function renderSettingAccountsTable() {
-  const tbody = document.getElementById('settingAccountTableBody');
-  if (!tbody) return;
-
-  const list = loadSettingAccounts();
-  tbody.innerHTML = list.length
-    ? list.map((acc, idx) => `
-        <tr>
-          <td class="fw-semibold">${escapeHtml(acc.nama || '')}</td>
-          <td>${escapeHtml(acc.username || '')}</td>
-          <td><span class="badge bg-primary">${escapeHtml(String(acc.role || '').toUpperCase())}</span></td>
-          <td class="text-center">
-            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="editSettingAccount(${idx})">
-              <i class="bi bi-pencil"></i>
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="deleteSettingAccount(${idx})">
-              <i class="bi bi-trash"></i>
-            </button>
-          </td>
-        </tr>
-      `).join('')
-    : '<tr><td colspan="4" class="text-center text-muted py-3">Belum ada akun terdaftar.</td></tr>';
-}
-
-function resetSettingAccountForm() {
-  const form = document.getElementById('formSettingAccount');
-  if (form) form.reset();
-}
+let editingSettingUsername = ''; // Penanda mode edit
 
 function editSettingAccount(index) {
   if (!isSupervisorRole(currentUser)) {
@@ -454,23 +384,17 @@ function editSettingAccount(index) {
   }
   const acc = settingAccountsCache[index];
   if (!acc) return;
+  editingSettingUsername = acc.username || '';
   document.getElementById('setAccNama').value = acc.nama || '';
   document.getElementById('setAccUsername').value = acc.username || '';
   document.getElementById('setAccPassword').value = '';
-  document.getElementById('setAccRole').value = String(acc.role || 'ADMIN').toUpperCase();
+  document.getElementById('setAccRole').value = String(acc.role || 'ADMIN').trim();
 }
 
-function deleteSettingAccount(index) {
-  if (!isSupervisorRole(currentUser)) {
-    return alert('Akses ditolak: menu Setting hanya untuk Supervisor.');
-  }
-  const acc = settingAccountsCache[index];
-  if (!acc) return;
-  if (!confirm(`Hapus akun "${acc.username}"?`)) return;
-
-  const nextList = settingAccountsCache.filter((_, i) => i !== index);
-  saveSettingAccountsToStorage(nextList);
-  renderSettingAccountsTable();
+function resetSettingAccountForm() {
+  editingSettingUsername = '';
+  const form = document.getElementById('formSettingAccount');
+  if (form) form.reset();
 }
 
 async function handleSaveSettingAccount(e) {
@@ -482,10 +406,17 @@ async function handleSaveSettingAccount(e) {
   const nama = String(document.getElementById('setAccNama')?.value || '').trim();
   const username = String(document.getElementById('setAccUsername')?.value || '').trim();
   const password = String(document.getElementById('setAccPassword')?.value || '');
-  const role = String(document.getElementById('setAccRole')?.value || 'ADMIN').trim().toUpperCase();
+  const role = String(document.getElementById('setAccRole')?.value || 'ADMIN').trim();
 
   if (!nama || !username || !role) {
     return alert('Nama, Username, dan Role wajib diisi.');
+  }
+
+  const isEditMode = Boolean(editingSettingUsername) &&
+    editingSettingUsername.toLowerCase() === username.toLowerCase();
+
+  if (!isEditMode && !password) {
+    return alert('Password wajib diisi untuk akun baru.');
   }
 
   const btn = document.getElementById('btnSaveSettingAccount');
@@ -495,11 +426,16 @@ async function handleSaveSettingAccount(e) {
   }
 
   try {
-    if (window.WmsDb && typeof window.WmsDb.saveAccountSetting === 'function') {
-      const apiRes = await window.WmsDb.saveAccountSetting({ nama, username, password, role });
-      if (apiRes && apiRes.success === false) {
-        alert(apiRes.message || 'Gagal menyimpan ke database.');
-      }
+    let apiRes;
+    if (isEditMode) {
+      apiRes = await window.WmsDb.updateUser({ username, nama, role, password });
+    } else {
+      apiRes = await window.WmsDb.createUser({ username, nama, role, password });
+    }
+
+    if (!apiRes || apiRes.success === false) {
+      alert((apiRes && apiRes.message) || 'Gagal menyimpan akun ke Supabase.');
+      return; // BERHENTI di sini, jangan tampilkan sukses palsu!
     }
 
     const list = loadSettingAccounts().slice();
@@ -516,7 +452,7 @@ async function handleSaveSettingAccount(e) {
     saveSettingAccountsToStorage(list);
     renderSettingAccountsTable();
     resetSettingAccountForm();
-    alert('Data akun & role berhasil disimpan.');
+    alert('Akun & role berhasil disimpan ke Supabase.');
   } catch (err) {
     showAppError(err);
   } finally {
@@ -526,6 +462,7 @@ async function handleSaveSettingAccount(e) {
     }
   }
 }
+
 
 // ============================================================================
 // SCAN BARCODE / QR (KASIR, OPNAME, MASTER BARANG & KATALOG)

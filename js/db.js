@@ -235,7 +235,7 @@
       return data;
     },
 
-    async createUser(payload) {
+        async createUser(payload) {
       const p = payload || {};
       const username = String(p.username || '').trim();
       const nama = String(p.nama || '').trim();
@@ -244,6 +244,10 @@
 
       if (!username || !nama || !role || !password) {
         return { success: false, message: 'Username, nama, role, dan password wajib diisi.' };
+      }
+
+      if (password.length < 6) {
+        return { success: false, message: 'Password minimal 6 karakter.' };
       }
 
       const { data, error } = await supabaseClient.rpc('wms_create_user', {
@@ -257,8 +261,14 @@
         return { success: false, message: error.message };
       }
 
-      return { success: true, data };
+      const rows = Array.isArray(data) ? data : (data ? [data] : []);
+      if (rows.length === 0) {
+        return { success: false, message: 'User tidak tersimpan (kemungkinan username sudah ada).' };
+      }
+
+      return { success: true, data: rows[0], rows };
     },
+
 
     async getAllMasterBarang() {
       const pageSize = 1000;
