@@ -8,10 +8,7 @@ const APP_CONFIG = {
   DEFAULT_KEPADA: 'TCM - Melak',
   TIMEZONE: 'Asia/Makassar',
 
-  // Nomor WhatsApp CS Gudang Induk (format internasional tanpa '+', contoh: 6281234567890)
-  CS_GUDANG_INDUK_WA: '6281234567890',
-
-  // Kredensial proyek Supabase
+  // Ganti nilai di bawah ini dengan kredensial proyek Supabase Anda
   SUPABASE_URL: 'https://fxiudxmfgmtukyiaqgfb.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable_IACHZmbg7Fw5VRluSvigkA_C32-E6G3',
   STORAGE_BUCKET_FOTO: 'wms-foto-sparepart',
@@ -24,9 +21,7 @@ const APP_CONFIG = {
     USERS: 'app_users',
     MASTER: 'master_barang',
     TRANSAKSI: 'transaksi',
-    DAILY_STOCK_LIST: 'daily_stock_list',
-    RPL_CATALOG: 'rpl_catalog',
-    RPL_REQUESTS: 'rpl_requests'
+    DAILY_STOCK_LIST: 'daily_stock_list'
   },
 
   DAILY_STOCK: {
