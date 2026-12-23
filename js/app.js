@@ -376,7 +376,80 @@ document.addEventListener('DOMContentLoaded', function() {
 // ============================================================================
 // MENU SETTING AKUN & ROLE (KHUSUS SUPERVISOR)
 // ============================================================================
-let editingSettingUsername = ''; // Penanda mode edit
+let editingSettingUsername = '';
+
+function getDefaultAccountsList_() {
+  return [
+    { nama: 'Supervisor Site', username: 'supervisor', role: 'SUPERVISOR' },
+    { nama: 'Admin Gudang', username: 'admin', role: 'ADMIN' },
+    { nama: 'Pitstop Tambang', username: 'pitstop', role: 'PITSTOP' }
+  ];
+}
+
+function loadSettingAccounts() {
+  try {
+    const raw = localStorage.getItem(SETTING_ACCOUNTS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        settingAccountsCache = parsed;
+        return settingAccountsCache;
+      }
+    }
+  } catch (e) {}
+
+  settingAccountsCache = getDefaultAccountsList_();
+  if (currentUser && currentUser.username) {
+    const exists = settingAccountsCache.some(
+      a => String(a.username || '').toLowerCase() === String(currentUser.username || '').toLowerCase()
+    );
+    if (!exists) {
+      settingAccountsCache.unshift({
+        nama: currentUser.nama || currentUser.username,
+        username: currentUser.username,
+        role: String(currentUser.role || 'ADMIN').trim()
+      });
+    }
+  }
+  return settingAccountsCache;
+}
+
+function saveSettingAccountsToStorage(list) {
+  settingAccountsCache = Array.isArray(list) ? list : [];
+  try {
+    localStorage.setItem(SETTING_ACCOUNTS_STORAGE_KEY, JSON.stringify(settingAccountsCache));
+  } catch (e) {}
+}
+
+function renderSettingAccountsTable() {
+  const tbody = document.getElementById('settingAccountTableBody');
+  if (!tbody) return;
+
+  const list = loadSettingAccounts();
+  tbody.innerHTML = list.length
+    ? list.map((acc, idx) => `
+        <tr>
+          <td class="fw-semibold">${escapeHtml(acc.nama || '')}</td>
+          <td>${escapeHtml(acc.username || '')}</td>
+          <td><span class="badge bg-primary">${escapeHtml(String(acc.role || '').trim())}</span></td>
+          <td class="text-center">
+            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="editSettingAccount(${idx})">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="deleteSettingAccount(${idx})">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('')
+    : '<tr><td colspan="4" class="text-center text-muted py-3">Belum ada akun terdaftar.</td></tr>';
+}
+
+function resetSettingAccountForm() {
+  editingSettingUsername = '';
+  const form = document.getElementById('formSettingAccount');
+  if (form) form.reset();
+}
 
 function editSettingAccount(index) {
   if (!isSupervisorRole(currentUser)) {
@@ -391,10 +464,17 @@ function editSettingAccount(index) {
   document.getElementById('setAccRole').value = String(acc.role || 'ADMIN').trim();
 }
 
-function resetSettingAccountForm() {
-  editingSettingUsername = '';
-  const form = document.getElementById('formSettingAccount');
-  if (form) form.reset();
+function deleteSettingAccount(index) {
+  if (!isSupervisorRole(currentUser)) {
+    return alert('Akses ditolak: menu Setting hanya untuk Supervisor.');
+  }
+  const acc = settingAccountsCache[index];
+  if (!acc) return;
+  if (!confirm(`Hapus akun "${acc.username}"?`)) return;
+
+  const nextList = settingAccountsCache.filter((_, i) => i !== index);
+  saveSettingAccountsToStorage(nextList);
+  renderSettingAccountsTable();
 }
 
 async function handleSaveSettingAccount(e) {
@@ -435,7 +515,7 @@ async function handleSaveSettingAccount(e) {
 
     if (!apiRes || apiRes.success === false) {
       alert((apiRes && apiRes.message) || 'Gagal menyimpan akun ke Supabase.');
-      return; // BERHENTI di sini, jangan tampilkan sukses palsu!
+      return;
     }
 
     const list = loadSettingAccounts().slice();
@@ -462,6 +542,7 @@ async function handleSaveSettingAccount(e) {
     }
   }
 }
+
 
 
 // ============================================================================
