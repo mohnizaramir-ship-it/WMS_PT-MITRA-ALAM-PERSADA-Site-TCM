@@ -43,6 +43,18 @@
     SHEET_LABEL: 'Daily_Stock_List'
   };
 
+  function normalizePartNumber_(raw) {
+    return String(raw || '').trim().toUpperCase();
+  }
+
+  function splitPartNumberTokens_(raw) {
+    return String(raw || '')
+      .toUpperCase()
+      .split(/[\/,|]+/)
+      .map(t => t.trim())
+      .filter(Boolean);
+  }
+
   function formatDateYmd(dateInput) {
     const d = dateInput ? new Date(dateInput) : new Date();
     if (isNaN(d.getTime())) return '';
@@ -207,50 +219,72 @@
   }
 
   window.WmsDb = {
-  async loginUser(username, password) {
-  const u = String(username || '').trim();
-  const p = String(password || '').trim();
-  const { data, error } = await supabaseClient.rpc('wms_login_user', {
-    p_username: u,
-    p_password: p
-  });
-  if (error) throw new Error(error.message);
-  if (!data) return { success: false, message: 'Respon login tidak valid.' };
-  if (typeof data === 'object' && 'success' in data) return data;
-  const row = Array.isArray(data) ? data[0] : data;
-  if (!row || !row.username) return { success: false, message: 'Username atau password salah.' };
-  return {
-    success: true,
-    user: {
-      username: String(row.username).trim(),
-      nama: String(row.nama || row.username).trim(),
-      role: String(row.role || 'ADMIN').trim()
-    }
-  };
-},
+    async loginUser(username, password) {
+      const u = String(username || '').trim();
+      const p = String(password || '').trim();
 
-    async getAllMasterBarang() {
-      const { data, error } = await supabaseClient
-        .from(TABLES.MASTER)
-        .select('*')
-        .order('part_number', { ascending: true });
+      const { data, error } = await supabaseClient.rpc('wms_login_user', {
+        p_username: u,
+        p_password: p
+      });
 
       if (error) throw new Error(error.message);
-      return (data || []).map((r, i) => mapMasterRow(r, i));
+      if (!data || typeof data !== 'object') {
+        return { success: false, message: 'Respon login tidak valid.' };
+      }
+      return data;
+    },
+
+    async getAllMasterBarang() {
+      const pageSize = 1000;
+      let from = 0;
+      const allRows = [];
+
+      while (true) {
+        const { data, error } = await supabaseClient
+          .from(TABLES.MASTER)
+          .select('*')
+          .order('part_number', { ascending: true })
+          .range(from, from + pageSize - 1);
+
+        if (error) throw new Error(error.message);
+        const batch = data || [];
+        allRows.push(...batch);
+        if (batch.length < pageSize) break;
+        from += pageSize;
+      }
+
+      return allRows.map((r, i) => mapMasterRow(r, i));
     },
 
     async saveMasterBarang(formObj) {
-      const pn = String(formObj.partNumber || '').trim().toUpperCase();
+      const pn = normalizePartNumber_(formObj.partNumber);
       if (!pn) return { success: false, message: 'Part Number wajib diisi!' };
 
-      const { data: existing, error: checkErr } = await supabaseClient
+      const inputTokens = splitPartNumberTokens_(pn);
+      const tokensToCheck = inputTokens.length > 0 ? inputTokens : [pn];
+
+      const { data: candidateRows, error: checkErr } = await supabaseClient
         .from(TABLES.MASTER)
-        .select('id')
-        .ilike('part_number', pn)
-        .maybeSingle();
+        .select('id, part_number, nama_part, lokasi')
+        .ilike('part_number', `%${tokensToCheck[0]}%`)
+        .limit(20);
 
       if (checkErr) return { success: false, message: checkErr.message };
-      if (existing) return { success: false, message: 'Part Number sudah terdaftar!' };
+
+      const matchedRow = (candidateRows || []).find(row => {
+        const rowNorm = normalizePartNumber_(row.part_number);
+        if (rowNorm === pn) return true;
+        const rowTokens = splitPartNumberTokens_(row.part_number);
+        return tokensToCheck.some(t => rowTokens.includes(t));
+      });
+
+      if (matchedRow) {
+        return {
+          success: false,
+          message: `Part Number sudah terdaftar! (${matchedRow.part_number} - ${matchedRow.nama_part || '-'})`
+        };
+      }
 
       const allUrls = await resolvePhotosForSave_(pn, formObj, []);
       const fotoUrlSerialized = serializeFotoList(allUrls);
@@ -280,29 +314,48 @@
     },
 
     async updateMasterBarang(formObj) {
-      const originalPn = String(formObj.originalPartNumber || '').trim().toUpperCase();
-      const newPn = String(formObj.partNumber || '').trim().toUpperCase();
+      const originalPn = normalizePartNumber_(formObj.originalPartNumber);
+      const newPn = normalizePartNumber_(formObj.partNumber);
       if (!newPn) return { success: false, message: 'Part Number wajib diisi!' };
 
-      const { data: currentRow, error: findErr } = await supabaseClient
+      const { data: currentCandidates, error: findErr } = await supabaseClient
         .from(TABLES.MASTER)
         .select('*')
-        .ilike('part_number', originalPn)
-        .maybeSingle();
+        .ilike('part_number', `%${originalPn}%`)
+        .limit(20);
 
       if (findErr) return { success: false, message: findErr.message };
+
+      const currentRow = (currentCandidates || []).find(row => {
+        const rowNorm = normalizePartNumber_(row.part_number);
+        if (rowNorm === originalPn) return true;
+        return splitPartNumberTokens_(row.part_number).includes(originalPn);
+      });
+
       if (!currentRow) return { success: false, message: 'Data barang tidak ditemukan di Master!' };
 
-      if (newPn !== originalPn) {
-        const { data: dupRow } = await supabaseClient
+      if (newPn !== normalizePartNumber_(currentRow.part_number)) {
+        const newTokens = splitPartNumberTokens_(newPn);
+        const checkKey = newTokens[0] || newPn;
+
+        const { data: dupCandidates, error: dupErr } = await supabaseClient
           .from(TABLES.MASTER)
-          .select('id')
-          .ilike('part_number', newPn)
+          .select('id, part_number, nama_part')
           .neq('id', currentRow.id)
-          .maybeSingle();
+          .ilike('part_number', `%${checkKey}%`)
+          .limit(20);
+
+        if (dupErr) return { success: false, message: dupErr.message };
+
+        const dupRow = (dupCandidates || []).find(row => {
+          const rowNorm = normalizePartNumber_(row.part_number);
+          if (rowNorm === newPn) return true;
+          const rowTokens = splitPartNumberTokens_(row.part_number);
+          return newTokens.some(t => rowTokens.includes(t));
+        });
 
         if (dupRow) {
-          return { success: false, message: `Part Number ${newPn} sudah digunakan barang lain!` };
+          return { success: false, message: `Part Number ${newPn} sudah digunakan barang lain! (${dupRow.part_number})` };
         }
       }
 
