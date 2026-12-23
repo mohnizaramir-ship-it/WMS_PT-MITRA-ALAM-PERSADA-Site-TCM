@@ -31,12 +31,12 @@
   const supabaseClient = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
   const TZ = cfg.TIMEZONE || 'Asia/Makassar';
   const TABLES = cfg.TABLES || {
-    USERS: 'users',
+    USERS: 'app_users',
     MASTER: 'master_barang',
     DAILY_STOCK_LIST: 'daily_stock_list',
     TRANSAKSI: 'transaksi'
   };
-  const USERS_TABLE = TABLES.USERS || 'users';
+  const USERS_TABLE = TABLES.USERS || 'app_users';
   const BUCKET_FOTO = cfg.STORAGE_BUCKET_FOTO || 'foto-sparepart';
   const DS_CFG = cfg.DAILY_STOCK || {
     SHIFT_1_START_HOUR: 7,
@@ -239,12 +239,10 @@
     async getAccountSettings() {
       const { data, error } = await supabaseClient
         .from(USERS_TABLE)
-        .select('*')
-        .order('username', { ascending: true });
+        .select('id, nama, username, role, created_at')
+        .order('nama', { ascending: true });
 
-      if (error) {
-        return [];
-      }
+      if (error) throw new Error(`Gagal memuat ${USERS_TABLE}: ` + error.message);
 
       return (data || []).map(r => ({
         id: r.id ?? r.user_id ?? null,
@@ -256,68 +254,44 @@
 
     async saveAccountSetting(payload) {
       const p = payload || {};
+      const id = p.id || null;
       const username = String(p.username || '').trim();
       const nama = String(p.nama || username).trim();
       const role = String(p.role || 'ADMIN').trim().toUpperCase();
-      const password = String(p.password || '').trim();
+      const password = String(p.password || '');
 
       if (!username || !role) {
         return { success: false, message: 'Username dan role wajib diisi.' };
       }
 
-      const rowPayload = {
-        nama,
-        username,
-        role
-      };
-      if (password) {
-        rowPayload.password = password;
-      }
+      const { data, error } = await supabaseClient.rpc('wms_upsert_user', {
+        p_id: id,
+        p_nama: nama,
+        p_username: username,
+        p_password: password || null,
+        p_role: role
+      });
 
-      const { data: existing, error: selErr } = await supabaseClient
-        .from(USERS_TABLE)
-        .select('id, username')
-        .eq('username', username)
-        .maybeSingle();
-
-      if (selErr) {
-        return { success: false, message: selErr.message };
-      }
-
-      if (existing && existing.id !== undefined && existing.id !== null) {
-        const { error: updErr } = await supabaseClient
-          .from(USERS_TABLE)
-          .update(rowPayload)
-          .eq('id', existing.id);
-        if (updErr) return { success: false, message: updErr.message };
-        return { success: true, message: 'Akun & role diperbarui di Supabase.' };
-      }
-
-      const { error: insErr } = await supabaseClient
-        .from(USERS_TABLE)
-        .insert(rowPayload);
-
-      if (insErr) return { success: false, message: insErr.message };
-      return { success: true, message: 'Akun & role tersimpan di Supabase.' };
+      if (error) throw new Error(`Gagal menyimpan ke ${USERS_TABLE}: ` + error.message);
+      return data || { success: true, message: 'Akun & role tersimpan di Supabase.' };
     },
 
     async deleteAccountSetting(payload) {
       const p = payload || {};
+      const id = p.id || null;
       const username = String(p.username || '').trim();
-      if (!username && (p.id === undefined || p.id === null)) {
+
+      if (!username && !id) {
         return { success: false, message: 'Username/ID akun tidak valid.' };
       }
 
-      let query = supabaseClient.from(USERS_TABLE).delete();
-      if (p.id !== undefined && p.id !== null && p.id !== '') {
-        query = query.eq('id', p.id);
-      } else {
-        query = query.eq('username', username);
-      }
+      const { data, error } = await supabaseClient.rpc('wms_delete_user', {
+        p_id: id,
+        p_username: username || null
+      });
 
-      const { error } = await query;
-      if (error) return { success: false, message: error.message };
-      return { success: true, message: 'Akun dihapus dari Supabase.' };
+      if (error) throw new Error(`Gagal menghapus dari ${USERS_TABLE}: ` + error.message);
+      return data || { success: true, message: 'Akun dihapus dari Supabase.' };
     },
 
     async getAllMasterBarang() {
