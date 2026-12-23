@@ -19,6 +19,8 @@ function toSafeNumber(value, fallback = 0, min = 0) {
 const SESSION_USER_KEY = 'wms_map_tcm_session_user';
 const SESSION_PAGE_KEY = 'wms_map_tcm_active_page';
 const SETTING_ACCOUNTS_STORAGE_KEY = 'wms_map_tcm_accounts_v1';
+const SETTING_ROLES_STORAGE_KEY = 'wms_map_tcm_roles_v1';
+const DEFAULT_ROLE_LIST = ['SUPERVISOR', 'ADMIN', 'PITSTOP', 'PART RPL'];
 const MASTER_VISIBLE_LIMIT = 12;
 
 let currentUser = null;
@@ -371,8 +373,81 @@ function getDefaultAccountsList_() {
   return [
     { nama: 'Supervisor Site', username: 'supervisor', role: 'SUPERVISOR' },
     { nama: 'Admin Gudang', username: 'admin', role: 'ADMIN' },
-    { nama: 'Pitstop Tambang', username: 'pitstop', role: 'PITSTOP' }
+    { nama: 'Pitstop Tambang', username: 'pitstop', role: 'PITSTOP' },
+    { nama: 'Part RPL', username: 'rpl', role: 'PART RPL' }
   ];
+}
+
+function loadRoleList() {
+  let roles = DEFAULT_ROLE_LIST.slice();
+  try {
+    const raw = localStorage.getItem(SETTING_ROLES_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        roles = parsed.map(r => String(r || '').trim().toUpperCase()).filter(Boolean);
+      }
+    }
+  } catch (e) {}
+
+  settingAccountsCache.forEach(acc => {
+    const r = String(acc.role || '').trim().toUpperCase();
+    if (r && !roles.includes(r)) roles.push(r);
+  });
+
+  return Array.from(new Set(roles));
+}
+
+function saveRoleList(roles) {
+  const clean = Array.from(new Set(
+    (roles || []).map(r => String(r || '').trim().toUpperCase()).filter(Boolean)
+  ));
+  try {
+    localStorage.setItem(SETTING_ROLES_STORAGE_KEY, JSON.stringify(clean));
+  } catch (e) {}
+  syncRoleSelectOptions(clean);
+  renderRoleChips(clean);
+}
+
+function syncRoleSelectOptions(roles) {
+  const selectEl = document.getElementById('setAccRole');
+  if (!selectEl) return;
+  const currentVal = String(selectEl.value || 'ADMIN').toUpperCase();
+  const list = roles || loadRoleList();
+  selectEl.innerHTML = list.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+  if (list.includes(currentVal)) selectEl.value = currentVal;
+}
+
+function renderRoleChips(roles) {
+  const wrap = document.getElementById('settingRoleChips');
+  if (!wrap) return;
+  const list = roles || loadRoleList();
+  const counts = {};
+  settingAccountsCache.forEach(acc => {
+    const r = String(acc.role || '').trim().toUpperCase();
+    counts[r] = (counts[r] || 0) + 1;
+  });
+
+  wrap.innerHTML = list.map(role => `
+    <span class="badge rounded-pill bg-light text-dark border px-3 py-2">
+      <strong>${escapeHtml(role)}</strong>
+      <span class="text-muted ms-1">(${counts[role] || 0} akun)</span>
+    </span>
+  `).join('');
+}
+
+function addCustomRoleOption() {
+  if (!isSupervisorRole(currentUser)) {
+    return alert('Akses ditolak: hanya Supervisor yang bisa menambah role.');
+  }
+  const input = document.getElementById('newRoleNameInput');
+  const val = String(input?.value || '').trim().toUpperCase();
+  if (!val) return alert('Masukkan nama role terlebih dahulu.');
+  const next = loadRoleList();
+  if (!next.includes(val)) next.push(val);
+  saveRoleList(next);
+  renderSettingAccountsTable();
+  if (input) input.value = '';
 }
 
 function loadSettingAccounts() {
@@ -410,28 +485,96 @@ function saveSettingAccountsToStorage(list) {
   } catch (e) {}
 }
 
+async function refreshSettingAccountsFromDb() {
+  if (!window.WmsDb || typeof window.WmsDb.getAccountSettings !== 'function') {
+    renderSettingAccountsTable();
+    return;
+  }
+
+  try {
+    const remote = await window.WmsDb.getAccountSettings();
+    if (Array.isArray(remote) && remote.length > 0) {
+      const local = loadSettingAccounts();
+      const merged = new Map();
+      [...remote, ...local].forEach(acc => {
+        const key = String(acc.username || acc.nama || '').toLowerCase();
+        if (!key) return;
+        merged.set(key, { ...merged.get(key), ...acc });
+      });
+      saveSettingAccountsToStorage(Array.from(merged.values()));
+    }
+  } catch (e) {}
+
+  renderSettingAccountsTable();
+}
+
 function renderSettingAccountsTable() {
   const tbody = document.getElementById('settingAccountTableBody');
   if (!tbody) return;
 
   const list = loadSettingAccounts();
+  const roles = loadRoleList();
+  syncRoleSelectOptions(roles);
+  renderRoleChips(roles);
+
   tbody.innerHTML = list.length
-    ? list.map((acc, idx) => `
-        <tr>
-          <td class="fw-semibold">${escapeHtml(acc.nama || '')}</td>
-          <td>${escapeHtml(acc.username || '')}</td>
-          <td><span class="badge bg-primary">${escapeHtml(String(acc.role || '').toUpperCase())}</span></td>
-          <td class="text-center">
-            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="editSettingAccount(${idx})">
-              <i class="bi bi-pencil"></i>
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="deleteSettingAccount(${idx})">
-              <i class="bi bi-trash"></i>
-            </button>
-          </td>
-        </tr>
-      `).join('')
+    ? list.map((acc, idx) => {
+        const currentRole = String(acc.role || 'ADMIN').toUpperCase();
+        const roleOptions = Array.from(new Set([currentRole, ...roles]))
+          .map(r => `<option value="${escapeHtml(r)}" ${r === currentRole ? 'selected' : ''}>${escapeHtml(r)}</option>`)
+          .join('');
+        return `
+          <tr>
+            <td class="fw-semibold">${escapeHtml(acc.nama || '')}</td>
+            <td>${escapeHtml(acc.username || '')}</td>
+            <td>
+              <select class="form-select form-select-sm" style="min-width:135px" onchange="inlineUpdateAccountRole(${idx}, this.value)">
+                ${roleOptions}
+              </select>
+            </td>
+            <td class="text-center text-nowrap">
+              <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" title="Edit Akun" onclick="editSettingAccount(${idx})">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" title="Hapus Akun" onclick="deleteSettingAccount(${idx})">
+                <i class="bi bi-trash"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('')
     : '<tr><td colspan="4" class="text-center text-muted py-3">Belum ada akun terdaftar.</td></tr>';
+}
+
+async function inlineUpdateAccountRole(index, newRole) {
+  if (!isSupervisorRole(currentUser)) {
+    return alert('Akses ditolak: hanya Supervisor yang bisa mengubah role.');
+  }
+  const list = loadSettingAccounts().slice();
+  const acc = list[index];
+  if (!acc) return;
+
+  const roleUpper = String(newRole || '').trim().toUpperCase();
+  acc.role = roleUpper;
+  saveSettingAccountsToStorage(list);
+  saveRoleList([...loadRoleList(), roleUpper]);
+
+  try {
+    if (window.WmsDb && typeof window.WmsDb.saveAccountSetting === 'function') {
+      const apiRes = await window.WmsDb.saveAccountSetting({
+        id: acc.id || null,
+        nama: acc.nama,
+        username: acc.username,
+        role: roleUpper
+      });
+      if (apiRes && apiRes.success === false) {
+        alert(apiRes.message || 'Gagal memperbarui role di database.');
+      }
+    }
+  } catch (err) {
+    showAppError(err);
+  }
+  renderSettingAccountsTable();
 }
 
 function resetSettingAccountForm() {
@@ -445,19 +588,28 @@ function editSettingAccount(index) {
   }
   const acc = settingAccountsCache[index];
   if (!acc) return;
+  syncRoleSelectOptions(loadRoleList());
   document.getElementById('setAccNama').value = acc.nama || '';
   document.getElementById('setAccUsername').value = acc.username || '';
   document.getElementById('setAccPassword').value = '';
   document.getElementById('setAccRole').value = String(acc.role || 'ADMIN').toUpperCase();
 }
 
-function deleteSettingAccount(index) {
+async function deleteSettingAccount(index) {
   if (!isSupervisorRole(currentUser)) {
     return alert('Akses ditolak: menu Setting hanya untuk Supervisor.');
   }
   const acc = settingAccountsCache[index];
   if (!acc) return;
   if (!confirm(`Hapus akun "${acc.username}"?`)) return;
+
+  try {
+    if (window.WmsDb && typeof window.WmsDb.deleteAccountSetting === 'function') {
+      await window.WmsDb.deleteAccountSetting({ id: acc.id || null, username: acc.username });
+    }
+  } catch (err) {
+    showAppError(err);
+  }
 
   const nextList = settingAccountsCache.filter((_, i) => i !== index);
   saveSettingAccountsToStorage(nextList);
@@ -497,7 +649,7 @@ async function handleSaveSettingAccount(e) {
     const existingIdx = list.findIndex(
       a => String(a.username || '').toLowerCase() === username.toLowerCase()
     );
-    const record = { nama, username, role };
+    const record = { ...(existingIdx >= 0 ? list[existingIdx] : {}), nama, username, role };
     if (existingIdx >= 0) {
       list[existingIdx] = record;
     } else {
@@ -505,6 +657,7 @@ async function handleSaveSettingAccount(e) {
     }
 
     saveSettingAccountsToStorage(list);
+    saveRoleList([...loadRoleList(), role]);
     renderSettingAccountsTable();
     resetSettingAccountForm();
     alert('Data akun & role berhasil disimpan.');
@@ -1049,7 +1202,10 @@ function switchPage(pageId, el, skipDataReload) {
   if (safePage === 'kasir') handleTrxTipeChange();
   if (safePage === 'totalfisik') renderTotalFisikBreakdown();
   if (safePage === 'alert') applyAlertViewMode();
-  if (safePage === 'setting') renderSettingAccountsTable();
+  if (safePage === 'setting') {
+    renderSettingAccountsTable();
+    refreshSettingAccountsFromDb();
+  }
   if (!skipDataReload) {
     if (safePage === 'dashboard' || safePage === 'alert') refreshDashboard();
     if (safePage === 'dailystock') loadDailyStock();
@@ -1091,7 +1247,10 @@ function applyAlertViewMode() {
 async function initAppData() {
   const pitOnly = isPitStopRole(currentUser);
   const supervisor = isSupervisorRole(currentUser);
-  if (supervisor) loadSettingAccounts();
+  if (supervisor) {
+    loadSettingAccounts();
+    refreshSettingAccountsFromDb();
+  }
   await loadMasterCache();
   handleTrxTipeChange();
   if (!pitOnly) {

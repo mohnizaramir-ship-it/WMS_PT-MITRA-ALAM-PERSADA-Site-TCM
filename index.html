@@ -444,11 +444,27 @@
               <div class="mb-2"><label class="form-label small fw-bold">Nama Lengkap</label><input type="text" id="setAccNama" class="form-control form-control-sm" required></div>
               <div class="mb-2"><label class="form-label small fw-bold">Username</label><input type="text" id="setAccUsername" class="form-control form-control-sm" required></div>
               <div class="mb-2"><label class="form-label small fw-bold">Password</label><input type="password" id="setAccPassword" class="form-control form-control-sm"></div>
-              <div class="mb-3"><label class="form-label small fw-bold">Role</label><select id="setAccRole" class="form-select form-select-sm" required><option value="SUPERVISOR">SUPERVISOR</option><option value="ADMIN">ADMIN</option><option value="PITSTOP">PITSTOP</option><option value="Part RPL">Part RPL</option></select></div>
+              <div class="mb-3"><label class="form-label small fw-bold">Role</label><select id="setAccRole" class="form-select form-select-sm" required><option value="SUPERVISOR">SUPERVISOR</option><option value="ADMIN">ADMIN</option><option value="PITSTOP">PITSTOP</option><option value="PART RPL">PART RPL</option></select></div>
               <div class="d-flex gap-2"><button type="submit" id="btnSaveSettingAccount" class="btn btn-primary btn-sm"><i class="bi bi-check-circle me-1"></i> Simpan Akun</button><button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetSettingAccountForm()">Reset</button></div>
             </form>
           </div></div></div>
-          <div class="col-lg-7"><div class="card clean-panel"><div class="card-header fw-bold">Daftar Akun &amp; Role</div><div class="table-responsive table-scroll-box"><table class="table table-bordered table-hover table-sm align-middle mb-0"><thead><tr><th>Nama</th><th>Username</th><th>Role</th><th class="text-center" style="width:90px">Aksi</th></tr></thead><tbody id="settingAccountTableBody"><tr><td colspan="4" class="text-center text-muted py-3">Belum ada akun terdaftar.</td></tr></tbody></table></div></div></div>
+          <div class="col-lg-7">
+            <div class="card clean-panel"><div class="card-header fw-bold">Daftar Akun &amp; Role</div><div class="table-responsive table-scroll-box"><table class="table table-bordered table-hover table-sm align-middle mb-0"><thead><tr><th>Nama</th><th>Username</th><th>Role</th><th class="text-center" style="width:90px">Aksi</th></tr></thead><tbody id="settingAccountTableBody"><tr><td colspan="4" class="text-center text-muted py-3">Belum ada akun terdaftar.</td></tr></tbody></table></div></div>
+            <div class="card clean-panel mt-3">
+              <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span class="fw-bold">Daftar Role Tersedia</span>
+                <div class="d-flex gap-2">
+                  <input type="text" id="newRoleNameInput" class="form-control form-control-sm" placeholder="Nama role baru (mis. LOGISTIK)" style="max-width: 220px;">
+                  <button type="button" class="btn btn-outline-primary btn-sm" onclick="addCustomRoleOption()">
+                    <i class="bi bi-plus-circle me-1"></i> Tambah Role
+                  </button>
+                </div>
+              </div>
+              <div class="card-body py-2">
+                <div id="settingRoleChips" class="d-flex flex-wrap gap-2"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
