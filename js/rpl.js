@@ -11,6 +11,17 @@
     if (typeof window.escapeHtml === 'function') return window.escapeHtml(val);
     return String(val ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
+  function setWorkspaceVisible_(visible) {
+    const sec = document.getElementById('rplWorkspaceSection');
+    if (!sec) return;
+    if (visible) {
+      sec.classList.remove('d-none');
+      sec.style.display = 'block';
+    } else {
+      sec.classList.add('d-none');
+      sec.style.display = 'none';
+    }
+  }
   function normalizeCatalogRow_(r) {
     const receivedAt = r.received_at || r.receivedAt || r.created_at || r.updated_at || null;
     const ageDays = receivedAt && !Number.isNaN(new Date(receivedAt).getTime()) ? Math.max(0, Math.floor((Date.now() - new Date(receivedAt).getTime()) / 86400000)) : 0;
@@ -81,15 +92,18 @@
     else state.cart.push({ id: found.id, partNumber: found.partNumber, namaPart: found.namaPart, satuan: found.satuan || 'Pcs', qty: 1 });
     renderCart();
   }
-  function renderCatalog() {
+  function renderCatalog(noticeMsg = '') {
     const tbody = document.getElementById('rplCatalogBody'), meta = document.getElementById('rplMetaInfo');
     const totalPages = Math.max(1, Math.ceil(state.total / state.pageSize));
-    if (meta) meta.textContent = `Menampilkan ${state.items.length} dari ${state.total} item RPL (Hal ${state.page}/${totalPages})`;
+    if (meta) {
+      const baseText = `Menampilkan ${state.items.length} dari ${state.total} item RPL (Hal ${state.page}/${totalPages})`;
+      meta.textContent = noticeMsg ? `${baseText} • ${noticeMsg}` : baseText;
+    }
     if (tbody) {
       tbody.innerHTML = state.items.length ? state.items.map(item => {
         const ageBadge = item.ageDays > 30 ? 'bg-danger' : (item.ageDays > 7 ? 'bg-warning text-dark' : (item.ageDays > 3 ? 'bg-info text-dark' : 'bg-success'));
         return `<tr><td class="fw-bold text-primary">${esc_(item.partNumber)}</td><td><div class="fw-semibold">${esc_(item.namaPart)}</div><small class="text-muted">${esc_(item.typeUnit)}</small></td><td><span class="badge bg-secondary">${esc_(item.lokasiRak)}</span></td><td>${esc_(item.statusLokasi)}</td><td><span class="badge ${ageBadge}">${item.ageDays} hr</span></td><td class="fw-bold">${item.stokInduk} ${esc_(item.satuan)}</td><td><button type="button" class="btn btn-sm btn-outline-success py-0 px-2" data-rpl-add="${esc_(item.id)}">+ Request</button></td></tr>`;
-      }).join('') : '<tr><td colspan="7" class="text-center text-muted py-3">Tidak ada data RPL sesuai filter.</td></tr>';
+      }).join('') : `<tr><td colspan="7" class="text-center text-muted py-3">${esc_(noticeMsg || 'Tidak ada data RPL sesuai filter.')}</td></tr>`;
       tbody.querySelectorAll('[data-rpl-add]').forEach(btn => btn.addEventListener('click', () => addToCartById_(btn.dataset.rplAdd)));
     }
   }
@@ -103,16 +117,28 @@
     list.querySelectorAll('[data-rpl-remove]').forEach(btn => btn.addEventListener('click', () => { state.cart.splice(Number(btn.dataset.rplRemove), 1); renderCart(); }));
   }
   async function loadCatalog() {
-    const raw = await window.WmsDb.searchRplCatalog('', 500);
-    state.allItems = (Array.isArray(raw) ? raw : []).map(normalizeCatalogRow_);
+    let notice = '';
+    try {
+      const raw = await window.WmsDb.searchRplCatalog('', 500);
+      state.allItems = (Array.isArray(raw) ? raw : []).map(normalizeCatalogRow_);
+    } catch (err) {
+      console.warn('RPL fallback catalog:', err.message);
+      state.allItems = [];
+      notice = `Akses katalog terbatas (${err.message})`;
+    }
     renderAgingTransitKpis_(state.allItems);
     applyLocalFilters_();
-    renderCatalog();
+    renderCatalog(notice);
   }
   async function loadRequestsHistory() {
     const body = document.getElementById('rplHistoryBody'), tableBody = document.getElementById('rplRequestsBody');
-    const raw = await window.WmsDb.getRplRequests(30);
-    const rows = (Array.isArray(raw) ? raw : []).map(normalizeRequestRow_);
+    let rows = [];
+    try {
+      const raw = await window.WmsDb.getRplRequests(30);
+      rows = (Array.isArray(raw) ? raw : []).map(normalizeRequestRow_);
+    } catch (err) {
+      console.warn('RPL fallback requests:', err.message);
+    }
     if (body) body.innerHTML = rows.length ? rows.map(r => `<div class="border rounded p-2 mb-2"><div class="d-flex justify-content-between"><strong>${esc_(r.noRequest)}</strong><span class="badge bg-secondary">${esc_(r.status)}</span></div><div class="small text-muted">${esc_(r.waktu)} • ${esc_(r.requestedBy)} • ${esc_(r.unitCode)} • ${esc_(r.prioritas)}</div><ul class="small mb-0 mt-1">${r.items.map(i => `<li>${esc_(i.partNumber)} - ${esc_(i.namaPart)} (${i.qty} ${esc_(i.satuan)})</li>`).join('')}</ul></div>`).join('') : '<div class="text-muted">Belum ada riwayat request RPL.</div>';
     if (tableBody) tableBody.innerHTML = rows.length ? rows.slice(0, 15).map(r => `<tr><td class="fw-bold">${esc_(r.noRequest)}</td><td>${esc_(r.unitCode)}</td><td>${r.items.length} item</td><td><span class="badge bg-success">${esc_(r.status)}</span></td><td class="small">${esc_(r.waktu)}</td></tr>`).join('') : '<tr><td colspan="5" class="text-center text-muted py-2">Belum ada request.</td></tr>';
   }
@@ -139,12 +165,13 @@
     state.user = userSession || null;
     const nameInp = document.getElementById('rplMechanicName');
     if (nameInp && !nameInp.value && (userSession?.nama || userSession?.username)) nameInp.value = userSession.nama || userSession.username;
-    document.getElementById('rplWorkspaceSection')?.classList.remove('d-none');
-    refresh().catch(err => console.warn('RPL fallback:', err.message));
+    setWorkspaceVisible_(true);
+    renderCatalog('Memuat katalog RPL...');
+    refresh().catch(err => console.warn('RPL refresh warning:', err.message));
   };
   window.WmsRpl = {
     showWorkspace(userSession) { window.initRplModule(userSession || state.user); },
-    hideWorkspace() { document.getElementById('rplWorkspaceSection')?.classList.add('d-none'); },
+    hideWorkspace() { setWorkspaceVisible_(false); },
     refresh,
     filterCatalog() { state.page = 1; applyLocalFilters_(); renderCatalog(); },
     submitAndOpenWa: submitCartToWa,
