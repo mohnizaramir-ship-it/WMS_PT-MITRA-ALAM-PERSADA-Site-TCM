@@ -1,6 +1,21 @@
 // ============================================================================
 // LOGIKA ANTARMUKA & PROSES WMS LOGISTIK (js/app.js)
 // ============================================================================
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function toSafeNumber(value, fallback = 0, min = 0) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return num < min ? min : num;
+}
+
 const SESSION_USER_KEY = 'wms_map_tcm_session_user';
 const SESSION_PAGE_KEY = 'wms_map_tcm_active_page';
 const SETTING_ACCOUNTS_STORAGE_KEY = 'wms_map_tcm_accounts_v1';
@@ -1687,19 +1702,21 @@ function searchPartForKasir(kw) {
     .slice(0, 8);
 
   drop.innerHTML = matches.map(m => {
-    const stokTambang = getPitStockValue_(m);
-    const stokTotal = getTotalStockValue_(m);
-    const stokInduk = getIndukStockValue_(m);
+    const stokTambang = toSafeNumber(getPitStockValue_(m), 0, 0);
+    const stokTotal = toSafeNumber(getTotalStockValue_(m), 0, 0);
+    const stokInduk = toSafeNumber(getIndukStockValue_(m), 0, 0);
+    const safePartAttr = escapeHtml(String(m.partNumber || '').replace(/'/g, ''));
     const badgeText = (pitOnly || tipe === 'PIT_OUT')
       ? `Pitstop: ${stokTambang} | Total: ${stokTotal} ${m.satuan || 'Pcs'}`
       : `Induk: ${stokInduk} | Pit: ${stokTambang}`;
     return `
-      <button type="button" class="list-group-item list-group-item-action py-1 small" onclick="addPartToCart('${escapeHtml(m.partNumber)}')">
+      <button type="button" class="list-group-item list-group-item-action py-1 small" onclick="addPartToCart('${safePartAttr}')">
         <strong>${escapeHtml(m.partNumber)}</strong> - ${escapeHtml(m.namaPart)} <span class="badge bg-info text-dark float-end">${escapeHtml(badgeText)}</span>
       </button>
     `;
   }).join('');
 }
+
 
 function addPartByExactCode() {
   const val = document.getElementById('kasirSearchInput')?.value.trim().toUpperCase();
@@ -1745,10 +1762,12 @@ function renderCart() {
   const pitOnly = isPitStopRole(currentUser);
 
   tbody.innerHTML = cartItems.map((c, idx) => {
-    const stokTotal = getTotalStockValue_(c);
-    const stokTambang = getPitStockValue_(c);
-    const stokInduk = getIndukStockValue_(c);
-    const qtyVal = c.qty !== undefined ? c.qty : 1;
+    const stokTotal = toSafeNumber(getTotalStockValue_(c), 0, 0);
+    const stokTambang = toSafeNumber(getPitStockValue_(c), 0, 0);
+    const stokInduk = toSafeNumber(getIndukStockValue_(c), 0, 0);
+    const minVal = toSafeNumber(c.minStock, 0, 0);
+    const maxVal = toSafeNumber(c.maxStock, 0, 0);
+    const qtyVal = toSafeNumber(c.qty, 1, 1);
     const satuanStr = escapeHtml(c.satuan || 'Pcs');
 
     let stokDisplay = `${stokTotal} ${satuanStr}`;
@@ -1768,10 +1787,10 @@ function renderCart() {
         </td>
         <td>
           <span class="badge bg-secondary">${escapeHtml(c.lokasi || '-')}</span>
-          <div class="small text-muted">Min:${c.minStock ?? 0} / Max:${c.maxStock || '-'}</div>
+          <div class="small text-muted">Min:${minVal} / Max:${maxVal > 0 ? maxVal : '-'}</div>
         </td>
         <td>${stokDisplay}</td>
-        <td><input type="number" min="1" class="form-control form-control-sm" value="${qtyVal}" oninput="cartItems[${idx}].qty = Number(this.value) || 1"></td>
+        <td><input type="number" min="1" class="form-control form-control-sm" value="${qtyVal}" oninput="cartItems[${idx}].qty = toSafeNumber(this.value, 1, 1)"></td>
         <td style="height: 36px;"></td>
         <td style="height: 36px;"></td>
         <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="cartItems.splice(${idx},1); renderCart()"><i class="bi bi-trash"></i></button></td>
@@ -1779,6 +1798,7 @@ function renderCart() {
     `;
   }).join('') || '<tr><td colspan="7" class="text-center text-muted py-3">Keranjang masih kosong</td></tr>';
 }
+
 
 function buildOutboundFormHtml(trx) {
   const safeTrx = trx || {};
@@ -1799,7 +1819,7 @@ function buildOutboundFormHtml(trx) {
         <td class="fw-bold text-nowrap">${escapeHtml(pnClean || '-')}</td>
         <td>${escapeHtml(item.namaPart || '-')}</td>
         <td class="text-center text-nowrap">${escapeHtml(lokasiVal)}</td>
-        <td class="text-center fw-bold">${Number(item.qty || 0)}</td>
+        <td class="text-center fw-bold">${toSafeNumber(item.qty, 0, 0)}</td>
         <td></td>
         <td></td>
         <td class="text-center">${escapeHtml(item.satuan || 'Pcs')}</td>
@@ -1939,7 +1959,7 @@ function openTrxSummaryModal(trxData) {
           <div class="fw-semibold">${escapeHtml(item.partNumber || '')}</div>
           <div class="text-muted small">${escapeHtml(item.namaPart || '')}</div>
         </td>
-        <td class="text-center fw-bold">${Number(item.qty || 0)}</td>
+        <td class="text-center fw-bold">${toSafeNumber(item.qty, 0, 0)}</td>
         <td class="text-center">${escapeHtml(item.satuan || 'Pcs')}</td>
       </tr>
     `).join('') || '<tr><td colspan="3" class="text-center text-muted">Tidak ada item</td></tr>';
@@ -1951,6 +1971,7 @@ function openTrxSummaryModal(trxData) {
     trxSummaryModalInstance.show();
   }
 }
+
 
 function cancelTrxSummary() {
   pendingTrxSummary = null;
@@ -2067,7 +2088,7 @@ async function processCheckout() {
     karyawan: karyawanVal,
     user: activeUser.nama || activeUser.username,
     items: cartItems.map(c => {
-      const qtyNum = Math.max(1, Number(c.qty) || 1);
+      const qtyNum = toSafeNumber(c.qty, 1, 1);
       return {
         partNumber: c.partNumber,
         namaPart: c.namaPart,
@@ -2124,6 +2145,7 @@ async function processCheckout() {
     showAppError(err);
   }
 }
+
 
 // ============================================================================
 // MASTER BARANG (MULTI-FOTO & KAMERA) & KATALOG (GALERI GESER)
@@ -2310,9 +2332,9 @@ function renderMasterTable(list) {
   tbody.innerHTML = items.map(m => {
     const realIdx = masterCache.findIndex(item => item.partNumber === m.partNumber);
     const editIdx = realIdx >= 0 ? realIdx : 0;
-    const stokVal = getTotalStockValue_(m);
-    const minVal = Number(m.minStock) || 0;
-    const maxVal = Number(m.maxStock) || 0;
+    const stokVal = toSafeNumber(getTotalStockValue_(m), 0, 0);
+    const minVal = toSafeNumber(m.minStock, 0, 0);
+    const maxVal = toSafeNumber(m.maxStock, 0, 0);
     let badge = '<span class="badge bg-success">Aman</span>';
     if (stokVal <= minVal) badge = '<span class="badge bg-warning text-dark">Reorder</span>';
     if (maxVal > 0 && stokVal > maxVal) badge = '<span class="badge bg-info text-dark">Over</span>';
@@ -2324,7 +2346,7 @@ function renderMasterTable(list) {
         <td><span class="badge bg-secondary">${escapeHtml(m.lokasi)}</span></td>
         <td class="fw-bold">${stokVal} ${escapeHtml(m.satuan)}</td>
         <td>${minVal}</td>
-        <td>${maxVal || '-'}</td>
+        <td>${maxVal > 0 ? maxVal : '-'}</td>
         <td>${badge}</td>
         <td class="text-center">
           <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="openEditMasterModal(${editIdx})">
@@ -2469,15 +2491,17 @@ function openKatalogDetailModal(partNumber) {
     trackEl.scrollLeft = 0;
   }
 
-  const stokPit = getPitStockValue_(item);
-  const stokTotal = getTotalStockValue_(item);
+  const stokPit = toSafeNumber(getPitStockValue_(item), 0, 0);
+  const stokTotal = toSafeNumber(getTotalStockValue_(item), 0, 0);
+  const minVal = toSafeNumber(item.minStock, 0, 0);
+  const maxVal = toSafeNumber(item.maxStock, 0, 0);
   const satuanStr = item.satuan || 'Pcs';
 
   document.getElementById('katDetailUnit').innerText = item.typeUnit || '-';
   document.getElementById('katDetailJenis').innerText = item.jenisPart || '-';
   document.getElementById('katDetailLokasi').innerText = item.lokasi || '-';
   document.getElementById('katDetailStok').innerText = `${stokTotal} ${satuanStr} (Pit: ${stokPit})`;
-  document.getElementById('katDetailMinMax').innerText = `${item.minStock ?? 0} / ${item.maxStock || '-'}`;
+  document.getElementById('katDetailMinMax').innerText = `${minVal} / ${maxVal > 0 ? maxVal : '-'}`;
   document.getElementById('katDetailDimensi').innerText = item.dimensi || '-';
   document.getElementById('katDetailDeskripsi').innerText = item.deskripsi || '-';
 
@@ -2526,9 +2550,10 @@ function renderKatalog(kw) {
   grid.innerHTML = filtered.slice(0, 60).map(m => {
     const photos = getItemPhotoUrls_(m);
     const imgSrc = photos[0] || 'https://placehold.co/400x200/e2e8f0/475569?text=No+Image';
-    const stokPit = getPitStockValue_(m);
-    const stokTotal = getTotalStockValue_(m);
+    const stokPit = toSafeNumber(getPitStockValue_(m), 0, 0);
+    const stokTotal = toSafeNumber(getTotalStockValue_(m), 0, 0);
     const satuanStr = escapeHtml(m.satuan || 'Pcs');
+    const safePartAttr = escapeHtml(String(m.partNumber || '').replace(/'/g, ''));
 
     const stokInfo = pitOnly
       ? `<span class="badge bg-info text-dark">Pit: ${stokPit} | Total: ${stokTotal} ${satuanStr}</span>`
@@ -2545,12 +2570,12 @@ function renderKatalog(kw) {
     return `
       <div class="col-sm-6 col-md-4 col-lg-3">
         <div class="card catalog-card h-100 bg-white">
-          <div class="position-relative" style="cursor:pointer;" onclick="openKatalogDetailModal('${escapeHtml(m.partNumber)}')">
+          <div class="position-relative" style="cursor:pointer;" onclick="openKatalogDetailModal('${safePartAttr}')">
             <img src="${escapeHtml(imgSrc)}" class="card-img-top catalog-img" alt="${escapeHtml(m.namaPart)}" loading="lazy">
             ${photoCountBadge}
           </div>
           <div class="card-body d-flex flex-column justify-content-between">
-            <div style="cursor:pointer;" onclick="openKatalogDetailModal('${escapeHtml(m.partNumber)}')">
+            <div style="cursor:pointer;" onclick="openKatalogDetailModal('${safePartAttr}')">
               <div class="d-flex justify-content-between align-items-start gap-1 mb-1">
                 <span class="fw-bold text-primary small">${escapeHtml(m.partNumber)}</span>
                 <span class="badge bg-secondary">${escapeHtml(m.lokasi || '-')}</span>
@@ -2560,7 +2585,7 @@ function renderKatalog(kw) {
             </div>
             <div class="d-flex justify-content-between align-items-center pt-2 border-top gap-1">
               ${stokInfo}
-              <button type="button" class="btn btn-sm btn-outline-success" title="Keluar ke Unit" onclick="addPartToCart('${escapeHtml(m.partNumber)}'); switchPage('kasir')">
+              <button type="button" class="btn btn-sm btn-outline-success" title="Keluar ke Unit" onclick="addPartToCart('${safePartAttr}'); switchPage('kasir')">
                 ${actionBtnLabel}
               </button>
             </div>
@@ -2570,6 +2595,7 @@ function renderKatalog(kw) {
     `;
   }).join('') || `<div class="col-12 text-center text-muted py-4">${escapeHtml(emptyMsg)}</div>`;
 }
+
 
 // ============================================================================
 // STOCK OPNAME
@@ -2589,10 +2615,11 @@ function searchPartForOpname(kw) {
     .slice(0, 8);
 
   drop.innerHTML = matches.map(m => {
-    const stokPit = getPitStockValue_(m);
-    const stokTotal = getTotalStockValue_(m);
+    const stokPit = toSafeNumber(getPitStockValue_(m), 0, 0);
+    const stokTotal = toSafeNumber(getTotalStockValue_(m), 0, 0);
+    const safePartAttr = escapeHtml(String(m.partNumber || '').replace(/'/g, ''));
     return `
-      <button type="button" class="list-group-item list-group-item-action py-1 small" onclick="addPartToOpname('${escapeHtml(m.partNumber)}')">
+      <button type="button" class="list-group-item list-group-item-action py-1 small" onclick="addPartToOpname('${safePartAttr}')">
         <strong>${escapeHtml(m.partNumber)}</strong> - ${escapeHtml(m.namaPart)} <span class="badge bg-secondary float-end">Pit: ${stokPit} | Total: ${stokTotal}</span>
       </button>
     `;
@@ -2606,7 +2633,7 @@ function addPartToOpname(partNumber) {
   if (soItems.some(s => s.partNumber === item.partNumber)) return alert('Part sudah ada di daftar Stock Opname.');
 
   const pitMode = isPitStopRole(currentUser) || document.getElementById('soMode')?.value === 'PIT_BALANCE';
-  const sistemVal = pitMode ? getPitStockValue_(item) : getTotalStockValue_(item);
+  const sistemVal = toSafeNumber(pitMode ? getPitStockValue_(item) : getTotalStockValue_(item), 0, 0);
 
   soItems.push({
     partNumber: item.partNumber,
@@ -2628,7 +2655,9 @@ function renderOpnameTable() {
   const tbody = document.getElementById('soTableBody');
   if (!tbody) return;
   tbody.innerHTML = soItems.map((s, idx) => {
-    const selisih = (Number(s.fisik) || 0) - (Number(s.sistem) || 0);
+    const sistemNum = toSafeNumber(s.sistem, 0, 0);
+    const fisikNum = toSafeNumber(s.fisik, 0, 0);
+    const selisih = fisikNum - sistemNum;
     const selisihText = selisih === 0
       ? '<span class="badge bg-success-subtle text-success">Sesuai (0)</span>'
       : (selisih > 0
@@ -2639,8 +2668,8 @@ function renderOpnameTable() {
       <tr>
         <td><div class="fw-bold">${escapeHtml(s.partNumber)}</div><div class="small text-muted">${escapeHtml(s.namaPart)}</div></td>
         <td><span class="badge bg-secondary">${escapeHtml(s.lokasi || '-')}</span></td>
-        <td class="fw-bold">${s.sistem} ${escapeHtml(s.satuan)}</td>
-        <td><input type="number" min="0" class="form-control form-control-sm" value="${s.fisik}" oninput="soItems[${idx}].fisik = Number(this.value) || 0; renderOpnameTable()"></td>
+        <td class="fw-bold">${sistemNum} ${escapeHtml(s.satuan)}</td>
+        <td><input type="number" min="0" class="form-control form-control-sm" value="${fisikNum}" oninput="soItems[${idx}].fisik = toSafeNumber(this.value, 0, 0); renderOpnameTable()"></td>
         <td>${selisihText}</td>
         <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="soItems.splice(${idx},1); renderOpnameTable()"><i class="bi bi-trash"></i></button></td>
       </tr>
@@ -2670,7 +2699,7 @@ async function processStockOpname() {
     user: activeUser.nama || activeUser.username,
     items: soItems.map(s => ({
       partNumber: s.partNumber,
-      fisik: Number(s.fisik) || 0
+      fisik: toSafeNumber(s.fisik, 0, 0)
     }))
   };
 
@@ -2719,14 +2748,15 @@ function resolveRowUnitLabel(row) {
 }
 
 function buildUnitTrackSummaryHtml(rawUnitText, items) {
-  const totalQty = items.reduce((acc, item) => acc + (Number(item.qty) || 0), 0);
+  const safeItems = Array.isArray(items) ? items : [];
+  const totalQty = safeItems.reduce((acc, item) => acc + toSafeNumber(item.qty, 0, 0), 0);
   const partMap = {};
 
-  items.forEach(item => {
+  safeItems.forEach(item => {
     const pn = String(item.partNumber || '-').trim() || '-';
     const nama = String(item.namaPart || '').trim();
     const satuan = String(item.satuan || 'Pcs').trim() || 'Pcs';
-    const qty = Number(item.qty) || 0;
+    const qty = toSafeNumber(item.qty, 0, 0);
     const key = `${pn}__${satuan}`;
 
     if (!partMap[key]) {
@@ -2744,7 +2774,7 @@ function buildUnitTrackSummaryHtml(rawUnitText, items) {
             <span class="fw-semibold">${escapeHtml(p.partNumber)}</span>
             ${p.namaPart ? `<span class="text-muted">• ${escapeHtml(p.namaPart)}</span>` : ''}
           </div>
-          <span class="badge bg-primary-subtle text-primary border text-nowrap">${p.qty} ${escapeHtml(p.satuan)}</span>
+          <span class="badge bg-primary-subtle text-primary border text-nowrap">${toSafeNumber(p.qty, 0, 0)} ${escapeHtml(p.satuan)}</span>
         </div>
       `).join('')
     : '<div class="text-muted">Tidak ada part pada unit ini</div>';
@@ -2752,7 +2782,7 @@ function buildUnitTrackSummaryHtml(rawUnitText, items) {
   return `
     <div class="d-flex justify-content-between align-items-center mb-1">
       <strong class="text-primary">Track: ${escapeHtml(rawUnitText)}</strong>
-      <span class="badge bg-dark">${items.length} trx • Total ${totalQty}</span>
+      <span class="badge bg-dark">${safeItems.length} trx • Total ${totalQty}</span>
     </div>
     <div style="max-height:110px; overflow-y:auto;">
       ${partRowsHtml}
@@ -2853,12 +2883,12 @@ async function loadRecap() {
             <td>${escapeHtml(r.namaPart)}</td>
             <td><span class="badge bg-light text-dark border">${escapeHtml(r.unitLabel)}</span></td>
             <td>${escapeHtml(r.lokasi)}</td>
-            <td class="text-end">${r.qty}</td>
-            <td class="text-end">${r.qtyDiterima}</td>
-            <td class="text-end">${r.selisihTerima}</td>
+            <td class="text-end">${toSafeNumber(r.qty, 0, 0)}</td>
+            <td class="text-end">${toSafeNumber(r.qtyDiterima, 0, 0)}</td>
+            <td class="text-end">${toSafeNumber(r.selisihTerima, 0, 0)}</td>
             <td>${escapeHtml(r.satuan)}</td>
-            <td class="text-end">${r.stockSebelum}</td>
-            <td class="text-end fw-bold">${r.stockSesudah}</td>
+            <td class="text-end">${toSafeNumber(r.stockSebelum, 0, 0)}</td>
+            <td class="text-end fw-bold">${toSafeNumber(r.stockSesudah, 0, 0)}</td>
             <td>${escapeHtml(r.keterangan)}</td>
             <td>${escapeHtml(r.user)}</td>
           </tr>
