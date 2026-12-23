@@ -49,6 +49,15 @@
   function splitPartNumberTokens_(raw) {
     return String(raw || '').toUpperCase().split(/[\/,|]+/).map(t => t.trim()).filter(Boolean);
   }
+  function normalizeTrxType_(raw) {
+    const t = String(raw || '').trim().toUpperCase().replace(/[\s-]+/g, '_');
+    if (['IN', 'MASUK', 'BARANG_MASUK'].includes(t)) return 'IN';
+    if (['OUT', 'KELUAR', 'BARANG_KELUAR', 'PIT_OUT'].includes(t)) return 'OUT';
+    if (['MUTASI', 'TRANSFER'].includes(t)) return 'MUTASI';
+    if (['PAKAI_MUTASI', 'PEMAKAIAN_MUTASI'].includes(t)) return 'PAKAI_MUTASI';
+    if (['STOCK_OPNAME', 'OPNAME', 'SO'].includes(t)) return 'STOCK_OPNAME';
+    return t;
+  }
   function formatDateYmd(dateInput) {
     const d = dateInput ? new Date(dateInput) : new Date();
     if (isNaN(d.getTime())) return '';
@@ -282,7 +291,7 @@
           }
         });
       }
-      const fastMovingList = Object.values(fastMap).filter(m => m.totalMovedQty > 0).sort((a, b) => b.totalMovedQty - a.totalMovedQty).slice(0, 25);
+      const fastMovingList = Object.values(fastMap).filter(m => m.trxCount > 0 || m.totalMovedQty > 0).sort((a, b) => b.totalMovedQty - a.totalMovedQty || b.trxCount - a.trxCount).slice(0, 25);
       const slowMovingList = Object.values(slowMap).filter(m => m.stock > 0).sort((a, b) => a.totalMovedQty - b.totalMovedQty).slice(0, 25);
       return { totalItem, totalStock, reorderCount: reorderList.length, overStockCount: overStockList.length, deadStockCount: deadStockList.length, fastMovingCount: fastMovingList.length, slowMovingCount: slowMovingList.length, reorderList, overStockList, deadStockList, fastMovingList, slowMovingList };
     },
@@ -302,12 +311,17 @@
       let query = supabaseClient.from(TABLES.TRANSAKSI).select('*').order('tanggal_waktu', { ascending: false }).limit(500);
       if (f.startDate) query = query.gte('tanggal_waktu', `${String(f.startDate)}T00:00:00+08:00`);
       if (f.endDate) query = query.lte('tanggal_waktu', `${String(f.endDate)}T23:59:59.999+08:00`);
-      if (String(f.tipe || 'ALL').trim() !== 'ALL') query = query.eq('tipe', String(f.tipe).trim());
       const { data, error } = await query;
       if (error) throw new Error(error.message);
       const kw = String(f.keyword || '').toLowerCase().trim();
+      const targetType = normalizeTrxType_(f.tipe);
       return (data || [])
-        .filter(r => !kw || [r.no_transaksi, r.part_number, r.nama_part, r.lokasi, r.keterangan_ref, r.user_nama, r.user].some(v => String(v || '').toLowerCase().includes(kw)))
+        .filter(r => {
+          const rowType = normalizeTrxType_(r.tipe);
+          if (targetType && targetType !== 'ALL' && rowType !== targetType) return false;
+          if (!kw) return true;
+          return [r.no_transaksi, r.part_number, r.nama_part, r.lokasi, r.keterangan_ref, r.keterangan, r.user_nama, r.user].some(v => String(v || '').toLowerCase().includes(kw));
+        })
         .map(r => ({
           noTrx: r.no_transaksi, waktu: formatDateTimeDmyHm(r.tanggal_waktu), tipe: r.tipe,
           partNumber: r.part_number, namaPart: r.nama_part, lokasi: r.lokasi,
@@ -322,20 +336,11 @@
       if (kw) query = query.or(`part_number.ilike.%${kw}%,nama_part.ilike.%${kw}%,type_unit.ilike.%${kw}%`);
       const { data, error } = await query;
       if (!error) return Array.isArray(data) ? data : [];
-
-      // Fallback otomatis ke master_barang jika RLS rpl_catalog belum dibuka
       const master = await this.getAllMasterBarang();
       return master.filter(m => !kw || [m.partNumber, m.namaPart, m.typeUnit].some(v => String(v || '').toLowerCase().includes(kw.toLowerCase()))).map(m => ({
-        id: m.id || m.partNumber,
-        part_number: m.partNumber,
-        nama_part: m.namaPart,
-        type_unit: m.typeUnit,
-        lokasi_rak: m.lokasi,
-        status_lokasi: 'TRANSIT',
-        stok_induk: m.stockGudangInduk,
-        satuan: m.satuan,
-        foto_url: m.fotoUrl,
-        received_at: m.lastUpdateRaw || new Date().toISOString()
+        id: m.id || m.partNumber, part_number: m.partNumber, nama_part: m.namaPart, type_unit: m.typeUnit,
+        lokasi_rak: m.lokasi, status_lokasi: 'TRANSIT', stok_induk: m.stockGudangInduk, satuan: m.satuan,
+        foto_url: m.fotoUrl, received_at: m.lastUpdateRaw || new Date().toISOString()
       }));
     },
     async submitRplRequest(payload) {
@@ -343,22 +348,14 @@
       const noRequest = String(p.noRequest || `RPL-${Date.now().toString().slice(-6)}`).trim();
       const nowIso = new Date().toISOString();
       const fullRow = {
-        no_request: noRequest,
-        requested_by: String(p.requesterNama || p.requestedBy || '').trim(),
-        requester_username: String(p.requesterUsername || '').trim(),
-        requester_nama: String(p.requesterNama || '').trim(),
-        unit_code: String(p.unitCode || '').trim(),
-        prioritas: String(p.prioritas || 'NORMAL').trim(),
-        catatan: String(p.catatan || '').trim(),
-        notes: String(p.catatan || '').trim(),
-        items: Array.isArray(p.items) ? p.items : [],
-        status: 'SENT_WA',
-        wa_sent_at: nowIso,
-        created_at: nowIso
+        no_request: noRequest, requested_by: String(p.requesterNama || p.requestedBy || '').trim(),
+        requester_username: String(p.requesterUsername || '').trim(), requester_nama: String(p.requesterNama || '').trim(),
+        unit_code: String(p.unitCode || '').trim(), prioritas: String(p.prioritas || 'NORMAL').trim(),
+        catatan: String(p.catatan || '').trim(), notes: String(p.catatan || '').trim(),
+        items: Array.isArray(p.items) ? p.items : [], status: 'SENT_WA', wa_sent_at: nowIso, created_at: nowIso
       };
       const { data, error } = await supabaseClient.from(TABLES.RPL_REQUESTS || 'rpl_requests').insert(fullRow).select().single();
       if (!error) return { ...(data || {}), success: true, noRequest };
-
       saveLocalRplRequest_(fullRow);
       return { ...fullRow, success: true, noRequest, offlineFallback: true };
     },

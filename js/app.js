@@ -151,10 +151,7 @@ function openAlertFocus(mode, btnEl) {
 async function initAppData() {
   const today = formatLocalDateInput(new Date());
   const startInp = document.getElementById('recapStartDate'), endInp = document.getElementById('recapEndDate');
-  if (startInp && !startInp.value) {
-    const d = new Date(); d.setDate(d.getDate() - 30);
-    startInp.value = formatLocalDateInput(d);
-  }
+  if (startInp && !startInp.value) { const d = new Date(); d.setDate(d.getDate() - 30); startInp.value = formatLocalDateInput(d); }
   if (endInp && !endInp.value) endInp.value = today;
 
   if (isPartRplRole(currentUser)) { if (window.initRplModule) window.initRplModule(currentUser); return; }
@@ -199,21 +196,13 @@ async function loadSettingAccounts() {
 
 async function handleSaveSettingAccount(e) {
   e.preventDefault();
-  const payload = {
-    nama: document.getElementById('setAccNama').value.trim(),
-    username: document.getElementById('setAccUsername').value.trim(),
-    password: document.getElementById('setAccPassword').value,
-    role: document.getElementById('setAccRole').value
-  };
+  const payload = { nama: document.getElementById('setAccNama').value.trim(), username: document.getElementById('setAccUsername').value.trim(), password: document.getElementById('setAccPassword').value, role: document.getElementById('setAccRole').value };
   const btn = document.getElementById('btnSaveSettingAccount');
   if (btn) btn.disabled = true;
   try {
     const res = payload.password ? await window.WmsDb.createUser(payload) : await window.WmsDb.updateUser(payload);
     alert(res.message || (res.success ? 'Akun tersimpan.' : 'Gagal menyimpan akun.'));
-    if (res && res.success !== false) {
-      resetSettingAccountForm();
-      await loadSettingAccounts();
-    }
+    if (res && res.success !== false) { resetSettingAccountForm(); await loadSettingAccounts(); }
   } catch (err) { showAppError(err); }
   finally { if (btn) btn.disabled = false; }
 }
@@ -243,7 +232,19 @@ function dsGetShiftAndDateText_() {
   const now = new Date(), dd = String(now.getDate()).padStart(2, '0'), mm = String(now.getMonth() + 1).padStart(2, '0'), yyyy = now.getFullYear(), h = now.getHours();
   return { dateSlash: `${dd}/${mm}/${yyyy}`, dateDash: `${dd}-${mm}-${yyyy}`, shiftLabel: (h >= 7 && h < 19) ? 'SHIFT 1 (07:00 - 19:00)' : 'SHIFT 2 (19:00 - 07:00)' };
 }
-function fetchDailyStockSourceRows_() {
+function fetchDailyStockSourceRows_(reportData = null) {
+  if (reportData && Array.isArray(reportData.allItems) && reportData.allItems.length > 0) {
+    return reportData.allItems.map(r => ({
+      group: r.kategori || 'GENERAL',
+      side: r.side || 'LEFT',
+      partNumber: r.partNumber || '-',
+      item: r.item || '-',
+      warehouse: Number(r.warehouse) || 0,
+      pitstop: Number(r.pitStop) || 0,
+      maxStock: 10,
+      isOverExplicit: Boolean(r.isOver)
+    }));
+  }
   const byPn = new Map(), byNm = new Map();
   (masterCache || []).forEach(rec => {
     const pn = String(rec.partNumber || '').trim().toUpperCase();
@@ -253,16 +254,21 @@ function fetchDailyStockSourceRows_() {
   });
   return DS_DEFAULT_MASTER_LIST.map(base => {
     const m = (base.partNumber && byPn.get(base.partNumber.toUpperCase())) || byNm.get(base.item.toUpperCase());
-    if (!m) return { ...base, isOverExplicit: false };
+    if (!m) return { ...base, side: DS_RIGHT_GROUPS.includes(base.group) ? 'RIGHT' : 'LEFT', isOverExplicit: false };
     const total = Number(m.stock) || 0, ps = Number(m.stockTambang) || 0, wh = Number(m.stockGudangInduk ?? Math.max(0, total - ps)) || 0;
-    return { group: base.group, partNumber: base.partNumber, item: base.item, warehouse: wh, pitstop: ps, maxStock: m.maxStock || base.maxStock, isOverExplicit: false };
+    return { group: base.group, side: DS_RIGHT_GROUPS.includes(base.group) ? 'RIGHT' : 'LEFT', partNumber: base.partNumber, item: base.item, warehouse: wh, pitstop: ps, maxStock: m.maxStock || base.maxStock, isOverExplicit: false };
   });
 }
-function dsTotalClass_(row, total) { return total === 0 ? 'ds-tot-zero' : ((row.maxStock && total > row.maxStock) ? 'ds-tot-over' : 'ds-tot-normal'); }
-function buildDsSideRows_(rows, groups, includePn) {
+function dsTotalClass_(row, total) { return total === 0 ? 'ds-tot-zero' : ((row.isOverExplicit || (row.maxStock && total > row.maxStock)) ? 'ds-tot-over' : 'ds-tot-normal'); }
+function buildDsSideRows_(rows, side, includePn) {
+  const byGroup = new Map();
+  rows.filter(r => (r.side || (DS_RIGHT_GROUPS.includes(r.group) ? 'RIGHT' : 'LEFT')) === side).forEach(r => {
+    const g = r.group || 'GENERAL';
+    if (!byGroup.has(g)) byGroup.set(g, []);
+    byGroup.get(g).push(r);
+  });
   let html = '';
-  groups.forEach(g => {
-    const matched = rows.filter(r => r.group === g);
+  byGroup.forEach((matched, g) => {
     matched.forEach((row, idx) => {
       const tot = row.warehouse + row.pitstop;
       html += '<tr>';
@@ -273,28 +279,33 @@ function buildDsSideRows_(rows, groups, includePn) {
   });
   return html;
 }
-function renderDailyStockOldStyle() {
-  const rows = fetchDailyStockSourceRows_(), timeInfo = dsGetShiftAndDateText_();
+function renderDailyStockOldStyle(reportData = null) {
+  const rows = fetchDailyStockSourceRows_(reportData), timeInfo = dsGetShiftAndDateText_();
   let totalWh = 0, totalPs = 0, kosongCount = 0, overCount = 0;
   rows.forEach(r => { const t = r.warehouse + r.pitstop; totalWh += r.warehouse; totalPs += r.pitstop; if (!t) kosongCount++; if (dsTotalClass_(r, t) === 'ds-tot-over') overCount++; });
   dailyStockCache = { rows, totalWh, totalPs, grandTotal: totalWh + totalPs, kosongCount, overCount };
   const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
   setT('dsKpiTotalItem', rows.length); setT('dsKpiWarehouse', totalWh); setT('dsKpiPitstop', totalPs); setT('dsKpiGrandTotal', totalWh + totalPs);
-  setT('dsMetaText', `Tanggal: ${timeInfo.dateSlash} • ${timeInfo.shiftLabel} | Sumber: "Daily_Stock_List" (Kosong: ${kosongCount} | Over: ${overCount})`);
+  setT('dsMetaText', `Tanggal: ${reportData?.tanggal || timeInfo.dateSlash} • ${reportData?.shiftName ? `${reportData.shiftName} (${reportData.shiftRange})` : timeInfo.shiftLabel} | Sumber: "Daily_Stock_List" (Kosong: ${kosongCount} | Over: ${overCount})`);
   setT('dsYellowBanner', `DAILY STOK ${timeInfo.dateDash} ${timeInfo.shiftLabel}`);
   const lb = document.getElementById('dsLeftTableBody'), rb = document.getElementById('dsRightTableBody');
-  if (lb) lb.innerHTML = buildDsSideRows_(rows, DS_LEFT_GROUPS, true);
-  if (rb) rb.innerHTML = buildDsSideRows_(rows, DS_RIGHT_GROUPS, false);
+  if (lb) lb.innerHTML = buildDsSideRows_(rows, 'LEFT', true);
+  if (rb) rb.innerHTML = buildDsSideRows_(rows, 'RIGHT', false);
 }
 async function loadDailyStock(forceMasterSync = false) {
-  try { if (forceMasterSync && window.WmsDb?.getAllMasterBarang) masterCache = await window.WmsDb.getAllMasterBarang(); } catch (_) {}
-  renderDailyStockOldStyle();
+  try {
+    if (forceMasterSync && window.WmsDb?.getAllMasterBarang) masterCache = await window.WmsDb.getAllMasterBarang();
+    const report = window.WmsDb?.getDailyStockReport ? await window.WmsDb.getDailyStockReport() : null;
+    renderDailyStockOldStyle(report);
+  } catch (_) {
+    renderDailyStockOldStyle(null);
+  }
   return dailyStockCache;
 }
 function exportDailyStockCsv() {
-  const rows = fetchDailyStockSourceRows_(), t = dsGetShiftAndDateText_();
+  const rows = fetchDailyStockSourceRows_(dailyStockCache), t = dsGetShiftAndDateText_();
   const lines = [['Section', 'Category', 'Part Number', 'Item', 'Warehouse', 'Pitstop', 'Total'].join(',')];
-  rows.forEach(r => lines.push([DS_RIGHT_GROUPS.includes(r.group) ? 'PART_NON_PN' : 'STOCK_PN', r.group, r.partNumber || '-', r.item, r.warehouse, r.pitstop, r.warehouse + r.pitstop].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')));
+  rows.forEach(r => lines.push([r.side === 'RIGHT' ? 'PART_NON_PN' : 'STOCK_PN', r.group, r.partNumber || '-', r.item, r.warehouse, r.pitstop, r.warehouse + r.pitstop].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')));
   const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' }), url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = `Daily_Stock_${t.dateDash}.csv`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
 }
@@ -334,7 +345,7 @@ async function openMovementPopup(type) {
   if (!dashboardCache) await refreshDashboard();
   const isFast = type === 'FAST';
   let list = isFast ? (dashboardCache?.fastMovingList || []) : (dashboardCache?.slowMovingList || []);
-  if (!isFast && !list.length && masterCache.length) {
+  if (!list.length && masterCache.length) {
     list = masterCache.filter(m => getTotalStockValue_(m) > 0).slice(0, 25).map(m => ({
       partNumber: m.partNumber, namaPart: m.namaPart, lokasi: m.lokasi, satuan: m.satuan, trxCount: 0, totalMovedQty: 0, stock: getTotalStockValue_(m)
     }));
