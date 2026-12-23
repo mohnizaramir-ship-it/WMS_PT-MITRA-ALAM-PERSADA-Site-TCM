@@ -208,18 +208,15 @@
 
   window.WmsDb = {
     async loginUser(username, password) {
-      const u = String(username || '').trim();
-      const p = String(password || '').trim();
-      const { data, error } = await supabaseClient
-        .from(TABLES.USERS)
-        .select('username, password, nama, role')
-        .eq('username', u)
-        .maybeSingle();
-
-      if (error) throw new Error(error.message);
-      if (!data || String(data.password).trim() !== p) {
-        return { success: false, message: 'Username atau Password salah!' };
-      }
+  const u = String(username || '').trim();
+  const p = String(password || '').trim();
+  const { data, error } = await supabaseClient.rpc('wms_login_user', {
+    p_username: u,
+    p_password: p
+  });
+  if (error) throw new Error(error.message);
+  return data || { success: false, message: 'Respon login tidak valid.' };
+}
 
       return {
         success: true,
