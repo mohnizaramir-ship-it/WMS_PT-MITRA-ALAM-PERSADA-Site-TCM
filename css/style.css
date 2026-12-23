@@ -15,10 +15,56 @@
   --border-soft: #e2e8f0;
 }
 
-html, body { max-width: 100%; overflow-x: hidden; background-color: var(--royal-blue); color: var(--text-main); font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif; }
-.login-wrapper { min-height: 100vh; background: radial-gradient(circle at 18% 18%, rgba(59, 130, 246, 0.36), transparent 45%), radial-gradient(circle at 84% 82%, rgba(14, 165, 233, 0.25), transparent 45%), linear-gradient(160deg, var(--royal-blue-dark) 0%, var(--royal-blue) 55%, #1d4ed8 100%); display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
-.login-card { background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 28px; padding: 2.25rem 2rem; width: 100%; max-width: 400px; color: #ffffff; box-shadow: 0 24px 48px rgba(8, 18, 58, 0.42); }
-.brand-logo-login { width: 72px; height: 72px; object-fit: contain; background-color: #ffffff; border-radius: 20px; padding: 8px; box-shadow: 0 10px 24px rgba(10, 25, 77, 0.32); display: inline-block; }
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+  background-color: var(--royal-blue);
+  color: var(--text-main);
+  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+#loginSection.d-none,
+#mainApp.d-none,
+#rplWorkspaceSection.d-none,
+.app-page.d-none {
+  display: none !important;
+}
+
+.login-wrapper {
+  min-height: 100vh;
+  background: radial-gradient(circle at 18% 18%, rgba(59, 130, 246, 0.36), transparent 45%),
+              radial-gradient(circle at 84% 82%, rgba(14, 165, 233, 0.25), transparent 45%),
+              linear-gradient(160deg, var(--royal-blue-dark) 0%, var(--royal-blue) 55%, #1d4ed8 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+.login-card {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 28px;
+  padding: 2.25rem 2rem;
+  width: 100%;
+  max-width: 400px;
+  color: #ffffff;
+  box-shadow: 0 24px 48px rgba(8, 18, 58, 0.42);
+}
+
+.brand-logo-login {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  background-color: #ffffff;
+  border-radius: 20px;
+  padding: 8px;
+  box-shadow: 0 10px 24px rgba(10, 25, 77, 0.32);
+  display: inline-block;
+}
+
 .login-subtitle { font-size: 0.85rem; color: rgba(255, 255, 255, 0.86); letter-spacing: 0.4px; }
 .login-site-pill { display: inline-flex; align-items: center; font-size: 0.78rem; color: #e0f2fe; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 999px; padding: 4px 12px; }
 .login-input-wrap { position: relative; }
@@ -45,9 +91,18 @@ html, body { max-width: 100%; overflow-x: hidden; background-color: var(--royal-
 .btn-sidebar-logout { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.22); color: #ffffff; border-radius: 12px; font-weight: 600; padding: 9px 14px; transition: all 0.2s ease; }
 .btn-sidebar-logout:hover { background: #ef4444; border-color: #ef4444; color: #ffffff; }
 .main-content, .main-content-col { background-color: var(--bg-surface); min-height: 100vh; }
+
 @media (min-width: 992px) {
-  .main-content, .main-content-col { border-top-left-radius: 28px; border-bottom-left-radius: 28px; margin-top: 10px; margin-bottom: 10px; min-height: calc(100vh - 20px); box-shadow: -8px 0 28px rgba(12, 26, 75, 0.15); }
+  .main-content, .main-content-col {
+    border-top-left-radius: 28px;
+    border-bottom-left-radius: 28px;
+    margin-top: 10px;
+    margin-bottom: 10px;
+    min-height: calc(100vh - 20px);
+    box-shadow: -8px 0 28px rgba(12, 26, 75, 0.15);
+  }
 }
+
 .mobile-topbar { display: none; background: linear-gradient(90deg, var(--royal-blue-dark) 0%, var(--royal-blue) 100%); color: #ffffff; padding: 12px 16px; position: sticky; top: 0; z-index: 1030; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18); }
 .btn-mobile-menu { background: rgba(255, 255, 255, 0.14); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; }
 .mobile-role-pill { background: rgba(255, 255, 255, 0.18); color: #ffffff; border-radius: 999px; padding: 5px 10px; font-weight: 700; }
@@ -62,6 +117,7 @@ html, body { max-width: 100%; overflow-x: hidden; background-color: var(--royal-
 .filter-chip.active { background: var(--royal-blue); border-color: var(--royal-blue); color: #ffffff; }
 .scanner-box { min-height: 240px; background: #0f172a; border-radius: 14px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .scanner-video { width: 100%; max-height: 300px; object-fit: cover; }
+
 @media (max-width: 991.98px) {
   .mobile-topbar { display: flex; align-items: center; justify-content: space-between; }
   .sidebar-col { position: fixed; top: 0; left: 0; bottom: 0; width: 265px !important; max-width: 82vw; z-index: 1050; transform: translateX(-100%); transition: transform 0.22s ease; overflow-y: auto; }
@@ -70,6 +126,7 @@ html, body { max-width: 100%; overflow-x: hidden; background-color: var(--royal-
   .sidebar-backdrop.show { display: block; }
   .main-content-col { width: 100% !important; padding: 16px 16px 84px 16px !important; }
 }
+
 .report-card { background: var(--card-surface); border: 1px solid rgba(226, 232, 240, 0.9); border-radius: 16px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04); }
 .report-icon { width: 38px; height: 38px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem; }
 .icon-blue { background: #eff6ff; color: #1d4ed8; }
