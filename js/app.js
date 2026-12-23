@@ -62,11 +62,15 @@ function getDefaultKepadaSafe() {
     : 'TCM - Melak/MAP81';
 }
 
-function isPitStopRole(user) {
+function isPartRplRole(user) {
   const u = user || currentUser || loadSessionUser();
-  const roleStr = String((u && u.role) || '').trim().toUpperCase();
-  return ['PIT', 'PITSTOP', 'PIT_STOP', 'GUDANG_TAMBANG', 'TAMBANG', 'PIT_TEAM'].includes(roleStr);
+  const roleStr = String((u && u.role) || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[\s-]+/g, '_');
+  return ['PART_RPL', 'RPL', 'PART_RPL_TEAM'].includes(roleStr);
 }
+
 
 function isSupervisorRole(user) {
   const u = user || currentUser || loadSessionUser();
@@ -146,9 +150,10 @@ function syncBottomNav(pageId) {
 }
 
 function applyRolePermissions(user) {
-  const pitOnly = isPitStopRole(user);
-  const supervisor = isSupervisorRole(user);
-  const roleLabel = String((user && user.role) || (pitOnly ? 'PITSTOP' : 'ADMIN')).toUpperCase();
+  const partRplOnly = typeof isPartRplRole === 'function' ? isPartRplRole(user) : false;
+  const pitOnly = !partRplOnly && isPitStopRole(user);
+  const supervisor = !partRplOnly && isSupervisorRole(user);
+  const roleLabel = String((user && user.role) || (partRplOnly ? 'PART RPL' : (pitOnly ? 'PITSTOP' : 'ADMIN'))).toUpperCase();
 
   const roleBadge = document.getElementById('roleBadge');
   if (roleBadge) roleBadge.innerText = roleLabel;
@@ -157,13 +162,19 @@ function applyRolePermissions(user) {
   if (mobileRoleBadge) mobileRoleBadge.innerText = roleLabel;
 
   const mobileSub = document.getElementById('mobileRoleSubtitle');
-  if (mobileSub) mobileSub.innerText = pitOnly ? 'Pitstop Tambang • Site TCM' : 'Gudang Induk • Site TCM';
+  if (mobileSub) {
+    mobileSub.innerText = partRplOnly
+      ? 'Part RPL • Site TCM'
+      : (pitOnly ? 'Pitstop Tambang • Site TCM' : 'Gudang Induk • Site TCM');
+  }
 
   const dashNote = document.getElementById('dashboardRoleNote');
   if (dashNote) {
-    dashNote.innerText = pitOnly
-      ? 'Mode Pitstop Tambang: Pemakaian Part Unit, Katalog Mutasi Pitstop, dan Stock Opname'
-      : 'Ringkasan stok & pergerakan barang PT Mitra Alam Persada';
+    dashNote.innerText = partRplOnly
+      ? 'Mode Part RPL: Dashboard Aging & Transit, Katalog Request, dan Checkout WA Gudang Induk'
+      : (pitOnly
+          ? 'Mode Pitstop Tambang: Pemakaian Part Unit, Katalog Mutasi Pitstop, dan Stock Opname'
+          : 'Ringkasan stok & pergerakan barang PT Mitra Alam Persada');
   }
 
   const visibleForPit = ['katalog', 'kasir', 'opname'];
@@ -172,7 +183,9 @@ function applyRolePermissions(user) {
   allMenuIds.forEach(id => {
     const menuEl = document.getElementById('menu-' + id);
     if (!menuEl) return;
-    if (id === 'setting') {
+    if (partRplOnly) {
+      menuEl.classList.add('d-none');
+    } else if (id === 'setting') {
       menuEl.classList.toggle('d-none', !supervisor);
     } else if (pitOnly) {
       menuEl.classList.toggle('d-none', !visibleForPit.includes(id));
@@ -183,12 +196,32 @@ function applyRolePermissions(user) {
 
   document.querySelectorAll('#mobileBottomNav .bottom-nav-item').forEach(btn => {
     const navKey = btn.getAttribute('data-nav');
-    if (pitOnly) {
+    if (partRplOnly) {
+      btn.classList.add('d-none');
+    } else if (pitOnly) {
       btn.classList.toggle('d-none', !visibleForPit.includes(navKey));
     } else {
       btn.classList.remove('d-none');
     }
   });
+
+  const rplSection = document.getElementById('rplWorkspaceSection');
+  const pageSections = document.querySelectorAll('#mainApp .page-section');
+
+  if (partRplOnly) {
+    pageSections.forEach(sec => sec.classList.add('d-none'));
+    if (rplSection) rplSection.classList.remove('d-none');
+    if (window.WmsRpl && typeof window.WmsRpl.showWorkspace === 'function') {
+      window.WmsRpl.showWorkspace();
+    }
+    return;
+  }
+
+  if (rplSection) rplSection.classList.add('d-none');
+  if (window.WmsRpl && typeof window.WmsRpl.hideWorkspace === 'function') {
+    window.WmsRpl.hideWorkspace();
+  }
+
 
   const menuKasirSpan = document.querySelector('#menu-kasir span');
   const menuKatalogSpan = document.querySelector('#menu-katalog span');
