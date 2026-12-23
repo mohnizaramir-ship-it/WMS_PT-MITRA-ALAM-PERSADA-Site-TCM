@@ -19,12 +19,12 @@ let barcodeScanTarget = 'kasir';
 let barcodeScannerModalInstance = null;
 let nativeScannerStream = null;
 let nativeScannerRafId = null;
-let html5QrScannerInstance = null;
 
 let trxSummaryModalInstance = null;
 let printPreviewModalInstance = null;
 let editMasterModalInstance = null;
 let katalogDetailModalInstance = null;
+let movementModalInstance = null;
 
 let addMasterNewPhotos = [];
 let editMasterExistingUrls = [];
@@ -32,62 +32,13 @@ let editMasterNewPhotos = [];
 
 const DS_LEFT_GROUPS = ['SPRING CMT', 'CMT', 'TOOTH'];
 const DS_RIGHT_GROUPS = ['TYRE', 'OLI', 'REFILL'];
-
 const DS_DEFAULT_MASTER_LIST = [
   { group: 'SPRING CMT', partNumber: '4110002083001', item: 'Front Leaf Spring No.1', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'SPRING CMT', partNumber: '4110002083002', item: 'Front Leaf Spring No.2', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'SPRING CMT', partNumber: '4110002083003', item: 'Front Leaf Spring No.3', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'SPRING CMT', partNumber: '4110002083004', item: 'Front Leaf Spring No.4', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'SPRING CMT', partNumber: '4110702278005', item: 'Front Leaf Spring No.5', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'SPRING CMT', partNumber: '4110702278006', item: 'Front Leaf Spring No.6', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'SPRING CMT', partNumber: '4110702278007', item: 'Front Leaf Spring No. 7', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'SPRING CMT', partNumber: '4110702278008', item: 'Front Leaf Spring No.8', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'SPRING CMT', partNumber: '4110702278009', item: 'Front Leaf Spring No.9', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'SPRING CMT', partNumber: '4110702278010', item: 'Front Leaf Spring No.10', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'SPRING CMT', partNumber: '4110702278011', item: 'Front Leaf Spring No.11', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'SPRING CMT', partNumber: '4110702278012', item: 'Front Leaf Spring No.12', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'SPRING CMT', partNumber: '4110702278013', item: 'Front Leaf Spring No.13', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'CMT', partNumber: '4110706152014', item: 'CENTER SPRING FR', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'CMT', partNumber: '4110001448020', item: 'CENTER SPRING RR', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'CMT', partNumber: '27120115611', item: 'UBOLT FR', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'CMT', partNumber: '27120116781-B', item: 'UBOLT RR', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'CMT', partNumber: '4110705633020', item: 'FRICTION PIECE', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'CMT', partNumber: '4110705633019', item: 'FRICTION PIECE', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'CMT', partNumber: '4110705633018', item: 'RIVET', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'TOOTH', partNumber: 'P120T (1007)', item: 'PC 1250K (1)', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'TOOTH', partNumber: 'XS115RC (1006)', item: 'PC 1250K (1)', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'TOOTH', partNumber: 'SBC07SP', item: 'PC 890H(1)', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'TOOTH', partNumber: 'V61VYHPB', item: 'PC 870H(4)', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'TOOTH', partNumber: 'SBC04SP', item: 'PC 550(2)H', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'TOOTH', partNumber: 'XS50TV', item: 'PC 500K(3)', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'TOOTH', partNumber: 'SBC03SP', item: 'PC 350( H )', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'TOOTH', partNumber: 'XS40TV', item: 'PC 300 ( K 3)', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'TOOTH', partNumber: '205-70-19570', item: 'PC 200K(1)', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'TOOTH', partNumber: '-', item: 'PC 210H(1)', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'TYRE', partNumber: '', item: 'CMT NEW', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'TYRE', partNumber: '', item: 'CMT REPAIR', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'TYRE', partNumber: '', item: 'HD', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'TYRE', partNumber: '', item: 'DT 1200-R24', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'TYRE', partNumber: '', item: 'DT 1100-R20', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'TYRE', partNumber: '', item: 'DT 1200-R20', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'TYRE', partNumber: '', item: 'GD', warehouse: 0, pitstop: 0, maxStock: 10 },
   { group: 'OLI', partNumber: '', item: 'TELLUS HO46(IBC)', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'OLI', partNumber: '', item: '15W-40 RIMULA (IBC)', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'OLI', partNumber: '', item: 'S4 CX 30', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'OLI', partNumber: '', item: 'SA 85W140', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'OLI', partNumber: '', item: 'OLI ATF668', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'OLI', partNumber: '', item: 'GREASE', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'OLI', partNumber: '', item: 'COOLANT (IBC)', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'OLI', partNumber: '', item: 'HTCCI4 FOTON', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'OLI', partNumber: '', item: 'HTC46TP HYD FOTON', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'OLI', partNumber: '', item: 'MOHD80W90D Foton', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'OLI', partNumber: '', item: 'HAPDH1 ENGINE FOTON', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'OLI', partNumber: '', item: 'ADDBLUE(QSTR U5)', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'OLI', partNumber: '', item: 'ENGINE HITACHI', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'OLI', partNumber: '', item: 'OLI ATF TOTAL', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'REFILL', partNumber: '', item: 'OKSIGEN', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'REFILL', partNumber: '', item: 'ACETYLENE', warehouse: 0, pitstop: 0, maxStock: 10 },
-  { group: 'REFILL', partNumber: '', item: 'NITROGEN', warehouse: 0, pitstop: 0, maxStock: 10 }
+  { group: 'REFILL', partNumber: '', item: 'OKSIGEN', warehouse: 0, pitstop: 0, maxStock: 10 }
 ];
 
 function escapeHtml(val) {
@@ -101,7 +52,6 @@ function toSafeNumber(val, fallback = 0, minVal = null) {
   if (minVal !== null && out < minVal) out = minVal;
   return out;
 }
-
 function normalizeRole_(user) {
   const u = user || currentUser || loadSessionUser();
   return String((u && u.role) || '').trim().toUpperCase().replace(/[\s-]+/g, '_');
@@ -110,7 +60,6 @@ function isPartRplRole(user) { return ['PART_RPL', 'RPL', 'PART_RPL_TEAM'].inclu
 function isPitStopRole(user) { return ['PITSTOP', 'PIT_STOP', 'PIT'].includes(normalizeRole_(user)); }
 function isSupervisorRole(user) { return ['SUPERVISOR', 'SPV', 'SUPER_ADMIN'].includes(normalizeRole_(user)); }
 function getDefaultKepadaSafe() { return (window.APP_CONFIG && window.APP_CONFIG.DEFAULT_KEPADA) || 'TCM - Melak'; }
-
 function formatLocalDateInput(d) {
   const dt = d instanceof Date ? d : new Date();
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
@@ -123,7 +72,7 @@ function getIndukStockValue_(item) {
   return Math.max(0, getTotalStockValue_(item) - getPitStockValue_(item));
 }
 function isItemInPitstop_(item) { return getPitStockValue_(item) > 0; }
-function saveSessionUser(user) { try { sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(user || null)); } catch (_) {} }
+function saveSessionUser(u) { try { sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(u || null)); } catch (_) {} }
 function loadSessionUser() { try { const r = sessionStorage.getItem(SESSION_USER_KEY); return r ? JSON.parse(r) : null; } catch (_) { return null; } }
 function saveActivePage(p) { try { sessionStorage.setItem(SESSION_PAGE_KEY, String(p || 'dashboard')); } catch (_) {} }
 function loadActivePage() { try { return sessionStorage.getItem(SESSION_PAGE_KEY) || 'dashboard'; } catch (_) { return 'dashboard'; } }
@@ -135,7 +84,15 @@ function toggleMobileSidebar(force) {
   s.classList.toggle('show', next);
   if (b) b.classList.toggle('show', next);
 }
-function showAppError(err) { console.error(err); alert('Error: ' + ((err && err.message) || String(err || 'Terjadi kesalahan.'))); }
+function cleanupStuckBackdrop_() {
+  if (!document.querySelector('.modal.show')) {
+    document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+    document.body.classList.remove('modal-open');
+    document.body.style.removeProperty('overflow');
+    document.body.style.removeProperty('padding-right');
+  }
+}
+function showAppError(err) { cleanupStuckBackdrop_(); console.error(err); alert('Error: ' + ((err && err.message) || String(err || 'Terjadi kesalahan.'))); }
 
 function applyRolePermissions(user) {
   const roleStr = normalizeRole_(user) || 'USER';
@@ -152,10 +109,8 @@ function applyRolePermissions(user) {
     else el.classList.remove('d-none');
   });
 
-  const ms = document.getElementById('menu-setting');
-  if (ms) ms.classList.toggle('d-none', !isSpv || isRpl);
-  const bn = document.getElementById('mobileBottomNav');
-  if (bn) bn.classList.toggle('d-none', isRpl);
+  document.getElementById('menu-setting')?.classList.toggle('d-none', !isSpv || isRpl);
+  document.getElementById('mobileBottomNav')?.classList.toggle('d-none', isRpl);
 
   if (isRpl) {
     document.querySelectorAll('.app-page').forEach(p => p.classList.add('d-none'));
@@ -180,6 +135,7 @@ function switchPage(pageId, btnEl, pushHist = true) {
   if (pageId === 'dailystock') loadDailyStock();
   if (pageId === 'recap') loadRecap();
   if (pageId === 'setting') loadSettingAccounts();
+  if (pageId === 'katalog') renderKatalog(document.getElementById('katalogSearchInput')?.value || '');
   if (pushHist) try { history.pushState({ page: pageId }, '', ''); } catch (_) {}
 }
 
@@ -194,7 +150,13 @@ function openAlertFocus(mode, btnEl) {
 
 async function initAppData() {
   const today = formatLocalDateInput(new Date());
-  ['recapStartDate', 'recapEndDate'].forEach(id => { const el = document.getElementById(id); if (el && !el.value) el.value = today; });
+  const startInp = document.getElementById('recapStartDate'), endInp = document.getElementById('recapEndDate');
+  if (startInp && !startInp.value) {
+    const d = new Date(); d.setDate(d.getDate() - 30);
+    startInp.value = formatLocalDateInput(d);
+  }
+  if (endInp && !endInp.value) endInp.value = today;
+
   if (isPartRplRole(currentUser)) { if (window.initRplModule) window.initRplModule(currentUser); return; }
   await loadMasterCache();
   if (!isPitStopRole(currentUser)) { await Promise.all([refreshDashboard(), loadDailyStock(false), loadRecap()]); }
@@ -237,10 +199,23 @@ async function loadSettingAccounts() {
 
 async function handleSaveSettingAccount(e) {
   e.preventDefault();
-  const payload = { nama: document.getElementById('setAccNama').value, username: document.getElementById('setAccUsername').value, password: document.getElementById('setAccPassword').value, role: document.getElementById('setAccRole').value };
-  const res = payload.password ? await window.WmsDb.createUser(payload) : await window.WmsDb.updateUser(payload);
-  alert(res.message || (res.success ? 'Akun tersimpan.' : 'Gagal menyimpan akun.'));
-  if (res.success) { resetSettingAccountForm(); loadSettingAccounts(); }
+  const payload = {
+    nama: document.getElementById('setAccNama').value.trim(),
+    username: document.getElementById('setAccUsername').value.trim(),
+    password: document.getElementById('setAccPassword').value,
+    role: document.getElementById('setAccRole').value
+  };
+  const btn = document.getElementById('btnSaveSettingAccount');
+  if (btn) btn.disabled = true;
+  try {
+    const res = payload.password ? await window.WmsDb.createUser(payload) : await window.WmsDb.updateUser(payload);
+    alert(res.message || (res.success ? 'Akun tersimpan.' : 'Gagal menyimpan akun.'));
+    if (res && res.success !== false) {
+      resetSettingAccountForm();
+      await loadSettingAccounts();
+    }
+  } catch (err) { showAppError(err); }
+  finally { if (btn) btn.disabled = false; }
 }
 
 function resetSettingAccountForm() { document.getElementById('formSettingAccount')?.reset(); }
@@ -248,7 +223,7 @@ async function deleteSettingAccount(username) {
   if (!confirm(`Hapus akun "${username}"?`)) return;
   const res = await window.WmsDb.deleteUser(username);
   alert(res.message || (res.success ? 'Akun dihapus.' : 'Gagal menghapus.'));
-  if (res.success) loadSettingAccounts();
+  if (res && res.success !== false) await loadSettingAccounts();
 }
 
 function openBarcodeScanner(target) {
@@ -260,39 +235,30 @@ function stopBarcodeScanner() {
   if (nativeScannerRafId) cancelAnimationFrame(nativeScannerRafId);
   if (nativeScannerStream) nativeScannerStream.getTracks().forEach(t => t.stop());
   nativeScannerStream = null;
+  cleanupStuckBackdrop_();
 }
 
 function dsEscape_(val) { return String(val ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function dsGetShiftAndDateText_() {
   const now = new Date(), dd = String(now.getDate()).padStart(2, '0'), mm = String(now.getMonth() + 1).padStart(2, '0'), yyyy = now.getFullYear(), h = now.getHours();
-  const isShift1 = h >= 7 && h < 19;
-  return { dateSlash: `${dd}/${mm}/${yyyy}`, dateDash: `${dd}-${mm}-${yyyy}`, shiftLabel: isShift1 ? 'SHIFT 1 (07:00 - 19:00)' : 'SHIFT 2 (19:00 - 07:00)' };
+  return { dateSlash: `${dd}/${mm}/${yyyy}`, dateDash: `${dd}-${mm}-${yyyy}`, shiftLabel: (h >= 7 && h < 19) ? 'SHIFT 1 (07:00 - 19:00)' : 'SHIFT 2 (19:00 - 07:00)' };
 }
-function dsNormalizeKey_(t) { return String(t || '').trim().toUpperCase().replace(/\s+/g, ' '); }
-function dsFindLiveStockPool_() { return Array.isArray(masterCache) && masterCache.length ? masterCache : []; }
-
 function fetchDailyStockSourceRows_() {
-  const livePool = dsFindLiveStockPool_(), byPn = new Map(), byNm = new Map();
-  livePool.forEach(rec => {
-    const pn = dsNormalizeKey_(rec.partNumber ?? rec.part_number ?? '');
-    const nm = dsNormalizeKey_(rec.item ?? rec.namaPart ?? rec.nama_part ?? '');
-    if (pn && pn !== '-') byPn.set(pn, rec);
+  const byPn = new Map(), byNm = new Map();
+  (masterCache || []).forEach(rec => {
+    const pn = String(rec.partNumber || '').trim().toUpperCase();
+    const nm = String(rec.namaPart || '').trim().toUpperCase();
+    if (pn) byPn.set(pn, rec);
     if (nm) byNm.set(nm, rec);
   });
   return DS_DEFAULT_MASTER_LIST.map(base => {
-    const m = (base.partNumber && base.partNumber !== '-' && byPn.get(dsNormalizeKey_(base.partNumber))) || byNm.get(dsNormalizeKey_(base.item));
+    const m = (base.partNumber && byPn.get(base.partNumber.toUpperCase())) || byNm.get(base.item.toUpperCase());
     if (!m) return { ...base, isOverExplicit: false };
-    const total = Number(m.stock ?? m.stok ?? 0) || 0;
-    const ps = Number(m.stockTambang ?? m.pitstop ?? 0) || 0;
-    const wh = Number(m.stockGudangInduk ?? m.warehouse ?? Math.max(0, total - ps)) || 0;
-    return { group: base.group, partNumber: base.partNumber, item: base.item, warehouse: wh, pitstop: ps, maxStock: Number(m.maxStock ?? base.maxStock) || base.maxStock, isOverExplicit: false };
+    const total = Number(m.stock) || 0, ps = Number(m.stockTambang) || 0, wh = Number(m.stockGudangInduk ?? Math.max(0, total - ps)) || 0;
+    return { group: base.group, partNumber: base.partNumber, item: base.item, warehouse: wh, pitstop: ps, maxStock: m.maxStock || base.maxStock, isOverExplicit: false };
   });
 }
-function dsTotalClass_(row, total) {
-  if (total === 0) return 'ds-tot-zero';
-  if (row.isOverExplicit || (row.maxStock && total > row.maxStock)) return 'ds-tot-over';
-  return 'ds-tot-normal';
-}
+function dsTotalClass_(row, total) { return total === 0 ? 'ds-tot-zero' : ((row.maxStock && total > row.maxStock) ? 'ds-tot-over' : 'ds-tot-normal'); }
 function buildDsSideRows_(rows, groups, includePn) {
   let html = '';
   groups.forEach(g => {
@@ -301,7 +267,7 @@ function buildDsSideRows_(rows, groups, includePn) {
       const tot = row.warehouse + row.pitstop;
       html += '<tr>';
       if (idx === 0) html += `<td rowspan="${matched.length}" class="ds-cat-cell">${dsEscape_(g)}</td>`;
-      if (includePn) html += `<td class="${row.partNumber ? 'ds-text-cell' : 'ds-center-cell'}">${dsEscape_(row.partNumber || '-')}</td>`;
+      if (includePn) html += `<td class="ds-text-cell">${dsEscape_(row.partNumber || '-')}</td>`;
       html += `<td class="ds-text-cell">${dsEscape_(row.item)}</td><td class="ds-qty-cell">${row.warehouse}</td><td class="ds-qty-cell">${row.pitstop}</td><td class="${dsTotalClass_(row, tot)}">${tot}</td></tr>`;
     });
   });
@@ -328,7 +294,7 @@ async function loadDailyStock(forceMasterSync = false) {
 function exportDailyStockCsv() {
   const rows = fetchDailyStockSourceRows_(), t = dsGetShiftAndDateText_();
   const lines = [['Section', 'Category', 'Part Number', 'Item', 'Warehouse', 'Pitstop', 'Total'].join(',')];
-  rows.forEach(r => { const isR = DS_RIGHT_GROUPS.includes(r.group); lines.push([isR ? 'PART_NON_PN' : 'STOCK_PN', r.group, isR ? '' : (r.partNumber || '-'), r.item, r.warehouse, r.pitstop, r.warehouse + r.pitstop].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')); });
+  rows.forEach(r => lines.push([DS_RIGHT_GROUPS.includes(r.group) ? 'PART_NON_PN' : 'STOCK_PN', r.group, r.partNumber || '-', r.item, r.warehouse, r.pitstop, r.warehouse + r.pitstop].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')));
   const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' }), url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = `Daily_Stock_${t.dateDash}.csv`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
 }
@@ -364,15 +330,25 @@ async function refreshDashboard() {
   } catch (err) { showAppError(err); }
 }
 
-function openMovementPopup(type) {
-  if (!dashboardCache) return;
-  const isFast = type === 'FAST', list = isFast ? (dashboardCache.fastMovingList || []) : (dashboardCache.slowMovingList || []);
+async function openMovementPopup(type) {
+  if (!dashboardCache) await refreshDashboard();
+  const isFast = type === 'FAST';
+  let list = isFast ? (dashboardCache?.fastMovingList || []) : (dashboardCache?.slowMovingList || []);
+  if (!isFast && !list.length && masterCache.length) {
+    list = masterCache.filter(m => getTotalStockValue_(m) > 0).slice(0, 25).map(m => ({
+      partNumber: m.partNumber, namaPart: m.namaPart, lokasi: m.lokasi, satuan: m.satuan, trxCount: 0, totalMovedQty: 0, stock: getTotalStockValue_(m)
+    }));
+  }
   const h = document.getElementById('movementModalHeader'), t = document.getElementById('movementModalTitle'), b = document.getElementById('movementTableBody');
   if (h) h.className = `modal-header text-white ${isFast ? 'bg-info' : 'bg-primary'}`;
   if (t) t.innerText = isFast ? 'FAST MOVING (3 Hari Terakhir)' : 'SLOW MOVING (7 Hari Terakhir)';
-  if (b) b.innerHTML = list.length ? list.map(m => `<tr><td class="fw-bold text-primary">${escapeHtml(m.partNumber)}</td><td>${escapeHtml(m.namaPart)}</td><td><span class="badge bg-dark">${escapeHtml(m.lokasi)}</span></td><td>${m.trxCount}x</td><td class="fw-bold">${m.totalMovedQty} ${escapeHtml(m.satuan)}</td><td class="fw-bold text-success">${m.stock} ${escapeHtml(m.satuan)}</td></tr>`).join('') : '<tr><td colspan="6" class="text-center text-muted">Belum ada data pergerakan.</td></tr>';
+  if (b) b.innerHTML = list.length ? list.map(m => `<tr><td class="fw-bold text-primary">${escapeHtml(m.partNumber)}</td><td>${escapeHtml(m.namaPart)}</td><td><span class="badge bg-dark">${escapeHtml(m.lokasi)}</span></td><td>${m.trxCount}x</td><td class="fw-bold">${m.totalMovedQty} ${escapeHtml(m.satuan)}</td><td class="fw-bold text-success">${m.stock} ${escapeHtml(m.satuan)}</td></tr>`).join('') : '<tr><td colspan="6" class="text-center text-muted py-3">Belum ada data pergerakan.</td></tr>';
   const mEl = document.getElementById('movementModal');
-  if (mEl) new bootstrap.Modal(mEl).show();
+  if (mEl && window.bootstrap?.Modal) {
+    cleanupStuckBackdrop_();
+    movementModalInstance = bootstrap.Modal.getOrCreateInstance(mEl);
+    movementModalInstance.show();
+  }
 }
 
 async function loadMasterCache() {
@@ -462,7 +438,7 @@ function openTrxSummaryModal(trxData) {
   const el = document.getElementById('trxSummaryModal');
   if (el) { trxSummaryModalInstance = bootstrap.Modal.getOrCreateInstance(el); trxSummaryModalInstance.show(); }
 }
-function cancelTrxSummary() { pendingTrxSummary = null; trxSummaryModalInstance?.hide(); }
+function cancelTrxSummary() { pendingTrxSummary = null; trxSummaryModalInstance?.hide(); cleanupStuckBackdrop_(); }
 function saveAndPrintTrxSummary() {
   if (!pendingTrxSummary) return;
   const html = buildOutboundFormHtml(pendingTrxSummary);
@@ -533,7 +509,8 @@ function openEditMasterModal(index) {
   editUnit.value = item.typeUnit; editJenis.value = item.jenisPart; editLokasi.value = item.lokasi; editSatuan.value = item.satuan;
   editMinStock.value = item.minStock; editMaxStock.value = item.maxStock; editStock.value = getTotalStockValue_(item); editDimensi.value = item.dimensi; editDeskripsi.value = item.deskripsi;
   editMasterExistingUrls = getItemPhotoUrls_(item); editMasterNewPhotos = []; renderMasterPhotoDrafts('edit');
-  editMasterModalInstance = bootstrap.Modal.getOrCreateInstance(editMasterModal); editMasterModalInstance.show();
+  const modalEl = document.getElementById('editMasterModal');
+  if (modalEl && window.bootstrap?.Modal) { editMasterModalInstance = bootstrap.Modal.getOrCreateInstance(modalEl); editMasterModalInstance.show(); }
 }
 
 async function handleUpdateMaster(e) {
@@ -551,13 +528,27 @@ async function handleUpdateMaster(e) {
 function openKatalogDetailModal(partNumber) {
   const item = masterCache.find(m => String(m.partNumber || '').toUpperCase() === String(partNumber || '').toUpperCase()); if (!item) return;
   const photos = getItemPhotoUrls_(item), disp = photos.length ? photos : ['https://placehold.co/600x360/e2e8f0/475569?text=No+Image'];
-  katDetailTitle.innerText = item.namaPart || '-'; katDetailPartNum.innerText = `Part Number: ${item.partNumber || '-'}`; katDetailPhotoCount.innerText = `${disp.length} Foto`;
-  katDetailSwipeTrack.innerHTML = disp.map((s, i) => `<div class="catalog-swipe-slide"><img src="${escapeHtml(s)}" alt="Foto ${i + 1}"></div>`).join('');
-  katDetailUnit.innerText = item.typeUnit || '-'; katDetailJenis.innerText = item.jenisPart || '-'; katDetailLokasi.innerText = item.lokasi || '-';
-  katDetailStok.innerText = `${getTotalStockValue_(item)} ${item.satuan || 'Pcs'} (Pit: ${getPitStockValue_(item)})`;
-  katDetailMinMax.innerText = `${item.minStock || 0} / ${item.maxStock || '-'}`; katDetailDimensi.innerText = item.dimensi || '-'; katDetailDeskripsi.innerText = item.deskripsi || '-';
-  katDetailAddCartBtn.onclick = () => { katalogDetailModalInstance?.hide(); addPartToCart(item.partNumber); switchPage('kasir'); };
-  katalogDetailModalInstance = bootstrap.Modal.getOrCreateInstance(katalogDetailModal); katalogDetailModalInstance.show();
+  const setT = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+  setT('katDetailTitle', item.namaPart || '-');
+  setT('katDetailPartNum', `Part Number: ${item.partNumber || '-'}`);
+  setT('katDetailPhotoCount', `${disp.length} Foto`);
+  const track = document.getElementById('katDetailSwipeTrack');
+  if (track) track.innerHTML = disp.map((s, i) => `<div class="catalog-swipe-slide"><img src="${escapeHtml(s)}" alt="Foto ${i + 1}"></div>`).join('');
+  setT('katDetailUnit', item.typeUnit || '-');
+  setT('katDetailJenis', item.jenisPart || '-');
+  setT('katDetailLokasi', item.lokasi || '-');
+  setT('katDetailStok', `${getTotalStockValue_(item)} ${item.satuan || 'Pcs'} (Pit: ${getPitStockValue_(item)})`);
+  setT('katDetailMinMax', `${item.minStock || 0} / ${item.maxStock || '-'}`);
+  setT('katDetailDimensi', item.dimensi || '-');
+  setT('katDetailDeskripsi', item.deskripsi || '-');
+  const addBtn = document.getElementById('katDetailAddCartBtn');
+  if (addBtn) addBtn.onclick = () => { katalogDetailModalInstance?.hide(); addPartToCart(item.partNumber); switchPage('kasir'); };
+  const modalEl = document.getElementById('katalogDetailModal');
+  if (modalEl && window.bootstrap?.Modal) {
+    cleanupStuckBackdrop_();
+    katalogDetailModalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
+    katalogDetailModalInstance.show();
+  }
 }
 
 function selectKatalogChip(v, btn) { document.querySelectorAll('#katalogFilterChips .filter-chip').forEach(b => b.classList.remove('active')); btn?.classList.add('active'); katalogSearchInput.value = v || ''; renderKatalog(v || ''); }
@@ -597,7 +588,11 @@ async function processStockOpname() {
 }
 
 function resolveRowUnitLabel(r) { return String(r?.noLambung || r?.unit || extractNoLambung(`${r?.kepada || ''} ${r?.keterangan || ''}`) || '-').toUpperCase(); }
-function resetRecapFilter() { const t = formatLocalDateInput(new Date()); recapStartDate.value = t; recapEndDate.value = t; recapTipe.value = 'ALL'; recapUnit.value = ''; recapKeyword.value = ''; loadRecap(); }
+function resetRecapFilter() {
+  const t = formatLocalDateInput(new Date()), d = new Date(); d.setDate(d.getDate() - 30);
+  recapStartDate.value = formatLocalDateInput(d); recapEndDate.value = t; recapTipe.value = 'ALL'; recapUnit.value = ''; recapKeyword.value = '';
+  loadRecap();
+}
 async function loadRecap() {
   const tb = document.getElementById('recapTableBody'); if (!tb) return;
   try {
@@ -612,6 +607,7 @@ function exportRecapPDF() { if (!recapCache.length) return alert('Belum ada data
 function exportAlertExcel(mode) { const rows = mode === 'REORDER' ? (dashboardCache?.reorderList || []) : (mode === 'DEAD' ? (dashboardCache?.deadStockList || []) : [...(dashboardCache?.reorderList || []), ...(dashboardCache?.overStockList || []), ...(dashboardCache?.deadStockList || [])]); if (!rows.length) return alert('Tidak ada item alert.'); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Alert'); XLSX.writeFile(wb, `Alert_${mode}_${formatLocalDateInput(new Date())}.xlsx`); }
 
 window.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('hidden.bs.modal', cleanupStuckBackdrop_);
   const saved = loadSessionUser();
   if (saved) activateMainAppUI(saved, isPartRplRole(saved) ? 'rpl' : (isPitStopRole(saved) ? 'katalog' : loadActivePage()));
 });

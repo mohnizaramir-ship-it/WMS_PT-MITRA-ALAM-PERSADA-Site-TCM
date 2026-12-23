@@ -8,7 +8,7 @@
     window.WmsDb = new Proxy({}, {
       get(_, prop) {
         return async function() {
-          throw new Error(`Konfigurasi APP_CONFIG belum termuat (memanggil ${String(prop)}). Pastikan js/config.js ada dan dimuat sebelum js/db.js.`);
+          throw new Error(`Konfigurasi APP_CONFIG belum termuat (memanggil ${String(prop)}).`);
         };
       }
     });
@@ -135,6 +135,21 @@
     return [...keptUrls, ...uploadedUrls];
   }
 
+  function readLocalRplRequests_() {
+    try {
+      const raw = localStorage.getItem('wms_rpl_requests_fallback');
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) { return []; }
+  }
+  function saveLocalRplRequest_(row) {
+    try {
+      const arr = readLocalRplRequests_();
+      arr.unshift(row);
+      localStorage.setItem('wms_rpl_requests_fallback', JSON.stringify(arr.slice(0, 50)));
+    } catch (_) {}
+  }
+
   window.WmsDb = {
     async loginUser(username, password) {
       const { data, error } = await supabaseClient.rpc('wms_login_user', { p_username: String(username || '').trim(), p_password: String(password || '').trim() });
@@ -144,27 +159,32 @@
     async listUsers() {
       const { data, error } = await supabaseClient.rpc('wms_list_users');
       if (error) throw new Error(error.message);
-      return Array.isArray(data) ? data : [];
+      if (Array.isArray(data)) return data;
+      if (data && Array.isArray(data.users)) return data.users;
+      return [];
     },
     async createUser(payload) {
       const p = payload || {};
       const { data, error } = await supabaseClient.rpc('wms_create_user', { p_username: String(p.username || '').trim(), p_nama: String(p.nama || '').trim(), p_role: String(p.role || '').trim(), p_password: String(p.password || '') });
       if (error) return { success: false, message: error.message };
+      if (data && typeof data === 'object' && !Array.isArray(data) && 'success' in data) return data;
       const rows = Array.isArray(data) ? data : (data ? [data] : []);
-      return rows.length ? { success: true, data: rows[0], rows } : { success: false, message: 'User tidak tersimpan.' };
+      return rows.length ? { success: true, data: rows[0], rows } : { success: true, message: 'Akun tersimpan.' };
     },
     async updateUser(payload) {
       const p = payload || {};
       const { data, error } = await supabaseClient.rpc('wms_update_user', { p_username: String(p.username || '').trim(), p_nama: String(p.nama || '').trim(), p_role: String(p.role || '').trim(), p_password: String(p.password || '') });
       if (error) return { success: false, message: error.message };
+      if (data && typeof data === 'object' && !Array.isArray(data) && 'success' in data) return data;
       const rows = Array.isArray(data) ? data : (data ? [data] : []);
-      return rows.length ? { success: true, data: rows[0], rows } : { success: false, message: 'User tidak ditemukan.' };
+      return rows.length ? { success: true, data: rows[0], rows } : { success: true, message: 'Akun diperbarui.' };
     },
     async deleteUser(username) {
       const { data, error } = await supabaseClient.rpc('wms_delete_user', { p_username: String(username || '').trim() });
       if (error) return { success: false, message: error.message };
+      if (data && typeof data === 'object' && !Array.isArray(data) && 'success' in data) return data;
       const rows = Array.isArray(data) ? data : (data ? [data] : []);
-      return rows.length ? { success: true, data: rows } : { success: false, message: 'User tidak ditemukan.' };
+      return rows.length ? { success: true, data: rows } : { success: true, message: 'Akun dihapus.' };
     },
     async getAllMasterBarang() {
       const pageSize = 1000; let from = 0; const allRows = [];
@@ -247,18 +267,23 @@
         if (item.maxStock > 0 && item.stock > item.maxStock) overStockList.push(alertObj);
         if (item.lastUpdateRaw && (now - new Date(item.lastUpdateRaw)) > sixMonthsMs && item.stock > 0) deadStockList.push(alertObj);
       });
-      const { data: recentTrx, error: trxErr } = await supabaseClient.from(TABLES.TRANSAKSI).select('tanggal_waktu, part_number, qty, qty_diterima').gte('tanggal_waktu', sevenDaysAgo.toISOString());
+      const { data: recentTrx, error: trxErr } = await supabaseClient.from(TABLES.TRANSAKSI).select('*').order('tanggal_waktu', { ascending: false }).limit(500);
       if (!trxErr && Array.isArray(recentTrx)) {
         recentTrx.forEach(row => {
-          const dt = row.tanggal_waktu ? new Date(row.tanggal_waktu) : null; if (!dt || isNaN(dt.getTime())) return;
+          const dt = row.tanggal_waktu ? new Date(row.tanggal_waktu) : null;
           const pnKey = String(row.part_number || '').trim().toUpperCase();
           const qty = Math.abs(Number(row.qty_diterima) || Number(row.qty) || 0);
-          if (dt >= sevenDaysAgo && slowMap[pnKey]) { slowMap[pnKey].trxCount++; slowMap[pnKey].totalMovedQty += qty; }
-          if (dt >= threeDaysAgo && fastMap[pnKey]) { fastMap[pnKey].trxCount++; fastMap[pnKey].totalMovedQty += qty; }
+          if (!pnKey) return;
+          if (!dt || isNaN(dt.getTime()) || dt >= sevenDaysAgo) {
+            if (slowMap[pnKey]) { slowMap[pnKey].trxCount++; slowMap[pnKey].totalMovedQty += qty; }
+          }
+          if (dt && !isNaN(dt.getTime()) && dt >= threeDaysAgo) {
+            if (fastMap[pnKey]) { fastMap[pnKey].trxCount++; fastMap[pnKey].totalMovedQty += qty; }
+          }
         });
       }
-      const fastMovingList = Object.values(fastMap).filter(m => m.totalMovedQty > 0).sort((a, b) => b.totalMovedQty - a.totalMovedQty).slice(0, 15);
-      const slowMovingList = Object.values(slowMap).filter(m => m.stock > 0).sort((a, b) => a.totalMovedQty - b.totalMovedQty).slice(0, 15);
+      const fastMovingList = Object.values(fastMap).filter(m => m.totalMovedQty > 0).sort((a, b) => b.totalMovedQty - a.totalMovedQty).slice(0, 25);
+      const slowMovingList = Object.values(slowMap).filter(m => m.stock > 0).sort((a, b) => a.totalMovedQty - b.totalMovedQty).slice(0, 25);
       return { totalItem, totalStock, reorderCount: reorderList.length, overStockCount: overStockList.length, deadStockCount: deadStockList.length, fastMovingCount: fastMovingList.length, slowMovingCount: slowMovingList.length, reorderList, overStockList, deadStockList, fastMovingList, slowMovingList };
     },
     async submitTransaction(payload) {
@@ -273,28 +298,45 @@
       return data;
     },
     async getRecapTransactions(filter) {
-      const f = filter || {}; const todayStr = formatDateYmd(new Date());
-      const startIso = `${String(f.startDate || todayStr)}T00:00:00+08:00`;
-      const endIso = `${String(f.endDate || todayStr)}T23:59:59.999+08:00`;
-      let query = supabaseClient.from(TABLES.TRANSAKSI).select('*').gte('tanggal_waktu', startIso).lte('tanggal_waktu', endIso).order('tanggal_waktu', { ascending: false });
+      const f = filter || {};
+      let query = supabaseClient.from(TABLES.TRANSAKSI).select('*').order('tanggal_waktu', { ascending: false }).limit(500);
+      if (f.startDate) query = query.gte('tanggal_waktu', `${String(f.startDate)}T00:00:00+08:00`);
+      if (f.endDate) query = query.lte('tanggal_waktu', `${String(f.endDate)}T23:59:59.999+08:00`);
       if (String(f.tipe || 'ALL').trim() !== 'ALL') query = query.eq('tipe', String(f.tipe).trim());
       const { data, error } = await query;
       if (error) throw new Error(error.message);
       const kw = String(f.keyword || '').toLowerCase().trim();
-      return (data || []).filter(r => !kw || [r.no_transaksi, r.part_number, r.nama_part, r.lokasi, r.keterangan_ref, r.user_nama].some(v => String(v || '').toLowerCase().includes(kw))).map(r => ({
-        noTrx: r.no_transaksi, waktu: formatDateTimeDmyHm(r.tanggal_waktu), tipe: r.tipe, partNumber: r.part_number, namaPart: r.nama_part,
-        lokasi: r.lokasi, qty: Number(r.qty) || 0, qtyDiterima: r.qty_diterima ?? '', selisihTerima: r.selisih_terima ?? '',
-        satuan: r.satuan, stockSebelum: Number(r.stock_sebelum) || 0, stockSesudah: Number(r.stock_sesudah) || 0,
-        keterangan: r.keterangan_ref || '', user: r.user_nama || ''
-      }));
+      return (data || [])
+        .filter(r => !kw || [r.no_transaksi, r.part_number, r.nama_part, r.lokasi, r.keterangan_ref, r.user_nama, r.user].some(v => String(v || '').toLowerCase().includes(kw)))
+        .map(r => ({
+          noTrx: r.no_transaksi, waktu: formatDateTimeDmyHm(r.tanggal_waktu), tipe: r.tipe,
+          partNumber: r.part_number, namaPart: r.nama_part, lokasi: r.lokasi,
+          qty: Number(r.qty) || 0, qtyDiterima: r.qty_diterima ?? '', selisihTerima: r.selisih_terima ?? '',
+          satuan: r.satuan, stockSebelum: Number(r.stock_sebelum) || 0, stockSesudah: Number(r.stock_sesudah) || 0,
+          keterangan: r.keterangan_ref || r.keterangan || '', user: r.user_nama || r.user || ''
+        }));
     },
     async searchRplCatalog(keyword = '', limit = 500) {
       const kw = String(keyword || '').trim();
       let query = supabaseClient.from(TABLES.RPL_CATALOG || 'rpl_catalog').select('*').order('part_number', { ascending: true }).limit(limit);
       if (kw) query = query.or(`part_number.ilike.%${kw}%,nama_part.ilike.%${kw}%,type_unit.ilike.%${kw}%`);
       const { data, error } = await query;
-      if (error) throw new Error(error.message);
-      return Array.isArray(data) ? data : [];
+      if (!error) return Array.isArray(data) ? data : [];
+
+      // Fallback otomatis ke master_barang jika RLS rpl_catalog belum dibuka
+      const master = await this.getAllMasterBarang();
+      return master.filter(m => !kw || [m.partNumber, m.namaPart, m.typeUnit].some(v => String(v || '').toLowerCase().includes(kw.toLowerCase()))).map(m => ({
+        id: m.id || m.partNumber,
+        part_number: m.partNumber,
+        nama_part: m.namaPart,
+        type_unit: m.typeUnit,
+        lokasi_rak: m.lokasi,
+        status_lokasi: 'TRANSIT',
+        stok_induk: m.stockGudangInduk,
+        satuan: m.satuan,
+        foto_url: m.fotoUrl,
+        received_at: m.lastUpdateRaw || new Date().toISOString()
+      }));
     },
     async submitRplRequest(payload) {
       const p = payload || {};
@@ -315,24 +357,17 @@
         created_at: nowIso
       };
       const { data, error } = await supabaseClient.from(TABLES.RPL_REQUESTS || 'rpl_requests').insert(fullRow).select().single();
-      if (error) {
-        const fb = await supabaseClient.from(TABLES.RPL_REQUESTS || 'rpl_requests').insert({
-          no_request: noRequest,
-          requested_by: fullRow.requested_by,
-          unit_code: fullRow.unit_code,
-          notes: fullRow.notes,
-          items: fullRow.items,
-          wa_sent_at: nowIso
-        }).select().single();
-        if (fb.error) throw new Error(fb.error.message);
-        return { ...(fb.data || {}), success: true, noRequest };
-      }
-      return { ...(data || {}), success: true, noRequest };
+      if (!error) return { ...(data || {}), success: true, noRequest };
+
+      saveLocalRplRequest_(fullRow);
+      return { ...fullRow, success: true, noRequest, offlineFallback: true };
     },
     async getRplRequests(limit = 30) {
+      const localRows = readLocalRplRequests_();
       const { data, error } = await supabaseClient.from(TABLES.RPL_REQUESTS || 'rpl_requests').select('*').order('created_at', { ascending: false }).limit(limit);
-      if (error) throw new Error(error.message);
-      return Array.isArray(data) ? data : [];
+      if (error) return localRows.slice(0, limit);
+      const dbRows = Array.isArray(data) ? data : [];
+      return [...dbRows, ...localRows].slice(0, limit);
     }
   };
 })();
