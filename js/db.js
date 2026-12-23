@@ -207,7 +207,7 @@
   }
 
   window.WmsDb = {
-    async loginUser(username, password) {
+  async loginUser(username, password) {
   const u = String(username || '').trim();
   const p = String(password || '').trim();
   const { data, error } = await supabaseClient.rpc('wms_login_user', {
@@ -215,18 +215,19 @@
     p_password: p
   });
   if (error) throw new Error(error.message);
-  return data || { success: false, message: 'Respon login tidak valid.' };
-}
-
-      return {
-        success: true,
-        user: {
-          username: String(data.username).trim(),
-          nama: String(data.nama).trim(),
-          role: String(data.role || 'ADMIN').trim()
-        }
-      };
-    },
+  if (!data) return { success: false, message: 'Respon login tidak valid.' };
+  if (typeof data === 'object' && 'success' in data) return data;
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row || !row.username) return { success: false, message: 'Username atau password salah.' };
+  return {
+    success: true,
+    user: {
+      username: String(row.username).trim(),
+      nama: String(row.nama || row.username).trim(),
+      role: String(row.role || 'ADMIN').trim()
+    }
+  };
+},
 
     async getAllMasterBarang() {
       const { data, error } = await supabaseClient
