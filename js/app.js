@@ -421,11 +421,37 @@ function saveSettingAccountsToStorage(list) {
   } catch (e) {}
 }
 
+async function syncSettingAccountsFromDb() {
+  if (!window.WmsDb || typeof window.WmsDb.listUsers !== 'function') {
+    renderSettingAccountsTable();
+    return;
+  }
+
+  try {
+    const rows = await window.WmsDb.listUsers();
+    if (Array.isArray(rows)) {
+      const normalized = rows.map(r => ({
+        nama: r.nama || '',
+        username: r.username || '',
+        role: String(r.role || '').trim()
+      }));
+      saveSettingAccountsToStorage(normalized);
+    }
+  } catch (err) {
+    console.warn('Gagal sinkronisasi daftar akun dari Supabase:', err);
+  } finally {
+    renderSettingAccountsTable();
+  }
+}
+
 function renderSettingAccountsTable() {
   const tbody = document.getElementById('settingAccountTableBody');
   if (!tbody) return;
 
-  const list = loadSettingAccounts();
+  const list = Array.isArray(settingAccountsCache) && settingAccountsCache.length > 0
+    ? settingAccountsCache
+    : loadSettingAccounts();
+
   tbody.innerHTML = list.length
     ? list.map((acc, idx) => `
         <tr>
@@ -449,6 +475,9 @@ function resetSettingAccountForm() {
   editingSettingUsername = '';
   const form = document.getElementById('formSettingAccount');
   if (form) form.reset();
+
+  const usernameInput = document.getElementById('setAccUsername');
+  if (usernameInput) usernameInput.readOnly = false;
 }
 
 function editSettingAccount(index) {
@@ -457,11 +486,15 @@ function editSettingAccount(index) {
   }
   const acc = settingAccountsCache[index];
   if (!acc) return;
+
   editingSettingUsername = acc.username || '';
   document.getElementById('setAccNama').value = acc.nama || '';
   document.getElementById('setAccUsername').value = acc.username || '';
   document.getElementById('setAccPassword').value = '';
   document.getElementById('setAccRole').value = String(acc.role || 'ADMIN').trim();
+
+  const usernameInput = document.getElementById('setAccUsername');
+  if (usernameInput) usernameInput.readOnly = true;
 }
 
 function deleteSettingAccount(index) {
@@ -470,7 +503,7 @@ function deleteSettingAccount(index) {
   }
   const acc = settingAccountsCache[index];
   if (!acc) return;
-  if (!confirm(`Hapus akun "${acc.username}"?`)) return;
+  if (!confirm(`Hapus akun "${acc.username}"? (Catatan: hapus permanen tetap dilakukan di Supabase jika belum ada RPC hapus user.)`)) return;
 
   const nextList = settingAccountsCache.filter((_, i) => i !== index);
   saveSettingAccountsToStorage(nextList);
@@ -514,25 +547,18 @@ async function handleSaveSettingAccount(e) {
     }
 
     if (!apiRes || apiRes.success === false) {
-      alert((apiRes && apiRes.message) || 'Gagal menyimpan akun ke Supabase.');
+      const msg = (apiRes && apiRes.message) || 'Gagal menyimpan akun ke Supabase.';
+      if (msg.includes('app_users_username_key')) {
+        alert(`Username "${username}" sudah terdaftar di Supabase. Klik ikon Edit (pensil) atau gunakan username lain.`);
+      } else {
+        alert(msg);
+      }
       return;
     }
 
-    const list = loadSettingAccounts().slice();
-    const existingIdx = list.findIndex(
-      a => String(a.username || '').toLowerCase() === username.toLowerCase()
-    );
-    const record = { nama, username, role };
-    if (existingIdx >= 0) {
-      list[existingIdx] = record;
-    } else {
-      list.push(record);
-    }
-
-    saveSettingAccountsToStorage(list);
-    renderSettingAccountsTable();
+    await syncSettingAccountsFromDb();
     resetSettingAccountForm();
-    alert('Akun & role berhasil disimpan ke Supabase.');
+    alert(isEditMode ? 'Akun & role berhasil diperbarui di Supabase.' : 'Akun baru berhasil disimpan ke Supabase.');
   } catch (err) {
     showAppError(err);
   } finally {
@@ -542,6 +568,7 @@ async function handleSaveSettingAccount(e) {
     }
   }
 }
+
 
 
 
