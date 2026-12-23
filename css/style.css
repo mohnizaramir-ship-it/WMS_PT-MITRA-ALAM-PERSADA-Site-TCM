@@ -1,4 +1,8 @@
 /* css/style.css */
+[hidden] {
+  display: none !important;
+}
+
 :root {
   --bg: #0f172a;
   --panel: #1e293b;

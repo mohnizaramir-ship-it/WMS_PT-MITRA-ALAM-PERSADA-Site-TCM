@@ -41,19 +41,19 @@
         <!-- Menu Utama (SUPERVISOR & ADMIN) -->
         <div class="nav-section" data-nav-group="main">
           <div class="nav-label">Operasional Gudang</div>
-          <button class="nav-item" data-route="dashboard">Dashboard Utama</button>
-          <button class="nav-item" data-route="daily-stock">Daily Stock List</button>
-          <button class="nav-item" data-route="transaksi">Kasir / Mutasi Stok</button>
-          <button class="nav-item" data-route="master-barang">Master Barang</button>
-          <button class="nav-item" data-route="rekap">Rekap &amp; Laporan</button>
+          <button type="button" class="nav-item" data-route="dashboard">Dashboard Utama</button>
+          <button type="button" class="nav-item" data-route="daily-stock">Daily Stock List</button>
+          <button type="button" class="nav-item" data-route="transaksi">Kasir / Mutasi Stok</button>
+          <button type="button" class="nav-item" data-route="master-barang">Master Barang</button>
+          <button type="button" class="nav-item" data-route="rekap">Rekap &amp; Laporan</button>
         </div>
 
         <!-- Menu RPL (SUPERVISOR, ADMIN, MEKANIK, PART RPL) -->
         <div class="nav-section" data-nav-group="rpl">
           <div class="nav-label">Portal RPL</div>
-          <button class="nav-item" data-route="rpl-dashboard">Dashboard RPL</button>
-          <button class="nav-item" data-route="rpl-catalog">Katalog Barang RPL</button>
-          <button class="nav-item" data-route="rpl-cart">
+          <button type="button" class="nav-item" data-route="rpl-dashboard">Dashboard RPL</button>
+          <button type="button" class="nav-item" data-route="rpl-catalog">Katalog Barang RPL</button>
+          <button type="button" class="nav-item" data-route="rpl-cart">
             Keranjang Request <span id="nav-cart-count" class="pill">0</span>
           </button>
         </div>
@@ -61,20 +61,20 @@
         <!-- Menu Khusus SUPERVISOR -->
         <div class="nav-section" data-nav-group="admin">
           <div class="nav-label">Administrasi</div>
-          <button class="nav-item" data-route="settings-users">Setting Akun &amp; Role</button>
+          <button type="button" class="nav-item" data-route="settings-users">Setting Akun &amp; Role</button>
         </div>
       </nav>
 
       <div class="sidebar-footer">
-        <button id="btn-sync" class="btn btn-ghost full-width">Sync Supabase</button>
-        <button id="btn-logout" class="btn btn-danger full-width">Logout</button>
+        <button id="btn-sync" type="button" class="btn btn-ghost full-width">Sync Supabase</button>
+        <button id="btn-logout" type="button" class="btn btn-danger full-width">Logout</button>
       </div>
     </aside>
 
     <main class="main-content">
       <header class="topbar">
         <div class="topbar-left">
-          <button id="btn-toggle-sidebar" class="btn btn-ghost mobile-only">☰</button>
+          <button id="btn-toggle-sidebar" type="button" class="btn btn-ghost mobile-only">☰</button>
           <h2 id="page-title">Dashboard</h2>
         </div>
         <div id="sync-status" class="sync-status">Siap</div>
@@ -82,7 +82,7 @@
 
       <div id="view-container" class="view-container">
         <!-- VIEW: DASHBOARD UTAMA -->
-        <section id="view-dashboard" class="view" data-route="dashboard">
+        <section id="view-dashboard" class="view" data-route="dashboard" hidden>
           <div class="kpi-grid">
             <div class="kpi-card">
               <span class="kpi-title">Master Barang</span>
@@ -108,7 +108,7 @@
         </section>
 
         <!-- VIEW: DAILY STOCK -->
-        <section id="view-daily-stock" class="view" data-route="daily-stock">
+        <section id="view-daily-stock" class="view" data-route="daily-stock" hidden>
           <div class="card">
             <div class="card-head">
               <h3>Daily Stock List (<code>daily_stock_list</code>)</h3>
@@ -119,7 +119,7 @@
         </section>
 
         <!-- VIEW: TRANSAKSI -->
-        <section id="view-transaksi" class="view" data-route="transaksi">
+        <section id="view-transaksi" class="view" data-route="transaksi" hidden>
           <div class="card">
             <h3>Mutasi / Transaksi Stok (<code>transaksi</code>)</h3>
             <form id="trx-form" class="grid-form">
@@ -138,7 +138,7 @@
         </section>
 
         <!-- VIEW: MASTER BARANG -->
-        <section id="view-master-barang" class="view" data-route="master-barang">
+        <section id="view-master-barang" class="view" data-route="master-barang" hidden>
           <div class="card">
             <div class="card-head">
               <h3>Master Barang (<code>master_barang</code>)</h3>
@@ -149,7 +149,7 @@
         </section>
 
         <!-- VIEW: REKAP -->
-        <section id="view-rekap" class="view" data-route="rekap">
+        <section id="view-rekap" class="view" data-route="rekap" hidden>
           <div class="card">
             <h3>Rekap Mutasi &amp; Request RPL</h3>
             <div id="rekap-summary"></div>
@@ -157,7 +157,7 @@
         </section>
 
         <!-- VIEW: DASHBOARD RPL -->
-        <section id="view-rpl-dashboard" class="view" data-route="rpl-dashboard">
+        <section id="view-rpl-dashboard" class="view" data-route="rpl-dashboard" hidden>
           <div class="kpi-grid rpl-kpi-grid">
             <button type="button" class="kpi-card kpi-interactive" data-rpl-kpi="ALL">
               <span class="kpi-title">Total Item RPL</span>
@@ -191,7 +191,7 @@
         </section>
 
         <!-- VIEW: KATALOG E-COMMERCE RPL -->
-        <section id="view-rpl-catalog" class="view" data-route="rpl-catalog">
+        <section id="view-rpl-catalog" class="view" data-route="rpl-catalog" hidden>
           <div class="card">
             <div class="rpl-toolbar">
               <input id="rpl-search" type="search" placeholder="Cari Part Number, Nama Part, Rak, atau Unit..." />
@@ -214,7 +214,7 @@
         </section>
 
         <!-- VIEW: KERANJANG REQUEST & CHECKOUT WA -->
-        <section id="view-rpl-cart" class="view" data-route="rpl-cart">
+        <section id="view-rpl-cart" class="view" data-route="rpl-cart" hidden>
           <div class="cart-layout">
             <div class="card">
               <div class="card-head">
@@ -256,7 +256,7 @@
         </section>
 
         <!-- VIEW: SETTING AKUN & ROLE (SUPERVISOR ONLY) -->
-        <section id="view-settings-users" class="view" data-route="settings-users">
+        <section id="view-settings-users" class="view" data-route="settings-users" hidden>
           <div class="card">
             <h3>Setting Akun &amp; Role (RPC Supabase)</h3>
             <form id="user-form" class="grid-form">
@@ -287,7 +287,7 @@
   </div>
 
   <!-- MODAL DRILL-DOWN KPI RPL -->
-  <div id="rpl-kpi-modal" class="modal" hidden>
+  <div id="rpl-kpi-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="rpl-modal-title" hidden>
     <div class="modal-backdrop" data-close-modal="rpl-kpi-modal"></div>
     <div class="modal-card">
       <div class="modal-head">

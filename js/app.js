@@ -53,6 +53,15 @@ const state = {
   rplQtyDraft: {}
 };
 
+function byId(id) {
+  return document.getElementById(id);
+}
+
+function setText(id, value) {
+  const el = byId(id);
+  if (el) el.textContent = String(value ?? "");
+}
+
 function normalizeRole(role) {
   const upper = String(role || "").trim().toUpperCase();
   return ROLE_ROUTES[upper] ? upper : "MEKANIK";
@@ -69,15 +78,17 @@ function isRouteAllowed(role, route) {
 }
 
 function getAgingDays(item) {
-  const baseDate = item.received_at || item.created_at;
+  const baseDate = item?.received_at || item?.created_at;
   if (!baseDate) return 0;
-  const diffMs = Date.now() - new Date(baseDate).getTime();
-  return Math.max(0, Math.floor(diffMs / 86400000));
+  const ts = new Date(baseDate).getTime();
+  if (Number.isNaN(ts)) return 0;
+  return Math.max(0, Math.floor((Date.now() - ts) / 86400000));
 }
 
 function isSameLocalDay(dateStr) {
   if (!dateStr) return false;
   const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return false;
   const now = new Date();
   return (
     d.getFullYear() === now.getFullYear() &&
@@ -87,10 +98,10 @@ function isSameLocalDay(dateStr) {
 }
 
 function classifyRplItem(item) {
-  const status = String(item.status || "").toUpperCase();
+  const status = String(item?.status || "").toUpperCase();
   const agingDays = getAgingDays(item);
   const isTransit = status === "TRANSIT" || status === "IN_TRANSIT";
-  const isToday = !isTransit && isSameLocalDay(item.received_at || item.created_at);
+  const isToday = !isTransit && isSameLocalDay(item?.received_at || item?.created_at);
   const isAging = !isTransit && agingDays > 3;
   return { isTransit, isToday, isAging, agingDays };
 }
@@ -112,8 +123,15 @@ function filterRplItems(mode, search = "", unit = "") {
   });
 }
 
+function closeAllModals() {
+  document.querySelectorAll(".modal").forEach((m) => {
+    m.hidden = true;
+  });
+}
+
 function applySidebarPermissions() {
-  const role = normalizeRole(state.user?.role);
+  if (!state.user) return;
+  const role = normalizeRole(state.user.role);
   const mainGroup = document.querySelector('[data-nav-group="main"]');
   const adminGroup = document.querySelector('[data-nav-group="admin"]');
 
@@ -137,7 +155,11 @@ function navigateTo(route) {
 
   state.activeRoute = safeRoute;
   if (window.location.hash !== `#${safeRoute}`) {
-    history.replaceState(null, "", `#${safeRoute}`);
+    try {
+      history.replaceState(null, "", `#${safeRoute}`);
+    } catch {
+      window.location.hash = safeRoute;
+    }
   }
 
   document.querySelectorAll("#view-container .view").forEach((view) => {
@@ -145,23 +167,20 @@ function navigateTo(route) {
     view.hidden = viewRoute !== safeRoute || !isRouteAllowed(role, viewRoute);
   });
 
-  const titleEl = document.getElementById("page-title");
-  if (titleEl) titleEl.textContent = ROUTE_TITLES[safeRoute] || "WMS";
-
+  setText("page-title", ROUTE_TITLES[safeRoute] || "WMS");
   applySidebarPermissions();
   renderActiveRouteView();
-  document.getElementById("sidebar")?.classList.remove("open");
+  byId("sidebar")?.classList.remove("open");
 }
 
 function updateCartBadges() {
-  const totalQty = state.rplCart.reduce((acc, item) => acc + Number(item.qty || 0), 0);
-  const navBadge = document.getElementById("nav-cart-count");
-  const catBadge = document.getElementById("catalog-cart-count");
-  if (navBadge) navBadge.textContent = String(totalQty);
-  if (catBadge) catBadge.textContent = String(totalQty);
+  const totalQty = state.rplCart.reduce((acc, item) => acc + Math.max(0, Number(item.qty) || 0), 0);
+  setText("nav-cart-count", totalQty);
+  setText("catalog-cart-count", totalQty);
 }
 
 function addToCart(itemId, qtyToAdd = 1) {
+  if (!state.user || !isRouteAllowed(state.user.role, "rpl-catalog")) return;
   const item = state.rplCatalog.find((x) => String(x.id) === String(itemId));
   if (!item) return;
   const qty = Math.max(1, Number(qtyToAdd) || 1);
@@ -185,6 +204,7 @@ function addToCart(itemId, qtyToAdd = 1) {
 }
 
 function renderActiveRouteView() {
+  if (!state.user) return;
   updateCartBadges();
   switch (state.activeRoute) {
     case "dashboard":
@@ -218,10 +238,10 @@ function renderActiveRouteView() {
 }
 
 function renderMainDashboard() {
-  document.getElementById("kpi-master-count").textContent = String(state.masterBarang.length);
-  document.getElementById("kpi-daily-count").textContent = String(state.dailyStock.length);
-  document.getElementById("kpi-trx-count").textContent = String(state.transaksi.length);
-  document.getElementById("kpi-rpl-req-count").textContent = String(state.rplHistory.length);
+  setText("kpi-master-count", state.masterBarang.length);
+  setText("kpi-daily-count", state.dailyStock.length);
+  setText("kpi-trx-count", state.transaksi.length);
+  setText("kpi-rpl-req-count", state.rplHistory.length);
 
   const rows = state.transaksi.slice(0, 10).map(
     (t) => `<tr>
@@ -231,16 +251,19 @@ function renderMainDashboard() {
       <td>${escapeHtml(t.qty ?? 0)}</td>
     </tr>`
   );
-  document.getElementById("dashboard-recent-trx").innerHTML = `
-    <table><thead><tr><th>Part</th><th>Nama</th><th>Jenis</th><th>Qty</th></tr></thead>
+  const el = byId("dashboard-recent-trx");
+  if (el) {
+    el.innerHTML = `<table><thead><tr><th>Part</th><th>Nama</th><th>Jenis</th><th>Qty</th></tr></thead>
     <tbody>${rows.join("") || `<tr><td colspan="4">Belum ada transaksi.</td></tr>`}</tbody></table>`;
+  }
 }
 
 function renderDailyStock() {
-  const q = (document.getElementById("daily-search")?.value || "").toLowerCase();
+  const q = (byId("daily-search")?.value || "").toLowerCase();
   const list = state.dailyStock.filter((r) => JSON.stringify(r).toLowerCase().includes(q));
-  document.getElementById("daily-stock-table").innerHTML = `
-    <table><thead><tr><th>Part Number</th><th>Nama Barang</th><th>Lokasi</th><th>Qty</th></tr></thead>
+  const el = byId("daily-stock-table");
+  if (el) {
+    el.innerHTML = `<table><thead><tr><th>Part Number</th><th>Nama Barang</th><th>Lokasi</th><th>Qty</th></tr></thead>
     <tbody>${
       list
         .map(
@@ -253,11 +276,13 @@ function renderDailyStock() {
         )
         .join("") || `<tr><td colspan="4">Tidak ada data.</td></tr>`
     }</tbody></table>`;
+  }
 }
 
 function renderTransaksi() {
-  document.getElementById("trx-table").innerHTML = `
-    <table><thead><tr><th>Part</th><th>Nama</th><th>Jenis</th><th>Qty</th><th>Unit/Ket</th></tr></thead>
+  const el = byId("trx-table");
+  if (el) {
+    el.innerHTML = `<table><thead><tr><th>Part</th><th>Nama</th><th>Jenis</th><th>Qty</th><th>Unit/Ket</th></tr></thead>
     <tbody>${
       state.transaksi
         .map(
@@ -271,13 +296,15 @@ function renderTransaksi() {
         )
         .join("") || `<tr><td colspan="5">Belum ada transaksi.</td></tr>`
     }</tbody></table>`;
+  }
 }
 
 function renderMasterBarang() {
-  const q = (document.getElementById("master-search")?.value || "").toLowerCase();
+  const q = (byId("master-search")?.value || "").toLowerCase();
   const list = state.masterBarang.filter((r) => JSON.stringify(r).toLowerCase().includes(q));
-  document.getElementById("master-table").innerHTML = `
-    <table><thead><tr><th>Part Number</th><th>Nama Barang</th><th>Unit</th><th>Lokasi</th></tr></thead>
+  const el = byId("master-table");
+  if (el) {
+    el.innerHTML = `<table><thead><tr><th>Part Number</th><th>Nama Barang</th><th>Unit</th><th>Lokasi</th></tr></thead>
     <tbody>${
       list
         .map(
@@ -290,30 +317,30 @@ function renderMasterBarang() {
         )
         .join("") || `<tr><td colspan="4">Tidak ada data.</td></tr>`
     }</tbody></table>`;
+  }
 }
 
 function renderRekap() {
-  document.getElementById("rekap-summary").innerHTML = `
-    <p>Total Master Barang: <strong>${state.masterBarang.length}</strong></p>
-    <p>Total Transaksi Stok: <strong>${state.transaksi.length}</strong></p>
-    <p>Total Item Katalog RPL: <strong>${state.rplCatalog.length}</strong></p>
-    <p>Total Request RPL Tercatat: <strong>${state.rplHistory.length}</strong></p>
-  `;
+  const el = byId("rekap-summary");
+  if (el) {
+    el.innerHTML = `
+      <p>Total Master Barang: <strong>${state.masterBarang.length}</strong></p>
+      <p>Total Transaksi Stok: <strong>${state.transaksi.length}</strong></p>
+      <p>Total Item Katalog RPL: <strong>${state.rplCatalog.length}</strong></p>
+      <p>Total Request RPL Tercatat: <strong>${state.rplHistory.length}</strong></p>
+    `;
+  }
 }
 
 function renderRplDashboard() {
-  const allCount = state.rplCatalog.length;
-  const transitCount = filterRplItems("TRANSIT").length;
-  const todayCount = filterRplItems("TODAY").length;
-  const agingCount = filterRplItems("AGING").length;
+  setText("rpl-kpi-all", state.rplCatalog.length);
+  setText("rpl-kpi-transit", filterRplItems("TRANSIT").length);
+  setText("rpl-kpi-today", filterRplItems("TODAY").length);
+  setText("rpl-kpi-aging", filterRplItems("AGING").length);
 
-  document.getElementById("rpl-kpi-all").textContent = String(allCount);
-  document.getElementById("rpl-kpi-transit").textContent = String(transitCount);
-  document.getElementById("rpl-kpi-today").textContent = String(todayCount);
-  document.getElementById("rpl-kpi-aging").textContent = String(agingCount);
-
-  document.getElementById("rpl-history-table").innerHTML = `
-    <table><thead><tr><th>Waktu</th><th>Pemohon</th><th>Unit</th><th>Prioritas</th><th>Item</th></tr></thead>
+  const el = byId("rpl-history-table");
+  if (el) {
+    el.innerHTML = `<table><thead><tr><th>Waktu</th><th>Pemohon</th><th>Unit</th><th>Prioritas</th><th>Item</th></tr></thead>
     <tbody>${
       state.rplHistory
         .map(
@@ -327,9 +354,11 @@ function renderRplDashboard() {
         )
         .join("") || `<tr><td colspan="5">Belum ada riwayat request RPL.</td></tr>`
     }</tbody></table>`;
+  }
 }
 
 function openRplKpiModal(mode) {
+  if (!state.user || !isRouteAllowed(state.user.role, "rpl-dashboard")) return;
   const labels = {
     ALL: "Semua Item RPL",
     TRANSIT: "Part Transit",
@@ -337,39 +366,45 @@ function openRplKpiModal(mode) {
     AGING: "Aging > 3 Hari"
   };
   const items = filterRplItems(mode);
-  document.getElementById("rpl-modal-title").textContent = `${labels[mode] || "Detail RPL"} (${items.length})`;
-  document.getElementById("rpl-modal-body").innerHTML = items.length
-    ? `<table><thead><tr><th>Part</th><th>Nama</th><th>Unit</th><th>Rak</th><th>Aksi</th></tr></thead>
-      <tbody>${items
-        .map(
-          (item) => `<tr>
-            <td>${escapeHtml(item.part_number)}</td>
-            <td>${escapeHtml(item.nama_part)}</td>
-            <td>${escapeHtml(item.unit_model || "-")}</td>
-            <td>${escapeHtml(item.lokasi_rak || "-")}</td>
-            <td><button type="button" class="btn btn-sm btn-primary" data-modal-add="${escapeHtml(item.id)}">+ Keranjang</button></td>
-          </tr>`
-        )
-        .join("")}</tbody></table>`
-    : `<p class="muted">Tidak ada item pada kategori ini.</p>`;
-
-  document.getElementById("rpl-kpi-modal").hidden = false;
+  setText("rpl-modal-title", `${labels[mode] || "Detail RPL"} (${items.length})`);
+  const body = byId("rpl-modal-body");
+  if (body) {
+    body.innerHTML = items.length
+      ? `<table><thead><tr><th>Part</th><th>Nama</th><th>Unit</th><th>Rak</th><th>Aksi</th></tr></thead>
+        <tbody>${items
+          .map(
+            (item) => `<tr>
+              <td>${escapeHtml(item.part_number)}</td>
+              <td>${escapeHtml(item.nama_part)}</td>
+              <td>${escapeHtml(item.unit_model || "-")}</td>
+              <td>${escapeHtml(item.lokasi_rak || "-")}</td>
+              <td><button type="button" class="btn btn-sm btn-primary" data-modal-add="${escapeHtml(item.id)}">+ Keranjang</button></td>
+            </tr>`
+          )
+          .join("")}</tbody></table>`
+      : `<p class="muted">Tidak ada item pada kategori ini.</p>`;
+  }
+  const modal = byId("rpl-kpi-modal");
+  if (modal) modal.hidden = false;
 }
 
 function renderRplCatalog() {
-  const unitSelect = document.getElementById("rpl-unit-filter");
-  const units = [...new Set(state.rplCatalog.map((i) => i.unit_model).filter(Boolean))];
-  unitSelect.innerHTML =
-    `<option value="">Semua Unit</option>` +
-    units.map((u) => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join("");
-  unitSelect.value = state.rplUnitFilter;
+  const unitSelect = byId("rpl-unit-filter");
+  if (unitSelect) {
+    const units = [...new Set(state.rplCatalog.map((i) => i.unit_model).filter(Boolean))];
+    unitSelect.innerHTML =
+      `<option value="">Semua Unit</option>` +
+      units.map((u) => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join("");
+    unitSelect.value = state.rplUnitFilter;
+  }
 
   document.querySelectorAll("#rpl-chip-filters .chip").forEach((chip) => {
     chip.classList.toggle("active", chip.dataset.rplFilter === state.rplFilter);
   });
 
   const items = filterRplItems(state.rplFilter, state.rplSearch, state.rplUnitFilter);
-  const grid = document.getElementById("rpl-catalog-grid");
+  const grid = byId("rpl-catalog-grid");
+  if (!grid) return;
 
   if (!items.length) {
     grid.innerHTML = `<div class="card"><p class="muted">Tidak ada item RPL yang cocok dengan filter.</p></div>`;
@@ -410,12 +445,13 @@ function renderRplCatalog() {
 }
 
 function renderRplCart() {
-  const reqInput = document.getElementById("rpl-requester");
+  const reqInput = byId("rpl-requester");
   if (reqInput && state.user) {
-    reqInput.value = `${state.user.full_name} (${state.user.role})`;
+    reqInput.value = `${state.user.full_name} (${normalizeRole(state.user.role)})`;
   }
 
-  const container = document.getElementById("rpl-cart-items");
+  const container = byId("rpl-cart-items");
+  if (!container) return;
   if (!state.rplCart.length) {
     container.innerHTML = `<p class="muted">Keranjang masih kosong. Pilih barang dari Katalog Barang RPL.</p>`;
     return;
@@ -440,7 +476,7 @@ function renderRplCart() {
 }
 
 function renderUsersTable() {
-  if (normalizeRole(state.user?.role) !== "SUPERVISOR") return;
+  if (!state.user || normalizeRole(state.user.role) !== "SUPERVISOR") return;
   const tbody = state.users
     .map(
       (u) => `<tr>
@@ -455,9 +491,11 @@ function renderUsersTable() {
       </tr>`
     )
     .join("");
-  document.getElementById("users-table").innerHTML = `
-    <table><thead><tr><th>Username</th><th>Nama</th><th>Role</th><th>Status</th><th>Aksi</th></tr></thead>
+  const el = byId("users-table");
+  if (el) {
+    el.innerHTML = `<table><thead><tr><th>Username</th><th>Nama</th><th>Role</th><th>Status</th><th>Aksi</th></tr></thead>
     <tbody>${tbody || `<tr><td colspan="5">Belum ada data akun.</td></tr>`}</tbody></table>`;
+  }
 }
 
 function buildWhatsappMessage(entry) {
@@ -476,9 +514,7 @@ function buildWhatsappMessage(entry) {
 }
 
 async function syncAllData() {
-  const statusEl = document.getElementById("sync-status");
-  if (statusEl) statusEl.textContent = "Menyinkronkan...";
-
+  setText("sync-status", "Menyinkronkan...");
   const [mainData, catalog, history] = await Promise.all([
     DB.fetchMainWarehouseData(),
     DB.fetchRplCatalog(),
@@ -492,7 +528,8 @@ async function syncAllData() {
   state.rplCatalog = catalog;
   state.rplHistory = history;
 
-  if (statusEl) statusEl.textContent = `Sync ${new Date().toLocaleTimeString("id-ID")}`;
+  const modeLabel = DB.isConnected ? "Sync" : "Offline/Cache";
+  setText("sync-status", `${modeLabel} ${new Date().toLocaleTimeString("id-ID")}`);
   renderActiveRouteView();
 }
 
@@ -505,41 +542,50 @@ function escapeHtml(str) {
 }
 
 function bindEvents() {
-  document.getElementById("login-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const errEl = document.getElementById("login-error");
-    errEl.hidden = true;
-    const username = document.getElementById("login-username").value;
-    const password = document.getElementById("login-password").value;
+  closeAllModals();
+  if (byId("app-shell")) byId("app-shell").hidden = true;
+  if (byId("login-screen")) byId("login-screen").hidden = false;
 
+  byId("login-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errEl = byId("login-error");
+    if (errEl) errEl.hidden = true;
+
+    const username = byId("login-username")?.value || "";
+    const password = byId("login-password")?.value || "";
     const user = await DB.authenticateUser(username, password);
+
     if (!user) {
-      errEl.textContent = "Username, password, atau status akun tidak valid.";
-      errEl.hidden = false;
+      if (errEl) {
+        errEl.textContent = "Username, password, atau status akun tidak valid.";
+        errEl.hidden = false;
+      }
       return;
     }
 
     state.user = user;
     state.rplCart = DB.getCart();
-    document.getElementById("login-screen").hidden = true;
-    document.getElementById("app-shell").hidden = false;
-    document.getElementById("session-user-info").textContent = `${user.full_name} • ${normalizeRole(user.role)}`;
+    closeAllModals();
+    if (byId("login-screen")) byId("login-screen").hidden = true;
+    if (byId("app-shell")) byId("app-shell").hidden = false;
+    setText("session-user-info", `${user.full_name} • ${normalizeRole(user.role)}`);
 
     await syncAllData();
     const hashRoute = window.location.hash.replace("#", "");
     navigateTo(hashRoute || getDefaultRouteForRole(user.role));
   });
 
-  document.getElementById("btn-logout").addEventListener("click", () => {
+  byId("btn-logout")?.addEventListener("click", () => {
     state.user = null;
-    document.getElementById("app-shell").hidden = true;
-    document.getElementById("login-screen").hidden = false;
-    document.getElementById("login-form").reset();
+    closeAllModals();
+    if (byId("app-shell")) byId("app-shell").hidden = true;
+    if (byId("login-screen")) byId("login-screen").hidden = false;
+    byId("login-form")?.reset();
   });
 
-  document.getElementById("btn-sync").addEventListener("click", syncAllData);
-  document.getElementById("btn-toggle-sidebar").addEventListener("click", () => {
-    document.getElementById("sidebar").classList.toggle("open");
+  byId("btn-sync")?.addEventListener("click", syncAllData);
+  byId("btn-toggle-sidebar")?.addEventListener("click", () => {
+    byId("sidebar")?.classList.toggle("open");
   });
 
   document.querySelectorAll("#sidebar-nav .nav-item").forEach((btn) => {
@@ -547,37 +593,42 @@ function bindEvents() {
   });
 
   document.addEventListener("click", (e) => {
-    const jump = e.target.closest("[data-route-jump]");
+    if (!state.user) return;
+    const target = e.target instanceof Element ? e.target : null;
+    if (!target) return;
+
+    const jump = target.closest("[data-route-jump]");
     if (jump) navigateTo(jump.dataset.routeJump);
 
-    const kpiBtn = e.target.closest("[data-rpl-kpi]");
+    const kpiBtn = target.closest("[data-rpl-kpi]");
     if (kpiBtn) openRplKpiModal(kpiBtn.dataset.rplKpi);
 
-    const closeModal = e.target.closest("[data-close-modal]");
+    const closeModal = target.closest("[data-close-modal]");
     if (closeModal) {
-      document.getElementById(closeModal.dataset.closeModal).hidden = true;
+      const m = byId(closeModal.dataset.closeModal);
+      if (m) m.hidden = true;
     }
 
-    const chip = e.target.closest("#rpl-chip-filters .chip");
+    const chip = target.closest("#rpl-chip-filters .chip");
     if (chip) {
       state.rplFilter = chip.dataset.rplFilter;
       renderRplCatalog();
     }
 
-    const addBtn = e.target.closest("[data-add-cart]");
+    const addBtn = target.closest("[data-add-cart]");
     if (addBtn) {
       const id = addBtn.dataset.addCart;
       const qtyInput = document.querySelector(`[data-qty-id="${id}"]`);
       addToCart(id, Number(qtyInput?.value || 1));
     }
 
-    const modalAdd = e.target.closest("[data-modal-add]");
+    const modalAdd = target.closest("[data-modal-add]");
     if (modalAdd) {
       addToCart(modalAdd.dataset.modalAdd, 1);
       renderRplCart();
     }
 
-    const removeCart = e.target.closest("[data-remove-cart]");
+    const removeCart = target.closest("[data-remove-cart]");
     if (removeCart) {
       const idx = Number(removeCart.dataset.removeCart);
       state.rplCart.splice(idx, 1);
@@ -586,35 +637,41 @@ function bindEvents() {
       updateCartBadges();
     }
 
-    const editUserBtn = e.target.closest("[data-edit-user]");
-    if (editUserBtn && normalizeRole(state.user?.role) === "SUPERVISOR") {
+    const editUserBtn = target.closest("[data-edit-user]");
+    if (editUserBtn && normalizeRole(state.user.role) === "SUPERVISOR") {
       const u = state.users.find((x) => String(x.id) === String(editUserBtn.dataset.editUser));
       if (u) {
-        document.getElementById("user-id").value = u.id;
-        document.getElementById("user-username").value = u.username;
-        document.getElementById("user-fullname").value = u.full_name || "";
-        document.getElementById("user-role").value = normalizeRole(u.role);
-        document.getElementById("user-active").value = String(u.is_active !== false);
+        byId("user-id").value = u.id;
+        byId("user-username").value = u.username;
+        byId("user-fullname").value = u.full_name || "";
+        byId("user-role").value = normalizeRole(u.role);
+        byId("user-active").value = String(u.is_active !== false);
       }
     }
 
-    const delUserBtn = e.target.closest("[data-del-user]");
-    if (delUserBtn && normalizeRole(state.user?.role) === "SUPERVISOR") {
-      const id = delUserBtn.dataset.delUser;
-      DB.deleteUserRpc(id).then((res) => {
+    const delUserBtn = target.closest("[data-del-user]");
+    if (delUserBtn && normalizeRole(state.user.role) === "SUPERVISOR") {
+      DB.deleteUserRpc(delUserBtn.dataset.delUser).then((res) => {
         if (!res.ok) return alert(res.error);
         syncAllData();
       });
     }
   });
 
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeAllModals();
+  });
+
   document.addEventListener("change", (e) => {
-    const qtyDraft = e.target.closest("[data-qty-id]");
+    const target = e.target instanceof Element ? e.target : null;
+    if (!target) return;
+
+    const qtyDraft = target.closest("[data-qty-id]");
     if (qtyDraft) {
       state.rplQtyDraft[qtyDraft.dataset.qtyId] = Math.max(1, Number(qtyDraft.value) || 1);
     }
 
-    const cartQty = e.target.closest("[data-cart-idx]");
+    const cartQty = target.closest("[data-cart-idx]");
     if (cartQty) {
       const idx = Number(cartQty.dataset.cartIdx);
       if (state.rplCart[idx]) {
@@ -625,26 +682,27 @@ function bindEvents() {
     }
   });
 
-  document.getElementById("rpl-search").addEventListener("input", (e) => {
+  byId("rpl-search")?.addEventListener("input", (e) => {
     state.rplSearch = e.target.value;
     renderRplCatalog();
   });
-  document.getElementById("rpl-unit-filter").addEventListener("change", (e) => {
+  byId("rpl-unit-filter")?.addEventListener("change", (e) => {
     state.rplUnitFilter = e.target.value;
     renderRplCatalog();
   });
-  document.getElementById("daily-search").addEventListener("input", renderDailyStock);
-  document.getElementById("master-search").addEventListener("input", renderMasterBarang);
+  byId("daily-search")?.addEventListener("input", renderDailyStock);
+  byId("master-search")?.addEventListener("input", renderMasterBarang);
 
-  document.getElementById("btn-clear-cart").addEventListener("click", () => {
+  byId("btn-clear-cart")?.addEventListener("click", () => {
     state.rplCart = [];
     DB.saveCart([]);
     renderRplCart();
     updateCartBadges();
   });
 
-  document.getElementById("rpl-checkout-form").addEventListener("submit", async (e) => {
+  byId("rpl-checkout-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (!state.user || !isRouteAllowed(state.user.role, "rpl-cart")) return;
     if (!state.rplCart.length) {
       alert("Keranjang request masih kosong.");
       return;
@@ -653,11 +711,11 @@ function bindEvents() {
     const entry = {
       id: `req-${Date.now()}`,
       created_at: new Date().toISOString(),
-      requester: document.getElementById("rpl-requester").value,
-      requester_username: state.user?.username || "",
-      unit_code: document.getElementById("rpl-unit-code").value.trim(),
-      priority: document.getElementById("rpl-priority").value,
-      notes: document.getElementById("rpl-notes").value.trim(),
+      requester: byId("rpl-requester")?.value || state.user.full_name,
+      requester_username: state.user.username || "",
+      unit_code: (byId("rpl-unit-code")?.value || "").trim(),
+      priority: byId("rpl-priority")?.value || "NORMAL",
+      notes: (byId("rpl-notes")?.value || "").trim(),
       items: state.rplCart.map((i) => ({ ...i }))
     };
 
@@ -673,17 +731,17 @@ function bindEvents() {
     navigateTo("rpl-dashboard");
   });
 
-  document.getElementById("trx-form").addEventListener("submit", async (e) => {
+  byId("trx-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!isRouteAllowed(state.user?.role, "transaksi")) return;
+    if (!state.user || !isRouteAllowed(state.user.role, "transaksi")) return;
     const fd = new FormData(e.target);
     const payload = {
-      part_number: String(fd.get("part_number")).trim(),
-      nama_barang: String(fd.get("nama_barang")).trim(),
-      jenis: String(fd.get("jenis")),
-      qty: Number(fd.get("qty")),
+      part_number: String(fd.get("part_number") || "").trim(),
+      nama_barang: String(fd.get("nama_barang") || "").trim(),
+      jenis: String(fd.get("jenis") || "IN"),
+      qty: Number(fd.get("qty") || 0),
       unit_code: String(fd.get("unit_code") || "").trim(),
-      created_by: state.user?.username || "system"
+      created_by: state.user.username || "system"
     };
     const res = await DB.insertTransaksi(payload);
     if (!res.ok) return alert(res.error);
@@ -691,28 +749,28 @@ function bindEvents() {
     await syncAllData();
   });
 
-  document.getElementById("user-form").addEventListener("submit", async (e) => {
+  byId("user-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (normalizeRole(state.user?.role) !== "SUPERVISOR") return;
+    if (!state.user || normalizeRole(state.user.role) !== "SUPERVISOR") return;
 
     const payload = {
-      id: document.getElementById("user-id").value || null,
-      username: document.getElementById("user-username").value.trim(),
-      full_name: document.getElementById("user-fullname").value.trim(),
-      password: document.getElementById("user-password").value,
-      role: document.getElementById("user-role").value,
-      is_active: document.getElementById("user-active").value === "true"
+      id: byId("user-id")?.value || null,
+      username: (byId("user-username")?.value || "").trim(),
+      full_name: (byId("user-fullname")?.value || "").trim(),
+      password: byId("user-password")?.value || "",
+      role: byId("user-role")?.value || "MEKANIK",
+      is_active: byId("user-active")?.value === "true"
     };
     const res = await DB.upsertUserRpc(payload);
     if (!res.ok) return alert(res.error);
     e.target.reset();
-    document.getElementById("user-id").value = "";
+    byId("user-id").value = "";
     await syncAllData();
   });
 
-  document.getElementById("btn-reset-user-form").addEventListener("click", () => {
-    document.getElementById("user-form").reset();
-    document.getElementById("user-id").value = "";
+  byId("btn-reset-user-form")?.addEventListener("click", () => {
+    byId("user-form")?.reset();
+    if (byId("user-id")) byId("user-id").value = "";
   });
 
   window.addEventListener("hashchange", () => {
