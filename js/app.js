@@ -374,44 +374,12 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // ============================================================================
-// MENU SETTING AKUN & ROLE (KHUSUS SUPERVISOR)
+// MENU SETTING AKUN & ROLE (KHUSUS SUPERVISOR - 100% SINKRON SUPABASE)
 // ============================================================================
 let editingSettingUsername = '';
 
-function getDefaultAccountsList_() {
-  return [
-    { nama: 'Supervisor Site', username: 'supervisor', role: 'SUPERVISOR' },
-    { nama: 'Admin Gudang', username: 'admin', role: 'ADMIN' },
-    { nama: 'Pitstop Tambang', username: 'pitstop', role: 'PITSTOP' }
-  ];
-}
-
 function loadSettingAccounts() {
-  try {
-    const raw = localStorage.getItem(SETTING_ACCOUNTS_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        settingAccountsCache = parsed;
-        return settingAccountsCache;
-      }
-    }
-  } catch (e) {}
-
-  settingAccountsCache = getDefaultAccountsList_();
-  if (currentUser && currentUser.username) {
-    const exists = settingAccountsCache.some(
-      a => String(a.username || '').toLowerCase() === String(currentUser.username || '').toLowerCase()
-    );
-    if (!exists) {
-      settingAccountsCache.unshift({
-        nama: currentUser.nama || currentUser.username,
-        username: currentUser.username,
-        role: String(currentUser.role || 'ADMIN').trim()
-      });
-    }
-  }
-  return settingAccountsCache;
+  return Array.isArray(settingAccountsCache) ? settingAccountsCache : [];
 }
 
 function saveSettingAccountsToStorage(list) {
@@ -422,25 +390,32 @@ function saveSettingAccountsToStorage(list) {
 }
 
 async function syncSettingAccountsFromDb() {
+  const tbody = document.getElementById('settingAccountTableBody');
+  if (tbody) {
+    tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Memuat daftar akun dari Supabase...</td></tr>';
+  }
+
   if (!window.WmsDb || typeof window.WmsDb.listUsers !== 'function') {
-    renderSettingAccountsTable();
+    if (tbody) {
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center text-danger py-3">Error: WmsDb.listUsers belum tersedia di js/db.js.</td></tr>';
+    }
     return;
   }
 
   try {
     const rows = await window.WmsDb.listUsers();
-    if (Array.isArray(rows)) {
-      const normalized = rows.map(r => ({
-        nama: r.nama || '',
-        username: r.username || '',
-        role: String(r.role || '').trim()
-      }));
-      saveSettingAccountsToStorage(normalized);
-    }
-  } catch (err) {
-    console.warn('Gagal sinkronisasi daftar akun dari Supabase:', err);
-  } finally {
+    const normalized = (Array.isArray(rows) ? rows : []).map(r => ({
+      nama: r.nama || '',
+      username: r.username || '',
+      role: String(r.role || '').trim()
+    }));
+    saveSettingAccountsToStorage(normalized);
     renderSettingAccountsTable();
+  } catch (err) {
+    console.error('Gagal syncSettingAccountsFromDb:', err);
+    if (tbody) {
+      tbody.innerHTML = `<tr><td colspan="4" class="text-center text-danger py-3">Gagal memuat akun dari Supabase: ${escapeHtml(err.message || String(err))}</td></tr>`;
+    }
   }
 }
 
@@ -448,10 +423,7 @@ function renderSettingAccountsTable() {
   const tbody = document.getElementById('settingAccountTableBody');
   if (!tbody) return;
 
-  const list = Array.isArray(settingAccountsCache) && settingAccountsCache.length > 0
-    ? settingAccountsCache
-    : loadSettingAccounts();
-
+  const list = Array.isArray(settingAccountsCache) ? settingAccountsCache : [];
   tbody.innerHTML = list.length
     ? list.map((acc, idx) => `
         <tr>
@@ -468,7 +440,7 @@ function renderSettingAccountsTable() {
           </td>
         </tr>
       `).join('')
-    : '<tr><td colspan="4" class="text-center text-muted py-3">Belum ada akun terdaftar.</td></tr>';
+    : '<tr><td colspan="4" class="text-center text-muted py-3">Belum ada akun terdaftar di Supabase.</td></tr>';
 }
 
 function resetSettingAccountForm() {
@@ -497,17 +469,36 @@ function editSettingAccount(index) {
   if (usernameInput) usernameInput.readOnly = true;
 }
 
-function deleteSettingAccount(index) {
+async function deleteSettingAccount(index) {
   if (!isSupervisorRole(currentUser)) {
     return alert('Akses ditolak: menu Setting hanya untuk Supervisor.');
   }
   const acc = settingAccountsCache[index];
-  if (!acc) return;
-  if (!confirm(`Hapus akun "${acc.username}"? (Catatan: hapus permanen tetap dilakukan di Supabase jika belum ada RPC hapus user.)`)) return;
+  if (!acc || !acc.username) return;
 
-  const nextList = settingAccountsCache.filter((_, i) => i !== index);
-  saveSettingAccountsToStorage(nextList);
-  renderSettingAccountsTable();
+  if (
+    currentUser &&
+    String(currentUser.username || '').toLowerCase() === String(acc.username || '').toLowerCase()
+  ) {
+    return alert('Tidak bisa menghapus akun yang sedang dipakai login.');
+  }
+
+  if (!confirm(`Hapus permanen akun "${acc.username}" dari Supabase?`)) return;
+
+  try {
+    if (!window.WmsDb || typeof window.WmsDb.deleteUser !== 'function') {
+      return alert('Fungsi WmsDb.deleteUser belum tersedia di js/db.js.');
+    }
+    const res = await window.WmsDb.deleteUser(acc.username);
+    if (!res || res.success === false) {
+      return alert((res && res.message) || 'Gagal menghapus akun di Supabase.');
+    }
+
+    await syncSettingAccountsFromDb();
+    alert(`Akun "${acc.username}" berhasil dihapus dari Supabase.`);
+  } catch (err) {
+    showAppError(err);
+  }
 }
 
 async function handleSaveSettingAccount(e) {
@@ -539,12 +530,9 @@ async function handleSaveSettingAccount(e) {
   }
 
   try {
-    let apiRes;
-    if (isEditMode) {
-      apiRes = await window.WmsDb.updateUser({ username, nama, role, password });
-    } else {
-      apiRes = await window.WmsDb.createUser({ username, nama, role, password });
-    }
+    const apiRes = isEditMode
+      ? await window.WmsDb.updateUser({ username, nama, role, password })
+      : await window.WmsDb.createUser({ username, nama, role, password });
 
     if (!apiRes || apiRes.success === false) {
       const msg = (apiRes && apiRes.message) || 'Gagal menyimpan akun ke Supabase.';

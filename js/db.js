@@ -235,7 +235,7 @@
       return data;
     },
 
-    async listUsers() {
+        async listUsers() {
       const { data, error } = await supabaseClient.rpc('wms_list_users');
       if (error) throw new Error(error.message);
       return Array.isArray(data) ? data : [];
@@ -251,7 +251,6 @@
       if (!username || !nama || !role || !password) {
         return { success: false, message: 'Username, nama, role, dan password wajib diisi.' };
       }
-
       if (password.length < 6) {
         return { success: false, message: 'Password minimal 6 karakter.' };
       }
@@ -263,15 +262,11 @@
         p_password: password
       });
 
-      if (error) {
-        return { success: false, message: error.message };
-      }
-
+      if (error) return { success: false, message: error.message };
       const rows = Array.isArray(data) ? data : (data ? [data] : []);
       if (rows.length === 0) {
         return { success: false, message: 'User tidak tersimpan (kemungkinan username sudah ada).' };
       }
-
       return { success: true, data: rows[0], rows };
     },
 
@@ -285,7 +280,6 @@
       if (!username || !nama || !role) {
         return { success: false, message: 'Username, nama, dan role wajib diisi.' };
       }
-
       if (password && password.length < 6) {
         return { success: false, message: 'Password baru minimal 6 karakter.' };
       }
@@ -297,61 +291,30 @@
         p_password: password
       });
 
-      if (error) {
-        return { success: false, message: error.message };
-      }
-
+      if (error) return { success: false, message: error.message };
       const rows = Array.isArray(data) ? data : (data ? [data] : []);
       if (rows.length === 0) {
         return { success: false, message: `User "${username}" tidak ditemukan di app_users.` };
       }
-
       return { success: true, data: rows[0], rows };
     },
 
     async deleteUser(username) {
       const u = String(username || '').trim();
-      if (!u) {
-        return { success: false, message: 'Username wajib diisi.' };
-      }
+      if (!u) return { success: false, message: 'Username wajib diisi.' };
 
       const { data, error } = await supabaseClient.rpc('wms_delete_user', {
         p_username: u
       });
 
-      if (error) {
-        return { success: false, message: error.message };
-      }
-
+      if (error) return { success: false, message: error.message };
       const rows = Array.isArray(data) ? data : (data ? [data] : []);
       if (rows.length === 0) {
         return { success: false, message: `User "${u}" tidak ditemukan di app_users.` };
       }
-
       return { success: true, data: rows };
     },
 
-    async getAllMasterBarang() {
-      const pageSize = 1000;
-      let from = 0;
-      const allRows = [];
-
-      while (true) {
-        const { data, error } = await supabaseClient
-          .from(TABLES.MASTER)
-          .select('*')
-          .order('part_number', { ascending: true })
-          .range(from, from + pageSize - 1);
-
-        if (error) throw new Error(error.message);
-        const batch = data || [];
-        allRows.push(...batch);
-        if (batch.length < pageSize) break;
-        from += pageSize;
-      }
-
-      return allRows.map((r, i) => mapMasterRow(r, i));
-    },
 
 
     async saveMasterBarang(formObj) {
