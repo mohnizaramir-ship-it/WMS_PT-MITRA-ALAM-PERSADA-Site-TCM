@@ -1,5 +1,5 @@
 (function initRplModule() {
-  const RPL_WA_NUMBER = (window.APP_CONFIG && window.APP_CONFIG.RPL_WA_NUMBER) || '6281234567890';
+  const RPL_WA_NUMBER = (window.APP_CONFIG && window.APP_CONFIG.RPL_WA_NUMBER) || '6282358046559';
   const RPL_LOCAL_REQ_KEY = 'wms_map_tcm_rpl_requests_v1';
   const RPL_LOCAL_CART_KEY = 'wms_map_tcm_rpl_cart_v1';
 

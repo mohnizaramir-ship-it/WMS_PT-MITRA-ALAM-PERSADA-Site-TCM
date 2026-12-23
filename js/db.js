@@ -316,6 +316,14 @@
       return allRows.map((r, i) => mapMasterRow(r, i));
     },
 
+    async getRplCatalog() {
+      const list = await this.getAllMasterBarang();
+      return list.map(item => ({
+        ...item,
+        stockAvailable: Math.max(0, Number(item.stock) || 0)
+      }));
+    },
+
     async saveMasterBarang(formObj) {
       const pn = normalizePartNumber_(formObj.partNumber);
       if (!pn) return { success: false, message: 'Part Number wajib diisi!' };
@@ -680,6 +688,34 @@
       return data;
     },
 
+    async submitRplRequest(payload) {
+      const p = payload || {};
+      const items = Array.isArray(p.items) ? p.items : [];
+      if (items.length === 0) {
+        return { success: false, message: 'Keranjang RPL masih kosong.' };
+      }
+      return this.submitTransaction({
+        tipe: 'RPL_REQUEST',
+        source: 'RPL_PORTAL',
+        kepada: String(p.unit || p.kepada || 'Gudang Site TCM').trim(),
+        unit: String(p.unit || '').trim(),
+        noLambung: String(p.noLambung || p.unit || '').trim(),
+        karyawan: String(p.mekanik || p.karyawan || '').trim(),
+        keterangan: String(p.keterangan || '[RPL] Permintaan sparepart').trim(),
+        user: String(p.user || 'RPL').trim(),
+        items: items.map(it => ({
+          partNumber: it.partNumber,
+          namaPart: it.namaPart,
+          lokasi: it.lokasi || '-',
+          satuan: it.satuan || 'Pcs',
+          qty: Math.max(1, Number(it.qty) || 1),
+          qtyDiterima: 0,
+          selisihManual: '',
+          keteranganItem: String(p.keterangan || '[RPL] Permintaan sparepart').trim()
+        }))
+      });
+    },
+
     async submitStockOpname(payload) {
       const { data, error } = await supabaseClient.rpc('submit_wms_stock_opname', {
         p_payload: payload
@@ -720,6 +756,8 @@
           r.part_number,
           r.nama_part,
           r.lokasi,
+          r.no_lambung,
+          r.unit,
           r.keterangan_ref,
           r.user_nama
         ].some(val => String(val || '').toLowerCase().includes(kw));
@@ -738,6 +776,8 @@
           partNumber: r.part_number,
           namaPart: r.nama_part,
           lokasi: r.lokasi,
+          noLambung: r.no_lambung || r.unit || '',
+          unit: r.unit || r.no_lambung || '',
           qty: Number(r.qty) || 0,
           qtyDiterima: r.qty_diterima === null || r.qty_diterima === undefined ? '' : (Number(r.qty_diterima) || 0),
           selisihTerima: r.selisih_terima === null || r.selisih_terima === undefined ? '' : r.selisih_terima,
