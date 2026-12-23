@@ -235,7 +235,13 @@
       return data;
     },
 
-        async createUser(payload) {
+    async listUsers() {
+      const { data, error } = await supabaseClient.rpc('wms_list_users');
+      if (error) throw new Error(error.message);
+      return Array.isArray(data) ? data : [];
+    },
+
+    async createUser(payload) {
       const p = payload || {};
       const username = String(p.username || '').trim();
       const nama = String(p.nama || '').trim();
@@ -269,6 +275,61 @@
       return { success: true, data: rows[0], rows };
     },
 
+    async updateUser(payload) {
+      const p = payload || {};
+      const username = String(p.username || '').trim();
+      const nama = String(p.nama || '').trim();
+      const role = String(p.role || '').trim();
+      const password = String(p.password || '');
+
+      if (!username || !nama || !role) {
+        return { success: false, message: 'Username, nama, dan role wajib diisi.' };
+      }
+
+      if (password && password.length < 6) {
+        return { success: false, message: 'Password baru minimal 6 karakter.' };
+      }
+
+      const { data, error } = await supabaseClient.rpc('wms_update_user', {
+        p_username: username,
+        p_nama: nama,
+        p_role: role,
+        p_password: password
+      });
+
+      if (error) {
+        return { success: false, message: error.message };
+      }
+
+      const rows = Array.isArray(data) ? data : (data ? [data] : []);
+      if (rows.length === 0) {
+        return { success: false, message: `User "${username}" tidak ditemukan di app_users.` };
+      }
+
+      return { success: true, data: rows[0], rows };
+    },
+
+    async deleteUser(username) {
+      const u = String(username || '').trim();
+      if (!u) {
+        return { success: false, message: 'Username wajib diisi.' };
+      }
+
+      const { data, error } = await supabaseClient.rpc('wms_delete_user', {
+        p_username: u
+      });
+
+      if (error) {
+        return { success: false, message: error.message };
+      }
+
+      const rows = Array.isArray(data) ? data : (data ? [data] : []);
+      if (rows.length === 0) {
+        return { success: false, message: `User "${u}" tidak ditemukan di app_users.` };
+      }
+
+      return { success: true, data: rows };
+    },
 
     async getAllMasterBarang() {
       const pageSize = 1000;
@@ -291,6 +352,7 @@
 
       return allRows.map((r, i) => mapMasterRow(r, i));
     },
+
 
     async saveMasterBarang(formObj) {
       const pn = normalizePartNumber_(formObj.partNumber);
