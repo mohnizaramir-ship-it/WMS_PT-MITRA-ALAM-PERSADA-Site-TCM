@@ -16,6 +16,138 @@
   <link href="./css/style.css" rel="stylesheet">
 
   <style>
+    :root {
+      --wms-amber: #f5b427;
+      --wms-amber-hover: #f59e0b;
+    }
+
+    .login-split-shell {
+      width: 100%;
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+    }
+    .login-visual-pane {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 40px 44px;
+      color: #ffffff;
+    }
+    .login-headline-desktop {
+      font-size: clamp(2rem, 3.1vw, 2.9rem);
+      font-weight: 800;
+      line-height: 1.12;
+    }
+    .login-headline-accent { color: var(--wms-amber); }
+    .login-mobile-brand { display: none; }
+    .iso-stage {
+      position: relative;
+      width: 100%;
+      max-width: 500px;
+      height: 290px;
+      margin: 12px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .iso-platform {
+      width: 310px;
+      height: 165px;
+      border: 2px solid rgba(147, 197, 253, 0.55);
+      background: rgba(37, 99, 235, 0.16);
+      transform: rotateX(55deg) rotateZ(-45deg);
+    }
+    .iso-box {
+      position: absolute;
+      width: 74px;
+      height: 74px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 18px 30px rgba(2, 6, 23, 0.45);
+    }
+    .iso-box-peach {
+      left: 16%;
+      top: 22%;
+      background: linear-gradient(135deg, #fed7aa, #f4a261);
+      color: #7c2d12;
+      animation: wmsFloatA 3.8s ease-in-out infinite;
+    }
+    .iso-box-blue {
+      right: 17%;
+      top: 16%;
+      background: linear-gradient(135deg, #93c5fd, #3b82f6);
+      color: #0f172a;
+      animation: wmsFloatB 4.2s ease-in-out infinite;
+    }
+    @keyframes wmsFloatA {
+      0%, 100% { transform: translateY(0px) rotate(-6deg); }
+      50% { transform: translateY(-14px) rotate(-2deg); }
+    }
+    @keyframes wmsFloatB {
+      0%, 100% { transform: translateY(-8px) rotate(6deg); }
+      50% { transform: translateY(10px) rotate(2deg); }
+    }
+    .login-form-pane {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .login-wrapper .login-pill-btn {
+      background-color: var(--wms-amber) !important;
+      color: #0f172a !important;
+    }
+    .login-wrapper .login-pill-btn:hover {
+      background-color: var(--wms-amber-hover) !important;
+    }
+    .wms-hero-banner {
+      background: linear-gradient(112deg, #163796 0%, #2563eb 62%, #1d4ed8 100%);
+      border-radius: 22px;
+      padding: 22px 26px;
+      color: #ffffff;
+      box-shadow: 0 14px 32px rgba(23, 55, 150, 0.16);
+    }
+    .wms-hero-pill {
+      display: inline-block;
+      background: var(--wms-amber);
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 0.8rem;
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-top: 10px;
+    }
+    .wms-hero-cubes {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: wmsFloatA 4.2s ease-in-out infinite;
+    }
+    .wms-cube-chip {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      box-shadow: 0 10px 20px rgba(2, 6, 23, 0.25);
+    }
+    @media (max-width: 991.98px) {
+      .login-split-shell { grid-template-columns: 1fr; padding: 18px 12px 28px; gap: 10px; }
+      .login-visual-pane { padding: 10px 8px 4px; align-items: center; text-align: center; }
+      .login-desktop-header { display: none; }
+      .login-mobile-brand { display: block; margin-bottom: 6px; }
+      .iso-stage { height: 185px; max-width: 330px; }
+      .iso-platform { width: 215px; height: 115px; }
+      .iso-box { width: 56px; height: 56px; }
+      .login-mobile-tagline { font-size: 1.4rem; font-weight: 800; line-height: 1.2; }
+      .login-form-pane { padding: 0; }
+    }
+
     .daily-sheet-wrapper { background: #ffffff; border: 2px solid #111827; border-radius: 6px; overflow: hidden; }
     .daily-sheet-top-banner { background: #ffff00; color: #000000; font-weight: 800; text-align: center; padding: 6px 10px; border-bottom: 2px solid #111827; font-size: 0.9rem; letter-spacing: 0.3px; text-transform: uppercase; }
     .daily-excel-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; color: #111827; }
@@ -85,39 +217,80 @@
 <body>
 
 <div id="loginSection" class="login-wrapper">
-  <div class="login-card">
-    <div class="text-center mb-4">
-      <img id="loginBrandLogo" src="./icons/icon-192.png" alt="Logo PT Mitra Alam Persada" class="brand-logo-login mb-3" onerror="this.style.display='none'">
-      <h4 class="fw-bold mt-1 mb-1 text-white">PT MITRA ALAM PERSADA</h4>
-      <div class="login-subtitle">WMS LOGISTICS • SITE TCM</div>
-      <div class="login-site-pill mt-2"><i class="bi bi-geo-alt-fill me-1"></i> Kutai Barat, Site TCM</div>
+  <div class="login-split-shell">
+    <div class="login-visual-pane">
+      <div class="login-desktop-header">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <img src="./icons/icon-192.png" alt="Logo PT Mitra Alam Persada" class="brand-logo-login" onerror="this.style.display='none'">
+          <div>
+            <div class="fw-bold fs-5 lh-sm">PT Mitra Alam Persada</div>
+            <div class="small text-white-50">Sistem Logistik &amp; Inventori Gudang &bull; Site TCM</div>
+          </div>
+        </div>
+        <h1 class="login-headline-desktop mb-0">
+          Dari gudang,<br>
+          <span class="login-headline-accent">untuk kelancaran site.</span>
+        </h1>
+      </div>
+
+      <div class="login-mobile-brand text-center">
+        <img id="loginBrandLogo" src="./icons/icon-192.png" alt="Logo PT Mitra Alam Persada" class="brand-logo-login mb-2" onerror="this.style.display='none'">
+        <div class="fw-bold fs-5 text-white">PT Mitra Alam Persada</div>
+        <div class="login-subtitle">WMS LOGISTICS &bull; SITE TCM</div>
+      </div>
+
+      <div class="iso-stage" aria-hidden="true">
+        <div class="iso-box iso-box-peach"><i class="bi bi-box-seam fs-2"></i></div>
+        <div class="iso-platform"></div>
+        <div class="iso-box iso-box-blue"><i class="bi bi-truck fs-2"></i></div>
+      </div>
+
+      <div class="login-mobile-tagline d-lg-none text-center">
+        Dari gudang,<br>
+        <span class="login-headline-accent">untuk kelancaran site.</span>
+      </div>
+
+      <div class="d-none d-lg-flex justify-content-between align-items-center small text-white-50">
+        <span><i class="bi bi-geo-alt-fill me-1"></i> Kutai Barat, Site TCM</span>
+        <span>WMS Logistics Realtime</span>
+      </div>
     </div>
 
-    <form id="loginForm" onsubmit="handleLogin(event)">
-      <div class="mb-3">
-        <label for="loginUser" class="visually-hidden">Username / ID Karyawan</label>
-        <div class="login-input-wrap">
-          <i class="bi bi-person login-input-icon"></i>
-          <input type="text" id="loginUser" class="form-control login-pill-input" placeholder="Username / ID Karyawan" required autocomplete="username">
+    <div class="login-form-pane">
+      <div class="login-card">
+        <div class="text-center mb-4">
+          <h4 class="fw-bold mt-1 mb-1 text-white">PT MITRA ALAM PERSADA</h4>
+          <div class="login-subtitle">WMS LOGISTICS &bull; SITE TCM</div>
+          <div class="login-site-pill mt-2"><i class="bi bi-geo-alt-fill me-1"></i> Kutai Barat, Site TCM</div>
         </div>
-      </div>
 
-      <div class="mb-4">
-        <label for="loginPass" class="visually-hidden">Password</label>
-        <div class="login-input-wrap position-relative">
-          <i class="bi bi-lock login-input-icon"></i>
-          <input type="password" id="loginPass" class="form-control login-pill-input pe-5" placeholder="Password" required autocomplete="current-password">
-          <button type="button" class="btn-toggle-pass" aria-label="Tampilkan atau sembunyikan password" onclick="toggleLoginPasswordVisibility(this)">
-            <i class="bi bi-eye-fill"></i>
-          </button>
-        </div>
-      </div>
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <div class="mb-3">
+            <label for="loginUser" class="visually-hidden">Username / ID Karyawan</label>
+            <div class="login-input-wrap">
+              <i class="bi bi-person login-input-icon"></i>
+              <input type="text" id="loginUser" class="form-control login-pill-input" placeholder="Username / ID Karyawan" required autocomplete="username">
+            </div>
+          </div>
 
-      <button type="submit" id="btnLogin" class="btn login-pill-btn w-100 fw-bold">MASUK SISTEM <i class="bi bi-arrow-right ms-1"></i></button>
-      <div class="text-center mt-4 pt-2 login-footer-note">
-        <span><i class="bi bi-shield-check me-1"></i> Sistem Logistik &amp; Inventori Gudang • Site TCM</span>
+          <div class="mb-4">
+            <label for="loginPass" class="visually-hidden">Password</label>
+            <div class="login-input-wrap position-relative">
+              <i class="bi bi-lock login-input-icon"></i>
+              <input type="password" id="loginPass" class="form-control login-pill-input pe-5" placeholder="Password" required autocomplete="current-password">
+              <button type="button" class="btn-toggle-pass" aria-label="Tampilkan atau sembunyikan password" onclick="toggleLoginPasswordVisibility(this)">
+                <i class="bi bi-eye-fill"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="btnLogin" class="btn login-pill-btn w-100 fw-bold">MASUK SISTEM <i class="bi bi-arrow-right ms-1"></i></button>
+          <div class="text-center mt-4 pt-2 login-footer-note">
+            <span><i class="bi bi-shield-check me-1"></i> Sistem Logistik &amp; Inventori Gudang &bull; Site TCM</span>
+          </div>
+        </form>
       </div>
-    </form>
+    </div>
   </div>
 </div>
 
@@ -129,7 +302,7 @@
       <button type="button" class="btn btn-mobile-menu btn-sm" onclick="toggleMobileSidebar()"><i class="bi bi-list fs-5"></i></button>
       <div>
         <div id="mobileGreetingTitle" class="fw-bold small text-white lh-1">Halo, LOGISTIK MAP</div>
-        <small id="mobileRoleSubtitle" class="text-white-50">Gudang Induk • Site TCM</small>
+        <small id="mobileRoleSubtitle" class="text-white-50">Gudang Induk &bull; Site TCM</small>
       </div>
     </div>
     <div class="d-flex align-items-center gap-2"><span id="mobileRoleBadge" class="badge mobile-role-pill">ADMIN</span></div>
@@ -151,16 +324,22 @@
       </div>
 
       <nav class="sidebar-menu p-2 flex-grow-1">
-        <div class="sidebar-section-label px-3 py-2">Menu Utama</div>
+        <div class="sidebar-section-label px-3 py-2">UTAMA</div>
         <button id="menu-dashboard" type="button" class="nav-link-custom active" onclick="switchPage('dashboard', this)"><i class="bi bi-house-door"></i> <span>Dashboard</span></button>
         <button id="menu-dailystock" type="button" class="nav-link-custom" onclick="switchPage('dailystock', this)"><i class="bi bi-clipboard-data"></i> <span>Daily Stock</span></button>
         <button id="menu-kasir" type="button" class="nav-link-custom" onclick="switchPage('kasir', this)"><i class="bi bi-cart-check"></i> <span>Transaksi / Kasir</span></button>
+
+        <div class="sidebar-section-label px-3 pt-3 pb-1">BARANG</div>
         <button id="menu-master" type="button" class="nav-link-custom" onclick="switchPage('master', this)"><i class="bi bi-box-seam"></i> <span>Master Barang</span></button>
         <button id="menu-katalog" type="button" class="nav-link-custom" onclick="switchPage('katalog', this)"><i class="bi bi-grid"></i> <span>Katalog Barang</span></button>
         <button id="menu-rpl" type="button" class="nav-link-custom" onclick="switchPage('rpl', this)"><i class="bi bi-bag-check"></i> <span>Katalog &amp; Request RPL</span></button>
+
+        <div class="sidebar-section-label px-3 pt-3 pb-1">KONTROL STOK</div>
         <button id="menu-totalfisik" type="button" class="nav-link-custom" onclick="switchPage('totalfisik', this)"><i class="bi bi-bar-chart"></i> <span>Total Fisik</span></button>
         <button id="menu-alert" type="button" class="nav-link-custom" onclick="openAlertFocus('REORDER_OVER', this)"><i class="bi bi-exclamation-triangle"></i> <span>Alert Stok</span></button>
         <button id="menu-opname" type="button" class="nav-link-custom" onclick="switchPage('opname', this)"><i class="bi bi-clipboard-check"></i> <span>Stock Opname</span></button>
+
+        <div class="sidebar-section-label px-3 pt-3 pb-1">LAINNYA</div>
         <button id="menu-recap" type="button" class="nav-link-custom" onclick="switchPage('recap', this)"><i class="bi bi-journal-text"></i> <span>Rekap Transaksi</span></button>
         <button id="menu-setting" type="button" class="nav-link-custom d-none" onclick="switchPage('setting', this)"><i class="bi bi-gear"></i> <span>Setting Akun &amp; Role</span></button>
 
@@ -178,9 +357,19 @@
 
     <main class="col-lg-10 main-content main-content-col p-3 p-md-4">
       <section id="page-dashboard" class="app-page">
-        <div class="mb-3">
-          <h4 class="fw-bold text-dark mb-1">General Report &amp; Dashboard Gudang</h4>
-          <div id="dashboardRoleNote" class="text-muted small">Ringkasan stok &amp; pergerakan barang PT Mitra Alam Persada</div>
+        <div class="wms-hero-banner mb-3">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+              <h4 class="fw-bold text-white mb-1">General Report &amp; Dashboard Gudang</h4>
+              <div id="dashboardRoleNote" class="text-white-50 small">Ringkasan stok &amp; pergerakan barang PT Mitra Alam Persada</div>
+              <span class="wms-hero-pill">Dari gudang, untuk kelancaran site.</span>
+            </div>
+            <div class="wms-hero-cubes d-none d-sm-flex" aria-hidden="true">
+              <div class="wms-cube-chip" style="background:#fed7aa;color:#7c2d12;"><i class="bi bi-box-seam"></i></div>
+              <div class="wms-cube-chip" style="background:#fde68a;color:#78350f;transform:translateY(-12px);"><i class="bi bi-layers"></i></div>
+              <div class="wms-cube-chip" style="background:#93c5fd;color:#1e3a8a;"><i class="bi bi-truck"></i></div>
+            </div>
+          </div>
         </div>
         <div class="d-lg-none mb-3">
           <div class="quick-hub-grid">
@@ -318,7 +507,7 @@
           </div>
         </div>
         <div class="card clean-panel">
-          <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2"><span class="fw-bold">Daftar Master Barang</span><small id="masterLimitNote" class="text-muted">Tampil maks. 12 baris di layar • Scroll untuk lainnya</small></div>
+          <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2"><span class="fw-bold">Daftar Master Barang</span><small id="masterLimitNote" class="text-muted">Tampil maks. 12 baris di layar &bull; Scroll untuk lainnya</small></div>
           <div class="card-body">
             <div class="input-group mb-3">
               <input id="masterSearchInput" class="form-control" placeholder="Cari Part Number, Nama, Unit, atau Lokasi..." oninput="filterMasterTable(this.value)">
@@ -488,50 +677,10 @@
         </div>
 
         <div id="rplKpiSection" class="row g-2 g-md-3 mb-3">
-          <div class="col-6 col-xl-3">
-            <div class="rpl-kpi-card active-filter" data-rpl-filter="ALL" onclick="window.WmsRpl && window.WmsRpl.setFilter('ALL')">
-              <div class="d-flex justify-content-between align-items-start mb-2">
-                <span class="rpl-kpi-icon icon-blue"><i class="bi bi-box-seam"></i></span>
-                <span class="badge bg-light text-primary border">Katalog</span>
-              </div>
-              <div class="small text-muted">Total Item RPL</div>
-              <div id="rplKpiTotal" class="fs-4 fw-bold text-dark">0 Item</div>
-              <div class="small text-muted">Semua barang katalog RPL</div>
-            </div>
-          </div>
-          <div class="col-6 col-xl-3">
-            <div class="rpl-kpi-card" data-rpl-filter="TRANSIT" onclick="window.WmsRpl && window.WmsRpl.setFilter('TRANSIT')">
-              <div class="d-flex justify-content-between align-items-start mb-2">
-                <span class="rpl-kpi-icon icon-blue"><i class="bi bi-truck"></i></span>
-                <span class="badge bg-primary-subtle text-primary">Transit</span>
-              </div>
-              <div class="small text-muted">Part Transit</div>
-              <div id="rplKpiTransit" class="fs-4 fw-bold text-primary">0 Item</div>
-              <div class="small text-muted">Masih dalam perjalanan</div>
-            </div>
-          </div>
-          <div class="col-6 col-xl-3">
-            <div class="rpl-kpi-card" data-rpl-filter="NEW" onclick="window.WmsRpl && window.WmsRpl.setFilter('NEW')">
-              <div class="d-flex justify-content-between align-items-start mb-2">
-                <span class="rpl-kpi-icon icon-green"><i class="bi bi-plus-circle"></i></span>
-                <span class="badge bg-success-subtle text-success">Tiba hari ini</span>
-              </div>
-              <div class="small text-muted">Baru Masuk Hari Ini</div>
-              <div id="rplKpiBaru" class="fs-4 fw-bold text-success">0 Item</div>
-              <div class="small text-muted">Tiba hari ini</div>
-            </div>
-          </div>
-          <div class="col-6 col-xl-3">
-            <div class="rpl-kpi-card" data-rpl-filter="AGE_3" onclick="window.WmsRpl && window.WmsRpl.setFilter('AGE_3')">
-              <div class="d-flex justify-content-between align-items-start mb-2">
-                <span class="rpl-kpi-icon icon-amber"><i class="bi bi-clock"></i></span>
-                <span class="badge bg-warning-subtle text-warning-emphasis">3 hari</span>
-              </div>
-              <div class="small text-muted">Aging &gt; 3 Hari</div>
-              <div id="rplKpiAging" class="fs-4 fw-bold text-warning-emphasis">0 Item</div>
-              <div class="small text-muted">Belum terdistribusi &gt; 3 hari</div>
-            </div>
-          </div>
+          <div class="col-6 col-xl-3"><div class="rpl-kpi-card active-filter" data-rpl-filter="ALL" onclick="window.WmsRpl && window.WmsRpl.setFilter('ALL')"><div class="d-flex justify-content-between align-items-start mb-2"><span class="rpl-kpi-icon icon-blue"><i class="bi bi-box-seam"></i></span><span class="badge bg-light text-primary border">Katalog</span></div><div class="small text-muted">Total Item RPL</div><div id="rplKpiTotal" class="fs-4 fw-bold text-dark">0 Item</div><div class="small text-muted">Semua barang katalog RPL</div></div></div>
+          <div class="col-6 col-xl-3"><div class="rpl-kpi-card" data-rpl-filter="TRANSIT" onclick="window.WmsRpl && window.WmsRpl.setFilter('TRANSIT')"><div class="d-flex justify-content-between align-items-start mb-2"><span class="rpl-kpi-icon icon-blue"><i class="bi bi-truck"></i></span><span class="badge bg-primary-subtle text-primary">Transit</span></div><div class="small text-muted">Part Transit</div><div id="rplKpiTransit" class="fs-4 fw-bold text-primary">0 Item</div><div class="small text-muted">Masih dalam perjalanan</div></div></div>
+          <div class="col-6 col-xl-3"><div class="rpl-kpi-card" data-rpl-filter="NEW" onclick="window.WmsRpl && window.WmsRpl.setFilter('NEW')"><div class="d-flex justify-content-between align-items-start mb-2"><span class="rpl-kpi-icon icon-green"><i class="bi bi-plus-circle"></i></span><span class="badge bg-success-subtle text-success">Tiba hari ini</span></div><div class="small text-muted">Baru Masuk Hari Ini</div><div id="rplKpiBaru" class="fs-4 fw-bold text-success">0 Item</div><div class="small text-muted">Tiba hari ini</div></div></div>
+          <div class="col-6 col-xl-3"><div class="rpl-kpi-card" data-rpl-filter="AGE_3" onclick="window.WmsRpl && window.WmsRpl.setFilter('AGE_3')"><div class="d-flex justify-content-between align-items-start mb-2"><span class="rpl-kpi-icon icon-amber"><i class="bi bi-clock"></i></span><span class="badge bg-warning-subtle text-warning-emphasis">3 hari</span></div><div class="small text-muted">Aging &gt; 3 Hari</div><div id="rplKpiAging" class="fs-4 fw-bold text-warning-emphasis">0 Item</div><div class="small text-muted">Belum terdistribusi &gt; 3 hari</div></div></div>
         </div>
 
         <div class="row g-3 align-items-start">
@@ -542,22 +691,8 @@
                 <span id="rplMetaInfo" class="small text-muted">0 item</span>
               </div>
               <div class="row g-2 mb-3">
-                <div class="col-md-8">
-                  <div class="input-group">
-                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-                    <input id="rplSearchInput" class="form-control" placeholder="Cari Part Number atau Nama Part RPL..." oninput="window.WmsRpl && window.WmsRpl.filterCatalog()">
-                  </div>
-                </div>
-                <div class="col-md-4">
-                  <select id="rplUnitFilter" class="form-select" onchange="window.WmsRpl && window.WmsRpl.filterCatalog()">
-                    <option value="ALL">Filter Unit (Semua)</option>
-                    <option value="PC500">PC500</option>
-                    <option value="HD465">HD465</option>
-                    <option value="PC400">PC400</option>
-                    <option value="PC300">PC300</option>
-                    <option value="PC200">PC200</option>
-                  </select>
-                </div>
+                <div class="col-md-8"><div class="input-group"><span class="input-group-text bg-white"><i class="bi bi-search"></i></span><input id="rplSearchInput" class="form-control" placeholder="Cari Part Number atau Nama Part RPL..." oninput="window.WmsRpl && window.WmsRpl.filterCatalog()"></div></div>
+                <div class="col-md-4"><select id="rplUnitFilter" class="form-select" onchange="window.WmsRpl && window.WmsRpl.filterCatalog()"><option value="ALL">Filter Unit (Semua)</option><option value="PC500">PC500</option><option value="HD465">HD465</option><option value="PC400">PC400</option><option value="PC300">PC300</option><option value="PC200">PC200</option></select></div>
               </div>
               <div id="rplChipBar" class="d-flex flex-wrap gap-2 mb-3">
                 <button type="button" class="filter-chip active" data-rpl-chip="ALL" id="rplChipAll" onclick="window.WmsRpl && window.WmsRpl.setFilter('ALL')">Semua Part (0)</button>
