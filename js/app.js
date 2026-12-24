@@ -308,6 +308,7 @@ function registerBackToDashboardReload_() {
 
 function activateMainAppUI(user, targetPage) {
   currentUser = user;
+  window.currentUser = user;
   applyRolePermissions(currentUser);
   const userDisp = document.getElementById('userDisplay');
   if (userDisp) userDisp.innerText = currentUser.nama || currentUser.username || 'User';
@@ -901,7 +902,7 @@ function logout() {
   stopBarcodeScanner();
   toggleMobileSidebar(false);
   try { sessionStorage.removeItem(SESSION_USER_KEY); sessionStorage.removeItem(SESSION_PAGE_KEY); } catch (e) {}
-  currentUser = null; cartItems = []; soItems = []; pendingTrxSummary = null;
+  currentUser = null; window.currentUser = null; cartItems = []; soItems = []; pendingTrxSummary = null;
   document.getElementById('mainApp')?.classList.add('d-none');
   document.getElementById('loginSection')?.classList.remove('d-none');
   document.getElementById('loginForm')?.reset();
@@ -1276,6 +1277,7 @@ async function loadMasterCache() {
   try {
     const list = await window.WmsDb.getAllMasterBarang();
     masterCache = Array.isArray(list) ? list : [];
+    window.masterCache = masterCache;
     renderMasterTable(masterCache);
     renderKatalog(document.getElementById('katalogSearchInput')?.value || '');
     renderTotalFisikBreakdown();
@@ -1391,7 +1393,7 @@ function renderCart() {
         ? `<div class="fw-bold text-primary">Siap Mutasi: ${stokInduk} ${satuanStr}</div><div class="small text-muted">Pit: ${stokTambang} | Total: ${stokTotal}</div>`
         : `<div class="fw-bold">Induk: ${stokInduk} ${satuanStr}</div><div class="small text-muted">Pit: ${stokTambang} | Total: ${stokTotal}</div>`;
     return `<tr><td><div class="fw-bold">${escapeHtml(c.partNumber)}</div><div class="small text-muted">${escapeHtml(c.namaPart)}</div></td><td><span class="badge bg-secondary">${escapeHtml(c.lokasi || '-')}</span></td><td>${stokDisplay}</td><td><input type="number" min="1" class="form-control form-control-sm" value="${toSafeNumber(c.qty, 1, 1)}" oninput="cartItems[${idx}].qty = toSafeNumber(this.value, 1, 1)"></td><td style="height:36px;"></td><td style="height:36px;"></td><td><button type="button" class="btn btn-sm btn-outline-danger" onclick="cartItems.splice(${idx},1); renderCart()"><i class="bi bi-trash"></i></button></td></tr>`;
-  }).join('') || '<tr><td colspan="7" class="text-center text-muted py-3">Keranjang masih kosong</td></tr>';
+  }).join('') || '<tr><td colspan="8" class="text-center text-muted py-3">Keranjang masih kosong</td></tr>';
 }
 
 function buildOutboundFormHtml(trx) {

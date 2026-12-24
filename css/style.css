@@ -323,15 +323,30 @@ html, body {
 }
 .btn-sidebar-logout:hover { background: #ef4444; border-color: #ef4444; color: #ffffff; }
 
-.main-content, .main-content-col { background-color: var(--bg-surface); min-height: 100vh; }
+/* Dikunci agar area konten kanan selalu putih/terang dan tidak tertimpa biru */
+.main-content,
+.main-content-col {
+  background-color: #ffffff !important;
+  color: var(--text-main) !important;
+  min-height: 100vh;
+  position: relative;
+  z-index: 1;
+}
 
 @media (min-width: 992px) {
-  .main-content, .main-content-col {
+  .main-content,
+  .main-content-col {
     border-radius: 26px;
     margin: 10px 10px 10px 0;
     min-height: calc(100vh - 20px);
     box-shadow: -8px 0 28px rgba(12, 26, 75, 0.15);
   }
+}
+
+.app-page:not(.d-none) {
+  display: block !important;
+  background-color: #ffffff !important;
+  min-height: 75vh;
 }
 
 .wms-hero-banner {
