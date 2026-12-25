@@ -14,7 +14,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link href="./css/style.css?v=5" rel="stylesheet">
+  <link href="./css/style.css?v=6" rel="stylesheet">
 
   <style>
     .daily-sheet-wrapper { background: #ffffff; border: 2px solid #111827; border-radius: 6px; overflow: hidden; }
@@ -167,7 +167,7 @@
       </div>
 
       <div class="sidebar-user-box mx-3 my-2">
-        <span class="sidebar-avatar" aria-hidden="true"><i class="bi bi-person-fill"></i></span>
+        <span id="sidebarAvatar" class="sidebar-avatar"><i class="bi bi-person-fill"></i></span>
         <div class="sidebar-user-info">
           <div id="userDisplay" class="fw-bold text-white text-truncate">User</div>
           <span id="roleBadge" class="badge sidebar-role-badge">ADMIN</span>
@@ -551,6 +551,14 @@
               <div class="mb-2"><label class="form-label small fw-bold">Username</label><input type="text" id="setAccUsername" class="form-control form-control-sm" required></div>
               <div class="mb-2"><label class="form-label small fw-bold">Password</label><input type="password" id="setAccPassword" class="form-control form-control-sm"></div>
               <div class="mb-3"><label class="form-label small fw-bold">Role</label><select id="setAccRole" class="form-select form-select-sm" required><option value="SUPERVISOR">SUPERVISOR</option><option value="ADMIN">ADMIN</option><option value="PITSTOP">PITSTOP</option><option value="PART RPL">PART RPL</option><option value="MEKANIK">MEKANIK</option></select></div>
+              <div class="mb-3">
+                <label class="form-label small fw-bold" for="setAccFoto">Foto Akun (opsional)</label>
+                <div class="d-flex align-items-center gap-2">
+                  <span id="setAccFotoPreview" class="account-photo account-photo-lg"><i class="bi bi-person-fill"></i></span>
+                  <input type="file" id="setAccFoto" class="form-control form-control-sm" accept="image/*" onchange="handleAccountPhotoSelected(event)">
+                </div>
+                <button type="button" id="btnRemoveAccFoto" class="btn btn-link btn-sm text-danger px-0 d-none" onclick="removeAccountPhoto()">Hapus foto</button>
+              </div>
               <div class="d-flex gap-2"><button type="submit" id="btnSaveSettingAccount" class="btn btn-primary btn-sm"><i class="bi bi-check-circle me-1"></i> Simpan Akun</button><button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetSettingAccountForm()">Reset</button></div>
             </form>
           </div></div></div>
@@ -790,9 +798,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script src="./js/config.js"></script>
-<script src="./js/db.js?v=4"></script>
+<script src="./js/db.js?v=6"></script>
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script src="./js/rpl.js?v=4"></script>
-<script src="./js/app.js?v=5"></script>
+<script src="./js/app.js?v=6"></script>
 </body>
 </html>

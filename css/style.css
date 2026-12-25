@@ -878,3 +878,51 @@ html, body {
   .app-layout-row:has(#rplWorkspaceSection[data-view="catalog"]:not(.d-none)),
   .app-layout-row:has(#rplWorkspaceSection[data-view="catalog"]:not(.d-none)) > .main-content-col { min-height: 0; }
 }
+
+/* ---------- Foto akun ---------- */
+.sidebar-avatar { width: 46px; height: 46px; overflow: hidden; }
+.sidebar-avatar img, .account-photo img { width: 100%; height: 100%; object-fit: cover; }
+.account-photo { width: 32px; height: 32px; flex: none; border-radius: 50%; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; background: #e2eaff; color: #1d46b0; }
+.account-photo-lg { width: 52px; height: 52px; font-size: 1.5rem; }
+
+/* ---------- Katalog Barang Stock: satu layar, daftar barang digulir ---------- */
+#page-katalog:not(.d-none) { display: flex; flex-direction: column; height: calc(100vh - 70px); height: calc(100dvh - 70px); min-height: 440px; }
+#page-katalog > .clean-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#page-katalog > .clean-panel > .card-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#page-katalog .input-group, #katalogFilterChips { flex: none; }
+#katalogGrid { flex: 1; min-height: 0; align-content: flex-start; }
+#katalogGrid .catalog-img, #katalogGrid .catalog-swipe-wrap { height: 140px; }
+
+/* Scroll di sebelah kanan katalog (stock & RPL) */
+#katalogGrid, #rplWorkspaceSection[data-view="catalog"] #rplCatalogGrid { overflow-y: scroll; overflow-x: hidden; overscroll-behavior: contain; }
+#katalogGrid::-webkit-scrollbar, #rplCatalogGrid::-webkit-scrollbar { width: 10px; }
+#katalogGrid::-webkit-scrollbar-track, #rplCatalogGrid::-webkit-scrollbar-track { background: #e8edfb; border-radius: 999px; }
+#katalogGrid::-webkit-scrollbar-thumb, #rplCatalogGrid::-webkit-scrollbar-thumb { background: #5a78cf; border-radius: 999px; }
+@supports not selector(::-webkit-scrollbar) {
+  #katalogGrid, #rplCatalogGrid { scrollbar-color: #5a78cf #e8edfb; }
+}
+
+@media (max-width: 991.98px) {
+  #page-katalog:not(.d-none) { height: calc(100vh - 165px); height: calc(100dvh - 165px); }
+  .app-layout-row:has(#page-katalog:not(.d-none)),
+  .app-layout-row:has(#page-katalog:not(.d-none)) > .main-content-col { min-height: 0; }
+  #page-katalog #katalogPageSubtitle { display: none; }
+  #page-katalog > .clean-panel > .card-body { padding: 10px; }
+  #katalogFilterChips { flex-wrap: nowrap !important; overflow-x: auto; margin-bottom: 8px !important; }
+  #katalogFilterChips .filter-chip { white-space: nowrap; }
+}
+
+@media (max-width: 575.98px) {
+  #katalogGrid { --bs-gutter-x: 8px; --bs-gutter-y: 8px; }
+  #katalogGrid > .col-sm-6 { width: 50%; }
+  #katalogGrid .catalog-img, #katalogGrid .catalog-swipe-wrap { height: 90px; }
+  #katalogGrid .catalog-card .card-body { padding: 8px; }
+  #katalogGrid .catalog-card h6 { font-size: 0.82rem; }
+}
+
+@media (min-width: 992px) {
+  .app-layout-row:has(#page-katalog:not(.d-none)) > .sidebar-col,
+  .app-layout-row:has(#rplWorkspaceSection[data-view="catalog"]:not(.d-none)) > .sidebar-col { height: 100vh; min-height: 0; overflow-y: auto; flex-wrap: nowrap; }
+  .app-layout-row:has(#page-katalog:not(.d-none)) > .sidebar-col > *,
+  .app-layout-row:has(#rplWorkspaceSection[data-view="catalog"]:not(.d-none)) > .sidebar-col > * { flex-shrink: 0; }
+}

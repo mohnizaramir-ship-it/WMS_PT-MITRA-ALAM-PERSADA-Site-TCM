@@ -326,6 +326,7 @@ function activateMainAppUI(user, targetPage) {
   applyRolePermissions(currentUser);
   const userDisp = document.getElementById('userDisplay');
   if (userDisp) userDisp.innerText = currentUser.nama || currentUser.username || 'User';
+  loadSidebarPhoto_();
   document.getElementById('loginSection').classList.add('d-none');
   document.getElementById('mainApp').classList.remove('d-none');
 
@@ -454,6 +455,7 @@ async function refreshSettingAccountsFromDb() {
     showAppError(err);
   }
 
+  await refreshAccountPhotos_();
   renderSettingAccountsTable();
 }
 
@@ -474,7 +476,7 @@ function renderSettingAccountsTable() {
           .join('');
         return `
           <tr>
-            <td class="fw-semibold">${escapeHtml(acc.nama || '')}</td>
+            <td class="fw-semibold"><div class="d-flex align-items-center gap-2"><span class="account-photo">${accountPhotoHtml_(acc.username)}</span><span>${escapeHtml(acc.nama || '')}</span></div></td>
             <td>${escapeHtml(acc.username || '')}</td>
             <td>
               <select class="form-select form-select-sm" style="min-width:135px" onchange="inlineUpdateAccountRole(${idx}, this.value)">
@@ -517,9 +519,100 @@ async function inlineUpdateAccountRole(index, newRole) {
   }
 }
 
+// ===== Foto akun =====
+let accountPhotoMap = {};
+let accountPhotoDraft = null; // null = tidak diubah, '' = hapus, data URL = foto baru
+
+function photoKey_(username) { return String(username || '').trim().toLowerCase(); }
+
+function showPhotoIn_(elementId, src) {
+  const el = document.getElementById(elementId);
+  if (!el) return;
+  el.innerHTML = '';
+  if (src) {
+    const img = document.createElement('img');
+    img.src = src; img.alt = 'Foto akun';
+    el.appendChild(img);
+  } else {
+    el.innerHTML = '<i class="bi bi-person-fill"></i>';
+  }
+}
+
+function accountPhotoHtml_(username) {
+  const src = accountPhotoMap[photoKey_(username)];
+  return src ? `<img src="${escapeHtml(src)}" alt="">` : '<i class="bi bi-person-fill"></i>';
+}
+
+async function loadSidebarPhoto_() {
+  const key = photoKey_(currentUser?.username);
+  showPhotoIn_('sidebarAvatar', '');
+  if (!key || !window.WmsDb?.getUserPhotos) return;
+  try {
+    const map = await window.WmsDb.getUserPhotos(key);
+    if (photoKey_(currentUser?.username) === key) showPhotoIn_('sidebarAvatar', map[key] || '');
+  } catch (e) {}
+}
+
+async function refreshAccountPhotos_() {
+  try { accountPhotoMap = await window.WmsDb.getUserPhotos(); } catch (e) { accountPhotoMap = {}; }
+}
+
+function showPhotoDraft_(src) {
+  showPhotoIn_('setAccFotoPreview', src);
+  document.getElementById('btnRemoveAccFoto')?.classList.toggle('d-none', !src);
+}
+
+// Foto dipotong persegi 256px agar ringan
+function resizeAccountPhoto_(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const size = 256, side = Math.min(img.width, img.height);
+      const canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, size, size);
+      ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('File foto tidak bisa dibaca. Gunakan JPG atau PNG.')); };
+    img.src = url;
+  });
+}
+
+async function handleAccountPhotoSelected(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  try {
+    accountPhotoDraft = await resizeAccountPhoto_(file);
+    showPhotoDraft_(accountPhotoDraft);
+  } catch (err) {
+    event.target.value = '';
+    alert(err.message);
+  }
+}
+
+function removeAccountPhoto() {
+  accountPhotoDraft = '';
+  const input = document.getElementById('setAccFoto');
+  if (input) input.value = '';
+  showPhotoDraft_('');
+}
+
+async function saveAccountPhotoDraft_(username) {
+  if (accountPhotoDraft === null) return;
+  if (accountPhotoDraft) await window.WmsDb.saveUserPhoto(username, accountPhotoDraft);
+  else await window.WmsDb.deleteUserPhoto(username);
+  if (photoKey_(username) === photoKey_(currentUser?.username)) showPhotoIn_('sidebarAvatar', accountPhotoDraft);
+}
+
 function resetSettingAccountForm() {
   const form = document.getElementById('formSettingAccount');
   if (form) form.reset();
+  accountPhotoDraft = null;
+  showPhotoDraft_('');
 }
 
 function editSettingAccount(index) {
@@ -531,6 +624,10 @@ function editSettingAccount(index) {
   document.getElementById('setAccUsername').value = acc.username || '';
   document.getElementById('setAccPassword').value = '';
   document.getElementById('setAccRole').value = String(acc.role || 'ADMIN').toUpperCase();
+  accountPhotoDraft = null;
+  const fotoInput = document.getElementById('setAccFoto');
+  if (fotoInput) fotoInput.value = '';
+  showPhotoDraft_(accountPhotoMap[photoKey_(acc.username)] || '');
 }
 
 async function deleteSettingAccount(index) {
@@ -544,6 +641,7 @@ async function deleteSettingAccount(index) {
     if (apiRes && apiRes.success === false) {
       return alert(apiRes.message || 'Gagal menghapus akun di Supabase.');
     }
+    await window.WmsDb.deleteUserPhoto(acc.username);
     await refreshSettingAccountsFromDb();
   } catch (err) {
     showAppError(err);
@@ -584,8 +682,11 @@ async function handleSaveSettingAccount(e) {
     }
 
     saveRoleList([...loadRoleList(), role]);
+    let photoError = '';
+    try { await saveAccountPhotoDraft_(username); } catch (e) { photoError = e.message; }
     await refreshSettingAccountsFromDb();
     resetSettingAccountForm();
+    if (photoError) return alert('Akun tersimpan, tetapi ' + photoError);
     alert(apiRes.message || 'Data akun & role berhasil disimpan ke Supabase.');
   } catch (err) {
     showAppError(err);
@@ -917,6 +1018,8 @@ function logout() {
   toggleMobileSidebar(false);
   try { sessionStorage.removeItem(SESSION_USER_KEY); sessionStorage.removeItem(SESSION_PAGE_KEY); } catch (e) {}
   currentUser = null; cartItems = []; soItems = []; pendingTrxSummary = null;
+  showPhotoIn_('sidebarAvatar', '');
+  resetSettingAccountForm();
   document.getElementById('mainApp')?.classList.add('d-none');
   document.getElementById('loginSection')?.classList.remove('d-none');
   document.getElementById('loginForm')?.reset();

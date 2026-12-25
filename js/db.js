@@ -244,6 +244,30 @@
       return data;
     },
 
+    // ===== Foto akun (tabel terpisah app_user_foto) =====
+    async getUserPhotos(username) {
+      let query = supabaseClient.from('app_user_foto').select('username, foto');
+      if (username) query = query.eq('username', String(username).trim().toLowerCase());
+      const { data, error } = await query;
+      if (error) return {}; // tabel belum dibuat: aplikasi tetap jalan tanpa foto
+      const map = {};
+      (data || []).forEach(r => { map[r.username] = r.foto; });
+      return map;
+    },
+
+    async saveUserPhoto(username, foto) {
+      const { error } = await supabaseClient.from('app_user_foto').upsert({
+        username: String(username || '').trim().toLowerCase(),
+        foto,
+        updated_at: new Date().toISOString()
+      });
+      if (error) throw new Error('Foto belum tersimpan. Pastikan update_foto_akun.sql sudah dijalankan. (' + error.message + ')');
+    },
+
+    async deleteUserPhoto(username) {
+      await supabaseClient.from('app_user_foto').delete().eq('username', String(username || '').trim().toLowerCase());
+    },
+
     async getAccountSettings() {
       const { data, error } = await supabaseClient
         .from(USERS_TABLE)
