@@ -761,3 +761,120 @@ html, body {
   .lg-boxes { max-height: 52vh; }
   .lg-truck { width: 100px; }
 }
+
+/* ============================================================================
+   STATUS STOCK / RPL, TOTAL FISIK, DASHBOARD & KATALOG RPL
+============================================================================ */
+.badge-stock { background: #1d46b0; color: #ffffff; }
+.badge-rpl { background: #b4235f; color: #ffffff; }
+.wms-group-title { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; font-weight: 800; color: #17213a; }
+#page-dashboard .report-icon { color: #ffffff; }
+
+/* ---------- Total Fisik ---------- */
+.tf-split, .tf-panel { background: #ffffff; border: 1px solid #dde4f7; border-radius: 22px; padding: 18px; box-shadow: 0 12px 28px rgba(29, 70, 176, 0.12); }
+.tf-split-bar { display: flex; height: 18px; border-radius: 999px; overflow: hidden; background: #e8edfb; }
+.tf-split-bar span { display: block; height: 100%; transition: width 0.8s ease; }
+.tf-panel { height: 100%; animation: wmsRise 0.7s ease-out backwards; }
+.tf-panel.tf-stock { border-top: 6px solid #2760dd; }
+.tf-panel.tf-rpl { border-top: 6px solid #d6336c; animation-delay: 0.15s; }
+.tf-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.tf-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.tf-kpi { border-radius: 14px; padding: 10px 12px; background: #eef3ff; min-width: 0; }
+.tf-rpl .tf-kpi { background: #fdeef4; }
+.tf-kpi small { display: block; color: #55607a; font-size: 0.72rem; }
+.tf-kpi strong { display: block; font-size: 1.5rem; font-weight: 800; color: #1d46b0; }
+.tf-rpl .tf-kpi strong { color: #a11d55; }
+.tf-sub { font-size: 0.8rem; font-weight: 800; color: #55607a; margin-bottom: 8px; }
+.chart-bar-track { height: 12px; border-radius: 999px; background: #e8edfb; overflow: hidden; }
+.chart-bar-fill { height: 100%; border-radius: 999px; animation: wmsGrow 0.9s ease-out backwards; }
+.tf-fill-stock { background: linear-gradient(90deg, #4f83ff, #1d46b0); }
+.tf-fill-rpl { background: linear-gradient(90deg, #f06595, #b4235f); }
+.tf-text-stock { color: #1d46b0; }
+.tf-text-rpl { color: #a11d55; }
+@keyframes wmsGrow { from { width: 0; } }
+
+/* ---------- Ruang kerja RPL ---------- */
+.rpl-go-cart, .rpl-dash-only { display: none; }
+#rplWorkspaceSection[data-view="dashboard"] .rpl-dash-only { display: flex; }
+#rplWorkspaceSection[data-view="dashboard"] .rpl-dash-only:not(.row):not(.wms-haul) { display: block; }
+#rplWorkspaceSection[data-view="dashboard"] > .row.align-items-start { display: none; }
+#rplWorkspaceSection:not([data-view="dashboard"]) #rplKpiSection { display: none; }
+#rplWorkspaceSection[data-view="cart"] #rplCatalogCol { display: none; }
+#rplWorkspaceSection[data-view="catalog"] #rplCartCol { display: none; }
+#rplWorkspaceSection[data-view="catalog"] #rplCatalogCol { width: 100%; }
+#rplWorkspaceSection[data-mechanic="no"] #btnRplHistory,
+#rplWorkspaceSection[data-view="cart"] .rpl-head .btn-outline-primary { display: none; }
+#rplWorkspaceSection[data-mechanic="yes"][data-view="catalog"] .rpl-go-cart { display: inline-block; }
+
+#rplWorkspaceSection[data-view="dashboard"] .rpl-head {
+  padding: 26px 28px; border-radius: 24px; color: #ffffff;
+  background: linear-gradient(110deg, #17338a, #2760dd);
+}
+#rplWorkspaceSection[data-view="dashboard"] .rpl-head h4 { color: #ffffff !important; }
+#rplWorkspaceSection[data-view="dashboard"] .rpl-head .text-muted { color: #e1e8ff !important; }
+#rplWorkspaceSection[data-view="dashboard"] .rpl-head .btn { background: #ffb52e; border-color: #ffb52e; color: #1d1203; font-weight: 700; }
+
+.rpl-kpi-card { border-radius: 22px; border-bottom: 5px solid #2760dd; height: 100%; animation: wmsRise 0.7s ease-out backwards; }
+#rplKpiSection > :nth-child(3) .rpl-kpi-card { border-bottom-color: #178a48; }
+#rplKpiSection > :nth-child(4) .rpl-kpi-card { border-bottom-color: #f59e0b; }
+.rpl-quick { width: 100%; display: flex; align-items: center; gap: 14px; text-align: left; border: 0; border-radius: 22px; padding: 18px; color: #ffffff; transition: transform 0.2s; }
+.rpl-quick:hover { transform: translateY(-4px); }
+.rpl-quick i { font-size: 2rem; }
+.rpl-quick small { display: block; opacity: 0.9; }
+.rpl-quick-blue { background: linear-gradient(120deg, #1d46b0, #4f83ff); }
+.rpl-quick-green { background: linear-gradient(120deg, #0f6b35, #27a85c); }
+
+/* Katalog RPL satu layar, daftar barang digulir di dalam kotak */
+#rplWorkspaceSection[data-view="catalog"]:not(.d-none) { display: flex; flex-direction: column; height: calc(100vh - 70px); height: calc(100dvh - 70px); min-height: 440px; }
+#rplWorkspaceSection[data-view="catalog"] > .row.align-items-start { flex: 1; min-height: 0; align-items: stretch !important; }
+#rplWorkspaceSection[data-view="catalog"] #rplCatalogCol,
+#rplWorkspaceSection[data-view="catalog"] #rplCatalogCol > .clean-panel { height: 100%; }
+#rplWorkspaceSection[data-view="catalog"] #rplCatalogCol > .clean-panel { display: flex; flex-direction: column; margin-bottom: 0 !important; }
+#rplWorkspaceSection[data-view="catalog"] #rplCatalogCol > .clean-panel > .card-body { display: flex; flex-direction: column; min-height: 0; }
+#rplWorkspaceSection[data-view="catalog"] #rplCatalogGrid { flex: 1; min-height: 0; overflow-y: auto; align-content: flex-start; }
+#rplWorkspaceSection[data-view="catalog"] .rpl-product-img-wrap { height: 120px; }
+
+@media (max-width: 991.98px) {
+  #rplWorkspaceSection[data-view="catalog"]:not(.d-none) { height: calc(100vh - 165px); height: calc(100dvh - 165px); }
+  #rplWorkspaceSection[data-view="catalog"] .rpl-head { margin-bottom: 8px !important; }
+  #rplWorkspaceSection[data-view="catalog"] #rplHeroSubtitle,
+  #rplWorkspaceSection[data-view="catalog"] #rplCatalogCol h5,
+  #rplWorkspaceSection[data-view="catalog"] #rplMetaInfo { display: none; }
+  #rplWorkspaceSection[data-view="catalog"] #rplCatalogCol .card-body { padding: 10px; }
+  #rplWorkspaceSection[data-view="catalog"] #rplCatalogCol .row.g-2 { margin-bottom: 8px !important; --bs-gutter-y: 6px; }
+  #rplChipBar { flex-wrap: nowrap !important; overflow-x: auto; flex: none; margin-bottom: 8px !important; }
+  #rplChipBar .filter-chip { white-space: nowrap; }
+  #rplWorkspaceSection[data-view="catalog"] .rpl-product-img-wrap { height: 80px; }
+  #rplWorkspaceSection[data-view="catalog"] .rpl-product-card .p-3 { padding: 8px !important; }
+}
+
+/* ---------- Picking list: pratinjau & cetak (A4 tegak) ---------- */
+.print-form-sheet { display: flex; flex-direction: column; min-width: 700px; min-height: 990px; padding: 24px; background: #ffffff; color: #111827; font-family: Roboto, Arial, Helvetica, sans-serif; font-size: 11px; line-height: 1.3; }
+.print-header-grid { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 8px; }
+.print-company-title { font-size: 15px; font-weight: 700; color: #1d4ed8; margin-bottom: 4px; }
+.print-meta-table td { padding: 1px 0; vertical-align: top; }
+.print-meta-label { width: 88px; white-space: nowrap; }
+.print-meta-sep { width: 8px; }
+.print-main-table, .print-footer-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.print-main-table th, .print-main-table td, .print-footer-table th, .print-footer-table td { border: 1px solid #4b5563; padding: 4px 5px; vertical-align: middle; overflow-wrap: anywhere; }
+.print-main-table th { text-align: center; font-weight: 700; padding: 6px 2px; }
+.print-empty-row td { height: 21px; }
+.print-footer-table { margin-top: auto; }
+.print-footer-note-cell { width: 34%; text-align: left; vertical-align: top !important; }
+.print-footer-sign-head { width: 16.5%; text-align: center; }
+.print-footer-sign-body { height: 60px; text-align: center; vertical-align: bottom !important; }
+
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  body.printing-picklist { background: #ffffff !important; overflow: visible !important; padding: 0 !important; }
+  body.printing-picklist > *:not(#printArea) { display: none !important; }
+  body.printing-picklist #printArea { display: block !important; }
+  body.printing-picklist .print-form-sheet { min-width: 0; width: 100%; min-height: 268mm; padding: 0; }
+  body.printing-picklist .print-company-title { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.printing-picklist .print-main-table tr, body.printing-picklist .print-footer-table { break-inside: avoid; }
+}
+
+@media (max-width: 991.98px) {
+  .app-layout-row:has(#rplWorkspaceSection[data-view="catalog"]:not(.d-none)),
+  .app-layout-row:has(#rplWorkspaceSection[data-view="catalog"]:not(.d-none)) > .main-content-col { min-height: 0; }
+}

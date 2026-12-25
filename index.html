@@ -14,7 +14,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link href="./css/style.css?v=3" rel="stylesheet">
+  <link href="./css/style.css?v=5" rel="stylesheet">
 
   <style>
     .daily-sheet-wrapper { background: #ffffff; border: 2px solid #111827; border-radius: 6px; overflow: hidden; }
@@ -182,8 +182,8 @@
 
         <div class="sidebar-section-label px-3 pt-3 pb-1">BARANG</div>
         <button id="menu-master" type="button" class="nav-link-custom" onclick="switchPage('master', this)"><i class="bi bi-box-seam"></i> <span>Master Barang</span></button>
-        <button id="menu-katalog" type="button" class="nav-link-custom" onclick="switchPage('katalog', this)"><i class="bi bi-grid"></i> <span>Katalog Barang</span></button>
-        <button id="menu-rpl" type="button" class="nav-link-custom" onclick="switchPage('rpl', this)"><i class="bi bi-bag-check"></i> <span>Katalog &amp; Request RPL</span></button>
+        <button id="menu-katalog" type="button" class="nav-link-custom" onclick="switchPage('katalog', this)"><i class="bi bi-grid"></i> <span>Katalog Barang Stock</span></button>
+        <button id="menu-rpl" type="button" class="nav-link-custom" onclick="switchPage('rpl', this)"><i class="bi bi-bag-check"></i> <span>Katalog Barang RPL</span></button>
 
         <div class="sidebar-section-label px-3 pt-3 pb-1">KONTROL STOK</div>
         <button id="menu-totalfisik" type="button" class="nav-link-custom" onclick="switchPage('totalfisik', this)"><i class="bi bi-bar-chart"></i> <span>Total Fisik</span></button>
@@ -229,6 +229,7 @@
             <button type="button" class="quick-hub-btn" onclick="switchPage('opname')"><span class="quick-hub-icon"><i class="bi bi-clipboard-check"></i></span><span>Stock Opname</span></button>
           </div>
         </div>
+        <div class="wms-group-title"><span class="badge badge-stock">STOCK</span> Part Stock</div>
         <div class="row g-3 mb-3">
           <div class="col-6 col-xl-3"><div class="card report-card wms-stat wms-stat-blue h-100" onclick="switchPage('master')" style="cursor:pointer;"><div class="card-body"><div class="d-flex justify-content-between align-items-center mb-2"><span class="report-icon icon-blue"><i class="bi bi-box-seam"></i></span><span class="report-pill pill-blue">Master</span></div><div id="dashTotalItem" class="report-value">0</div><div class="report-label">Total Item</div></div></div></div>
           <div class="col-6 col-xl-3"><div class="card report-card wms-stat wms-stat-green h-100" onclick="switchPage('totalfisik')" style="cursor:pointer;"><div class="card-body"><div class="d-flex justify-content-between align-items-center mb-2"><span class="report-icon icon-green"><i class="bi bi-layers"></i></span><span class="report-pill pill-green">Aktif</span></div><div id="dashTotalStock" class="report-value">0</div><div class="report-label">Total Stok</div></div></div></div>
@@ -244,6 +245,13 @@
             <div class="d-flex justify-content-between align-items-center gap-2"><div class="d-flex align-items-center gap-2"><span class="report-icon"><i class="bi bi-hourglass-split"></i></span><strong>Slow Moving</strong></div><span class="report-pill">7 Hari</span></div>
             <div class="d-flex justify-content-between align-items-end mt-2"><div id="dashSlowCount" class="report-value">0</div><span class="wms-more">Lihat Detail &rarr;</span></div>
           </div></div></div>
+        </div>
+        <div class="wms-group-title"><span class="badge badge-rpl">RPL</span> Part RPL</div>
+        <div class="row g-3 mb-3">
+          <div class="col-6 col-xl-3"><div class="card report-card wms-stat wms-stat-blue h-100" onclick="openRplCatalog('ALL')" style="cursor:pointer;"><div class="card-body"><div class="d-flex justify-content-between align-items-center mb-2"><span class="report-icon"><i class="bi bi-box-seam"></i></span><span class="report-pill">Katalog</span></div><div id="dashRplTotal" class="report-value">0</div><div class="report-label">Total Item RPL</div></div></div></div>
+          <div class="col-6 col-xl-3"><div class="card report-card wms-stat wms-stat-blue h-100" onclick="openRplCatalog('TRANSIT')" style="cursor:pointer;"><div class="card-body"><div class="d-flex justify-content-between align-items-center mb-2"><span class="report-icon"><i class="bi bi-truck"></i></span><span class="report-pill">Transit</span></div><div id="dashRplTransit" class="report-value">0</div><div class="report-label">Part Transit</div></div></div></div>
+          <div class="col-6 col-xl-3"><div class="card report-card wms-stat wms-stat-green h-100" onclick="openRplCatalog('NEW')" style="cursor:pointer;"><div class="card-body"><div class="d-flex justify-content-between align-items-center mb-2"><span class="report-icon"><i class="bi bi-plus-circle"></i></span><span class="report-pill">Hari ini</span></div><div id="dashRplNew" class="report-value">0</div><div class="report-label">Baru Masuk Hari Ini</div></div></div></div>
+          <div class="col-6 col-xl-3"><div class="card report-card wms-stat wms-stat-amber h-100" onclick="openRplCatalog('AGE_3')" style="cursor:pointer;"><div class="card-body"><div class="d-flex justify-content-between align-items-center mb-2"><span class="report-icon"><i class="bi bi-clock"></i></span><span class="report-pill">3 hari</span></div><div id="dashRplAging" class="report-value">0</div><div class="report-label">Aging &gt; 3 Hari</div></div></div></div>
         </div>
         <div class="wms-haul" aria-hidden="true">
           <svg aria-hidden="true" viewBox="0 0 1000 120" preserveAspectRatio="none" class="wms-hills"><path d="M0 120V70L140 30L250 62L400 14L520 56L690 24L820 66L1000 34V120Z" fill="#d3defc"></path></svg>
@@ -307,6 +315,7 @@
         <div class="mb-3"><h4 id="kasirPageTitle" class="fw-bold">Transaksi Barang Masuk / Keluar / Mutasi (Kasir)</h4><div id="kasirPageSubtitle" class="text-muted small">Kelola keluar/masuk barang dan cetak form Barang Keluar</div></div>
         <div class="card clean-panel mb-3"><div class="card-body">
           <div class="row g-3">
+            <div id="trxJenisWrap" class="col-12"><label for="trxJenis" class="form-label fw-semibold">Jenis Barang</label><select id="trxJenis" class="form-select" onchange="handleTrxJenisChange()"><option value="STOCK">PART STOCK</option><option value="RPL">PART RPL</option></select></div>
             <div class="col-md-6"><label class="form-label fw-semibold">Jenis Transaksi</label><select id="trxTipe" class="form-select" onchange="handleTrxTipeChange()"><option value="OUT">BARANG KELUAR (OUT / ISSUE)</option><option value="IN">BARANG MASUK (IN / RECEIVING)</option><option value="MUTASI">MUTASI KE WORKSHOP TAMBANG (STOK UTAMA TETAP)</option><option value="PAKAI_MUTASI">PEMAKAIAN UNIT DARI MUTASI TAMBANG (POTONG STOK)</option></select></div>
             <div class="col-md-6"><label class="form-label fw-semibold">Kepada / Tujuan</label><input id="trxKepada" class="form-control" placeholder="Contoh: TCM - Melak / Gudang Tambang"></div>
             <div class="col-md-6"><label class="form-label fw-semibold">Nama Karyawan / Penerima</label><input id="trxKaryawan" class="form-control" placeholder="Nama penerima barang"></div>
@@ -344,6 +353,7 @@
               <div class="row g-3">
                 <div class="col-md-4"><label class="form-label">Part Number</label><div class="input-group"><input id="mPartNum" class="form-control" required><button type="button" class="btn btn-outline-primary" onclick="openBarcodeScanner('master_add')"><i class="bi bi-qr-code-scan"></i></button></div></div>
                 <div class="col-md-4"><label class="form-label">Nama Part</label><input id="mNama" class="form-control" required></div>
+                <div class="col-12"><label class="form-label fw-semibold" for="mStatus">Status Barang</label><select id="mStatus" class="form-select"><option value="STOCK">STOCK</option><option value="RPL">RPL</option></select></div>
                 <div class="col-md-4"><label class="form-label">Type Unit</label><input id="mUnit" class="form-control" placeholder="Contoh: PC500, HD465"></div>
                 <div class="col-md-4"><label class="form-label">Jenis Part</label><input id="mJenis" class="form-control"></div>
                 <div class="col-md-4"><label class="form-label">Lokasi Rak</label><input id="mLokasi" class="form-control"></div>
@@ -374,10 +384,15 @@
               <input id="masterSearchInput" class="form-control" placeholder="Cari Part Number, Nama, Unit, atau Lokasi..." oninput="filterMasterTable(this.value)">
               <button type="button" class="btn btn-outline-primary" onclick="openBarcodeScanner('master_search')"><i class="bi bi-qr-code-scan"></i> <span class="d-none d-sm-inline">Scan</span></button>
             </div>
+            <div id="masterStatusChips" class="d-flex flex-wrap gap-2 mb-3">
+              <button type="button" class="filter-chip active" onclick="selectMasterStatus('ALL', this)">Semua</button>
+              <button type="button" class="filter-chip" onclick="selectMasterStatus('STOCK', this)">Part Stock</button>
+              <button type="button" class="filter-chip" onclick="selectMasterStatus('RPL', this)">Part RPL</button>
+            </div>
             <div class="table-responsive master-scroll-12">
               <table class="table table-bordered table-hover align-middle mb-0">
-                <thead><tr><th>Part Number</th><th>Nama Part</th><th>Type Unit</th><th>Lokasi</th><th>Stok</th><th>Min</th><th>Max</th><th>Status</th><th>Aksi</th></tr></thead>
-                <tbody id="masterTableBody"><tr><td colspan="9" class="text-center text-muted">Belum ada data</td></tr></tbody>
+                <thead><tr><th>Part Number</th><th>Nama Part</th><th>Type Unit</th><th>Lokasi</th><th>Stok</th><th>Min</th><th>Max</th><th>Kondisi</th><th>Status</th><th>Aksi</th></tr></thead>
+                <tbody id="masterTableBody"><tr><td colspan="10" class="text-center text-muted">Belum ada data</td></tr></tbody>
               </table>
             </div>
           </div>
@@ -385,7 +400,7 @@
       </section>
 
       <section id="page-katalog" class="app-page d-none">
-        <div class="mb-3"><h4 id="katalogPageTitle" class="fw-bold">Katalog Sparepart &amp; Cek Lokasi</h4><div id="katalogPageSubtitle" class="text-muted small">Cari barang, cek stok, dan lihat foto sparepart</div></div>
+        <div class="mb-3"><h4 id="katalogPageTitle" class="fw-bold">Katalog Barang Stock</h4><div id="katalogPageSubtitle" class="text-muted small">Cari barang, cek stok, dan lihat foto sparepart</div></div>
         <div class="card clean-panel"><div class="card-body">
           <div class="input-group mb-2">
             <input id="katalogSearchInput" class="form-control" placeholder="Cari Part Number, Nama Barang, Unit, atau Lokasi..." oninput="renderKatalog(this.value)">
@@ -403,15 +418,48 @@
       </section>
 
       <section id="page-totalfisik" class="app-page d-none">
-        <div class="mb-3"><h4 class="fw-bold">Rincian Total Fisik</h4><div class="text-muted small">Ringkasan jumlah stok berdasarkan jenis part.</div></div>
-        <div class="row g-3 mb-3">
-          <div class="col-md-6"><div class="card report-card"><div class="card-body"><div class="report-label mb-1">Grand Total Stok</div><div id="tfGrandTotal" class="report-value text-primary">0</div></div></div></div>
-          <div class="col-md-6"><div class="card report-card"><div class="card-body"><div class="report-label mb-1">Jumlah Jenis Part</div><div id="tfJenisCount" class="report-value text-success">0</div></div></div></div>
+        <div class="wms-hero-banner mb-3">
+          <span class="wms-shine" aria-hidden="true"></span>
+          <div class="wms-hero-text"><h4 class="fw-bold text-white mb-1">Rincian Total Fisik</h4><div class="small wms-hero-note">Jumlah stok per jenis part, dipisah antara Part Stock dan Part RPL</div></div>
+          <svg aria-hidden="true" viewBox="0 0 210 110" class="wms-hero-boxes d-none d-sm-block">
+        <g class="f1"><path d="M50 40L90 62L50 84L10 62Z" fill="#ffe0cf"></path><path d="M10 62L50 84V108L10 86Z" fill="#f4b994"></path><path d="M90 62L50 84V108L90 86Z" fill="#d99370"></path></g>
+        <g class="f2"><path d="M130 40L170 62L130 84L90 62Z" fill="#b8ccff"></path><path d="M90 62L130 84V108L90 86Z" fill="#7b9cf5"></path><path d="M170 62L130 84V108L170 86Z" fill="#4a72e8"></path></g>
+        <g class="f3"><path d="M90 4L130 26L90 48L50 26Z" fill="#ffd588"></path><path d="M50 26L90 48V72L50 50Z" fill="#ffb52e"></path><path d="M130 26L90 48V72L130 50Z" fill="#d88a0c"></path></g>
+      </svg>
         </div>
-        <div class="card clean-panel mb-3"><div class="card-header fw-bold">Grafik Stok per Jenis Part</div><div class="card-body scroll-box-panel"><div id="tfJenisChartList"></div></div></div>
-        <div class="card clean-panel">
-          <div class="card-header fw-bold">Rincian per Jenis Part</div>
-          <div class="table-responsive table-scroll-box"><table class="table table-bordered mb-0"><thead><tr><th>Jenis Part</th><th class="text-center">Jumlah Item</th><th class="text-end">Total Stok</th></tr></thead><tbody id="tfJenisTableBody"><tr><td colspan="3" class="text-center text-muted">Belum ada data</td></tr></tbody></table></div>
+        <div class="tf-split mb-3">
+          <div class="tf-split-bar"><span id="tfSplitStock" class="tf-fill-stock"></span><span id="tfSplitRpl" class="tf-fill-rpl"></span></div>
+          <div class="d-flex justify-content-between flex-wrap gap-2 small fw-bold mt-2"><span id="tfSplitStockText" class="tf-text-stock">Part Stock: 0</span><span id="tfSplitRplText" class="tf-text-rpl">Part RPL: 0</span></div>
+        </div>
+        <div class="row g-3">
+          <div class="col-xl-6">
+            <div class="tf-panel tf-stock">
+              <div class="tf-head"><h5 class="fw-bold mb-0">Grafik Part Stock</h5><span class="badge badge-stock">STOCK</span></div>
+              <div class="tf-kpis">
+                <div class="tf-kpi"><small>Total Stok</small><strong id="tfGrandTotal">0</strong></div>
+                <div class="tf-kpi"><small>Jenis Part</small><strong id="tfJenisCount">0</strong></div>
+                <div class="tf-kpi"><small>Item</small><strong id="tfItemCount">0</strong></div>
+              </div>
+              <div class="tf-sub">Grafik Stok per Jenis Part</div>
+              <div class="scroll-box-panel pe-1"><div id="tfJenisChartList"></div></div>
+              <div class="tf-sub mt-3">Rincian per Jenis Part</div>
+              <div class="table-responsive table-scroll-box-sm"><table class="table table-sm mb-0"><thead><tr><th>Jenis Part</th><th class="text-center">Jumlah Item</th><th class="text-end">Total Stok</th></tr></thead><tbody id="tfJenisTableBody"><tr><td colspan="3" class="text-center text-muted">Belum ada data</td></tr></tbody></table></div>
+            </div>
+          </div>
+          <div class="col-xl-6">
+            <div class="tf-panel tf-rpl">
+              <div class="tf-head"><h5 class="fw-bold mb-0">Grafik Part RPL</h5><span class="badge badge-rpl">RPL</span></div>
+              <div class="tf-kpis">
+                <div class="tf-kpi"><small>Total Stok</small><strong id="tfRplGrandTotal">0</strong></div>
+                <div class="tf-kpi"><small>Jenis Part</small><strong id="tfRplJenisCount">0</strong></div>
+                <div class="tf-kpi"><small>Item</small><strong id="tfRplItemCount">0</strong></div>
+              </div>
+              <div class="tf-sub">Grafik Stok per Jenis Part</div>
+              <div class="scroll-box-panel pe-1"><div id="tfRplJenisChartList"></div></div>
+              <div class="tf-sub mt-3">Rincian per Jenis Part</div>
+              <div class="table-responsive table-scroll-box-sm"><table class="table table-sm mb-0"><thead><tr><th>Jenis Part</th><th class="text-center">Jumlah Item</th><th class="text-end">Total Stok</th></tr></thead><tbody id="tfRplJenisTableBody"><tr><td colspan="3" class="text-center text-muted">Belum ada data</td></tr></tbody></table></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -473,8 +521,9 @@
             <div class="col-md-2 col-6"><label class="form-label">Tanggal Mulai</label><input id="recapStartDate" type="date" class="form-control"></div>
             <div class="col-md-2 col-6"><label class="form-label">Tanggal Akhir</label><input id="recapEndDate" type="date" class="form-control"></div>
             <div class="col-md-2"><label class="form-label">Jenis Transaksi</label><select id="recapTipe" class="form-select"><option value="ALL">Semua Transaksi</option><option value="IN">Barang Masuk</option><option value="OUT">Barang Keluar</option><option value="MUTASI">Mutasi</option><option value="PIT_OUT">Pit Out</option><option value="PAKAI_MUTASI">Pakai Mutasi</option></select></div>
-            <div class="col-md-3"><label class="form-label">Cari Unit (Track Pemakaian)</label><input id="recapUnit" class="form-control" placeholder="Contoh: PC500, HD465, Unit 01..."></div>
-            <div class="col-md-3"><label class="form-label">Pencarian Part / Ket.</label><input id="recapKeyword" class="form-control" placeholder="Part Number / Nama / Keterangan"></div>
+            <div class="col-md-2"><label class="form-label">Status Barang</label><select id="recapStatus" class="form-select"><option value="ALL">Semua</option><option value="STOCK">Part Stock</option><option value="RPL">Part RPL</option></select></div>
+            <div class="col-md-2"><label class="form-label">Cari Unit (Track Pemakaian)</label><input id="recapUnit" class="form-control" placeholder="Contoh: PC500, HD465, Unit 01..."></div>
+            <div class="col-md-2"><label class="form-label">Pencarian Part / Ket.</label><input id="recapKeyword" class="form-control" placeholder="Part Number / Nama / Keterangan"></div>
           </div>
           <div class="mt-3 d-flex flex-wrap gap-2 align-items-center">
             <button class="btn btn-primary" onclick="loadRecap()"><i class="bi bi-search me-1"></i> Tampilkan</button>
@@ -486,8 +535,8 @@
           <div class="card-header fw-bold">Data Histori Transaksi</div>
           <div class="table-responsive table-scroll-box">
             <table class="table table-bordered table-hover table-sm align-middle mb-0">
-              <thead><tr><th>No. Transaksi</th><th>Waktu</th><th>Tipe</th><th>Part Number</th><th>Nama Part</th><th>Unit</th><th>Lokasi</th><th>Qty</th><th>Qty Terima</th><th>Selisih</th><th>Satuan</th><th>Stok Sebelum</th><th>Stok Sesudah</th><th>Keterangan</th><th>User</th></tr></thead>
-              <tbody id="recapTableBody"><tr><td colspan="15" class="text-center text-muted">Belum ada data</td></tr></tbody>
+              <thead><tr><th>No. Transaksi</th><th>Waktu</th><th>Tipe</th><th>Status</th><th>Part Number</th><th>Nama Part</th><th>Unit</th><th>Lokasi</th><th>Qty</th><th>Qty Terima</th><th>Selisih</th><th>Satuan</th><th>Stok Sebelum</th><th>Stok Sesudah</th><th>Keterangan</th><th>User</th></tr></thead>
+              <tbody id="recapTableBody"><tr><td colspan="16" class="text-center text-muted">Belum ada data</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -526,29 +575,45 @@
       </section>
 
       <section id="rplWorkspaceSection" class="app-page d-none">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div class="rpl-head d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
           <div>
             <h4 id="rplHeroTitle" class="fw-bold text-dark mb-1">Katalog &amp; Request Part RPL</h4>
             <div id="rplHeroSubtitle" class="text-muted small">Kelola pencarian part RPL luar stok utama &amp; request checkout via WhatsApp ke CS Gudang Induk.</div>
           </div>
           <div class="d-flex gap-2">
+            <button type="button" class="btn btn-primary btn-sm rounded-3 rpl-go-cart" onclick="switchPage('rpl_cart')"><i class="bi bi-cart3 me-1"></i> Keranjang</button>
             <button type="button" id="btnRplHistory" class="btn btn-outline-secondary btn-sm rounded-3"><i class="bi bi-clock-history me-1"></i> Riwayat Request</button>
             <button type="button" class="btn btn-outline-primary btn-sm rounded-3" onclick="window.WmsRpl && window.WmsRpl.refresh()"><i class="bi bi-arrow-clockwise me-1"></i> Refresh</button>
           </div>
         </div>
 
         <div id="rplKpiSection" class="row g-2 g-md-3 mb-3">
-          <div class="col-6 col-xl-3"><div class="rpl-kpi-card active-filter" data-rpl-filter="ALL" onclick="window.WmsRpl && window.WmsRpl.setFilter('ALL')"><div class="d-flex justify-content-between align-items-start mb-2"><span class="rpl-kpi-icon icon-blue"><i class="bi bi-box-seam"></i></span><span class="badge bg-light text-primary border">Katalog</span></div><div class="small text-muted">Total Item RPL</div><div id="rplKpiTotal" class="fs-4 fw-bold text-dark">0 Item</div><div class="small text-muted">Semua barang katalog RPL</div></div></div>
-          <div class="col-6 col-xl-3"><div class="rpl-kpi-card" data-rpl-filter="TRANSIT" onclick="window.WmsRpl && window.WmsRpl.setFilter('TRANSIT')"><div class="d-flex justify-content-between align-items-start mb-2"><span class="rpl-kpi-icon icon-blue"><i class="bi bi-truck"></i></span><span class="badge bg-primary-subtle text-primary">Transit</span></div><div class="small text-muted">Part Transit</div><div id="rplKpiTransit" class="fs-4 fw-bold text-primary">0 Item</div><div class="small text-muted">Masih dalam perjalanan</div></div></div>
-          <div class="col-6 col-xl-3"><div class="rpl-kpi-card" data-rpl-filter="NEW" onclick="window.WmsRpl && window.WmsRpl.setFilter('NEW')"><div class="d-flex justify-content-between align-items-start mb-2"><span class="rpl-kpi-icon icon-green"><i class="bi bi-plus-circle"></i></span><span class="badge bg-success-subtle text-success">Tiba hari ini</span></div><div class="small text-muted">Baru Masuk Hari Ini</div><div id="rplKpiBaru" class="fs-4 fw-bold text-success">0 Item</div><div class="small text-muted">Tiba hari ini</div></div></div>
-          <div class="col-6 col-xl-3"><div class="rpl-kpi-card" data-rpl-filter="AGE_3" onclick="window.WmsRpl && window.WmsRpl.setFilter('AGE_3')"><div class="d-flex justify-content-between align-items-start mb-2"><span class="rpl-kpi-icon icon-amber"><i class="bi bi-clock"></i></span><span class="badge bg-warning-subtle text-warning-emphasis">3 hari</span></div><div class="small text-muted">Aging &gt; 3 Hari</div><div id="rplKpiAging" class="fs-4 fw-bold text-warning-emphasis">0 Item</div><div class="small text-muted">Belum terdistribusi &gt; 3 hari</div></div></div>
+          <div class="col-6 col-xl-3"><div class="rpl-kpi-card active-filter" data-rpl-filter="ALL" onclick="openRplCatalog('ALL')"><div class="d-flex justify-content-between align-items-start mb-2"><span class="rpl-kpi-icon icon-blue"><i class="bi bi-box-seam"></i></span><span class="badge bg-light text-primary border">Katalog</span></div><div class="small text-muted">Total Item RPL</div><div id="rplKpiTotal" class="fs-4 fw-bold text-dark">0 Item</div><div class="small text-muted">Semua barang katalog RPL</div></div></div>
+          <div class="col-6 col-xl-3"><div class="rpl-kpi-card" data-rpl-filter="TRANSIT" onclick="openRplCatalog('TRANSIT')"><div class="d-flex justify-content-between align-items-start mb-2"><span class="rpl-kpi-icon icon-blue"><i class="bi bi-truck"></i></span><span class="badge bg-primary-subtle text-primary">Transit</span></div><div class="small text-muted">Part Transit</div><div id="rplKpiTransit" class="fs-4 fw-bold text-primary">0 Item</div><div class="small text-muted">Masih dalam perjalanan</div></div></div>
+          <div class="col-6 col-xl-3"><div class="rpl-kpi-card" data-rpl-filter="NEW" onclick="openRplCatalog('NEW')"><div class="d-flex justify-content-between align-items-start mb-2"><span class="rpl-kpi-icon icon-green"><i class="bi bi-plus-circle"></i></span><span class="badge bg-success-subtle text-success">Tiba hari ini</span></div><div class="small text-muted">Baru Masuk Hari Ini</div><div id="rplKpiBaru" class="fs-4 fw-bold text-success">0 Item</div><div class="small text-muted">Tiba hari ini</div></div></div>
+          <div class="col-6 col-xl-3"><div class="rpl-kpi-card" data-rpl-filter="AGE_3" onclick="openRplCatalog('AGE_3')"><div class="d-flex justify-content-between align-items-start mb-2"><span class="rpl-kpi-icon icon-amber"><i class="bi bi-clock"></i></span><span class="badge bg-warning-subtle text-warning-emphasis">3 hari</span></div><div class="small text-muted">Aging &gt; 3 Hari</div><div id="rplKpiAging" class="fs-4 fw-bold text-warning-emphasis">0 Item</div><div class="small text-muted">Belum terdistribusi &gt; 3 hari</div></div></div>
         </div>
 
+        <div class="rpl-dash-only row g-3 mb-3">
+          <div class="col-md-6"><button type="button" class="rpl-quick rpl-quick-blue" onclick="switchPage('rpl')"><i class="bi bi-grid"></i><span><strong>Katalog Barang RPL</strong><small>Cari part dan tambahkan ke request</small></span></button></div>
+          <div class="col-md-6"><button type="button" class="rpl-quick rpl-quick-green" onclick="switchPage('rpl_cart')"><i class="bi bi-cart3"></i><span><strong>Keranjang Request</strong><small>Kirim request via WhatsApp</small></span></button></div>
+        </div>
+        <div class="rpl-dash-only">
+            <div id="rplHistoryCard" class="card clean-panel mb-3">
+              <div class="card-header fw-bold">Riwayat Request WA Terkirim</div>
+              <div class="table-responsive table-scroll-box-sm"><table class="table table-sm table-bordered align-middle mb-0"><thead><tr><th>No. Request</th><th>Unit</th><th>Item</th><th>Status</th><th>Waktu</th></tr></thead><tbody id="rplRequestsBody"><tr><td colspan="5" class="text-center text-muted py-2">Belum ada request.</td></tr></tbody></table></div>
+            </div>
+        </div>
+        <div class="rpl-dash-only wms-haul" aria-hidden="true">
+          <svg aria-hidden="true" viewBox="0 0 1000 120" preserveAspectRatio="none" class="wms-hills"><path d="M0 120V70L140 30L250 62L400 14L520 56L690 24L820 66L1000 34V120Z" fill="#d3defc"></path></svg>
+          <div class="wms-road"></div>
+          <div class="wms-truck"><svg viewBox="0 0 250 152"><path d="M30 40L52 22L70 28L94 14L118 27L138 24L156 40Z" fill="#2b2f3a"></path><path d="M10 34L168 34L150 82L62 92L30 72Z" fill="#ffc21a"></path><path d="M160 16L228 16L228 27L168 34L160 34Z" fill="#ffc21a"></path><path d="M10 34L168 34L166 41L14 41Z" fill="#ffd966"></path><path d="M52 42L68 88M92 42L100 86M132 42L130 83" style="stroke:#d99a00;stroke-width:4;fill:none"></path><text x="112" y="66" font-size="17" font-weight="800" fill="#3d2a00" text-anchor="middle">MAP</text><path d="M38 86L228 78L232 108L44 108Z" fill="#3a4052"></path><path d="M164 74H236V84H164Z" fill="#e3a008"></path><path d="M176 40H208L216 74H176Z" fill="#ffc21a"></path><path d="M182 45H204L209 62H182Z" fill="#bfe0ff"></path><path d="M164 62H236M172 62V74M222 62V74M236 62V74" style="stroke:#3a4052;stroke-width:2;fill:none"></path><path d="M212 84H238V112H212Z" fill="#ffc21a"></path><path d="M224 88H236M224 93H236M224 98H236M224 103H236" style="stroke:#3d2a00;stroke-width:2"></path><path d="M240 86V126M247 86V126M240 96H247M240 106H247M240 116H247" style="stroke:#3a4052;stroke-width:2;fill:none"></path><circle cx="233" cy="108" r="3" fill="#fff7c2"></circle><circle cx="76" cy="116" r="32" fill="#1b1f2a" style="stroke:#3a4052;stroke-width:5;stroke-dasharray:7 4"></circle><g class="wheel"><circle cx="76" cy="116" r="16" fill="#e3a008"></circle><circle cx="76" cy="116" r="6" fill="#4a3300"></circle><circle cx="86.9" cy="116.0" r="2" fill="#4a3300"></circle><circle cx="81.4" cy="125.4" r="2" fill="#4a3300"></circle><circle cx="70.6" cy="125.4" r="2" fill="#4a3300"></circle><circle cx="65.1" cy="116.0" r="2" fill="#4a3300"></circle><circle cx="70.6" cy="106.6" r="2" fill="#4a3300"></circle><circle cx="81.4" cy="106.6" r="2" fill="#4a3300"></circle></g><circle cx="194" cy="116" r="32" fill="#1b1f2a" style="stroke:#3a4052;stroke-width:5;stroke-dasharray:7 4"></circle><g class="wheel"><circle cx="194" cy="116" r="16" fill="#e3a008"></circle><circle cx="194" cy="116" r="6" fill="#4a3300"></circle><circle cx="204.9" cy="116.0" r="2" fill="#4a3300"></circle><circle cx="199.4" cy="125.4" r="2" fill="#4a3300"></circle><circle cx="188.6" cy="125.4" r="2" fill="#4a3300"></circle><circle cx="183.1" cy="116.0" r="2" fill="#4a3300"></circle><circle cx="188.6" cy="106.6" r="2" fill="#4a3300"></circle><circle cx="199.4" cy="106.6" r="2" fill="#4a3300"></circle></g></svg></div>
+        </div>
         <div class="row g-3 align-items-start">
           <div id="rplCatalogCol" class="col-lg-8">
             <div class="card clean-panel mb-3"><div class="card-body">
               <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-                <h5 class="fw-bold mb-0">Katalog Part RPL (E-Commerce Mode)</h5>
+                <h5 class="fw-bold mb-0">Daftar Part RPL</h5>
                 <span id="rplMetaInfo" class="small text-muted">0 item</span>
               </div>
               <div class="row g-2 mb-3">
@@ -572,10 +637,6 @@
               </div>
             </div></div>
 
-            <div class="card clean-panel">
-              <div class="card-header fw-bold">Riwayat Request WA Terkirim</div>
-              <div class="table-responsive table-scroll-box-sm"><table class="table table-sm table-bordered align-middle mb-0"><thead><tr><th>No. Request</th><th>Unit</th><th>Item</th><th>Status</th><th>Waktu</th></tr></thead><tbody id="rplRequestsBody"><tr><td colspan="5" class="text-center text-muted py-2">Belum ada request.</td></tr></tbody></table></div>
-            </div>
           </div>
 
           <div id="rplCartCol" class="col-lg-4">
@@ -677,6 +738,7 @@
         <div class="row g-3">
           <div class="col-md-6"><label class="form-label">Part Number</label><input id="editPartNum" class="form-control" required></div>
           <div class="col-md-6"><label class="form-label">Nama Part</label><input id="editNama" class="form-control" required></div>
+          <div class="col-12"><label class="form-label fw-semibold" for="editStatus">Status Barang</label><select id="editStatus" class="form-select"><option value="STOCK">STOCK</option><option value="RPL">RPL</option></select></div>
           <div class="col-md-6"><label class="form-label">Type Unit</label><input id="editUnit" class="form-control"></div>
           <div class="col-md-6"><label class="form-label">Jenis Part</label><input id="editJenis" class="form-control"></div>
           <div class="col-md-6"><label class="form-label">Lokasi</label><input id="editLokasi" class="form-control"></div>
@@ -728,9 +790,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script src="./js/config.js"></script>
-<script src="./js/db.js"></script>
+<script src="./js/db.js?v=4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
-<script src="./js/rpl.js"></script>
-<script src="./js/app.js"></script>
+<script src="./js/rpl.js?v=4"></script>
+<script src="./js/app.js?v=5"></script>
 </body>
 </html>

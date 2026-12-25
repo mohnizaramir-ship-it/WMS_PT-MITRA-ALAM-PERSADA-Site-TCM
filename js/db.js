@@ -138,6 +138,13 @@
     return JSON.stringify(cleanList);
   }
 
+  function normalizeStatus_(value) {
+    return String(value || '').trim().toUpperCase() === 'RPL' ? 'RPL' : 'STOCK';
+  }
+
+  // Pesan jika kolom status_barang belum dibuat di Supabase
+  const SQL_HINT_ = 'Kolom status_barang belum ada di database. Jalankan file update_status_barang.sql di Supabase (SQL Editor) terlebih dahulu.';
+
   function mapMasterRow(row, idx = 0) {
     const stock = Number(row.stock) || 0;
     const stockTambang = Number(row.stock_tambang) || 0;
@@ -146,6 +153,7 @@
     return {
       id: row.id,
       row: idx + 2,
+      statusBarang: normalizeStatus_(row.status_barang),
       partNumber: String(row.part_number || ''),
       namaPart: String(row.nama_part || ''),
       typeUnit: String(row.type_unit || 'General / Tools'),
@@ -360,6 +368,7 @@
       const { error: insErr } = await supabaseClient
         .from(TABLES.MASTER)
         .insert({
+          ...(normalizeStatus_(formObj.statusBarang) === 'RPL' ? { status_barang: 'RPL' } : {}),
           part_number: pn,
           nama_part: String(formObj.namaPart || '').trim(),
           type_unit: String(formObj.typeUnit || 'General / Tools'),
@@ -376,7 +385,7 @@
           last_update: nowIso
         });
 
-      if (insErr) return { success: false, message: insErr.message };
+      if (insErr) return { success: false, message: /status_barang/.test(insErr.message) ? SQL_HINT_ : insErr.message };
       return { success: true, message: 'Master Barang berhasil ditambahkan!' };
     },
 
@@ -440,6 +449,9 @@
       const { error: updErr } = await supabaseClient
         .from(TABLES.MASTER)
         .update({
+          // hanya dikirim bila status berubah
+          ...(formObj.statusBarang && normalizeStatus_(formObj.statusBarang) !== normalizeStatus_(currentRow.status_barang)
+            ? { status_barang: normalizeStatus_(formObj.statusBarang) } : {}),
           part_number: newPn,
           nama_part: String(formObj.namaPart || '').trim(),
           type_unit: String(formObj.typeUnit || ''),
@@ -457,7 +469,7 @@
         })
         .eq('id', currentRow.id);
 
-      if (updErr) return { success: false, message: updErr.message };
+      if (updErr) return { success: false, message: /status_barang/.test(updErr.message) ? SQL_HINT_ : updErr.message };
       return { success: true, message: 'Data barang berhasil diperbarui!' };
     },
 
@@ -565,7 +577,7 @@
     },
 
     async getDashboardData() {
-      const masterList = await this.getAllMasterBarang();
+      const masterList = (await this.getAllMasterBarang()).filter(m => m.statusBarang !== 'RPL');
       let totalItem = 0;
       let totalStock = 0;
       const reorderList = [];
@@ -771,6 +783,7 @@
 
         return {
           noTrx: r.no_transaksi,
+          statusBarang: r.status_barang || '',
           waktu: formatDateTimeDmyHm(r.tanggal_waktu),
           tipe: r.tipe,
           partNumber: r.part_number,

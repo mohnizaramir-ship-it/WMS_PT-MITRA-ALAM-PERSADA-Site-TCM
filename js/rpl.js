@@ -80,6 +80,9 @@
     };
   }
 
+  // Hanya part yang di Master berstatus RPL
+  const onlyRpl = list => (list || []).filter(r => String(r.statusBarang || r.status_barang || '').toUpperCase() === 'RPL');
+
   function saveCart() {
     try { sessionStorage.setItem(RPL_LOCAL_CART_KEY, JSON.stringify(state.cart)); } catch (e) {}
   }
@@ -168,7 +171,7 @@
     if (pageInfo) pageInfo.textContent = `Halaman ${state.page} / ${totalPages}`;
 
     if (!slice.length) {
-      grid.innerHTML = '<div class="col-12"><div class="alert alert-light border text-center">Belum ada data RPL yang cocok dengan filter.</div></div>';
+      grid.innerHTML = `<div class="col-12"><div class="alert alert-light border text-center">${state.allItems.length ? 'Belum ada data RPL yang cocok dengan filter.' : 'Belum ada part berstatus RPL di Master Barang.'}</div></div>`;
       return;
     }
 
@@ -177,7 +180,7 @@
       const qtyLabel = inCart ? `<span class="small fw-bold text-primary">Qty: ${inCart.qty}</span>` : '';
       const statusCls = item.bucket === 'TRANSIT' ? 'text-primary' : (item.bucket === 'NEW' ? 'text-success' : 'text-warning-emphasis');
       return `
-        <div class="col-sm-6 col-xl-4">
+        <div class="col-6 col-md-4 col-xl-3">
           <div class="rpl-product-card">
             <div class="rpl-product-img-wrap">
               ${item.fotoUrl
@@ -192,7 +195,7 @@
                 <span class="fw-semibold ${statusCls}">Status: ${esc(item.statusLabel)}</span>
                 ${qtyLabel}
               </div>
-              <button type="button" class="btn btn-primary btn-sm mt-auto fw-semibold" data-rpl-add="${esc(item.partNumber)}">+ Tambah Request</button>
+              ${isRplRole(state.user) ? `<button type="button" class="btn btn-primary btn-sm mt-auto fw-semibold" data-rpl-add="${esc(item.partNumber)}">+ Tambah Request</button>` : ''}
             </div>
           </div>
         </div>
@@ -295,7 +298,7 @@
     } else if (!rawList.length && window.WmsDb && typeof window.WmsDb.getAllMasterBarang === 'function') {
       try { rawList = await window.WmsDb.getAllMasterBarang(); } catch (e) {}
     }
-    state.allItems = (rawList || []).map(mapToRplItem);
+    state.allItems = onlyRpl(rawList).map(mapToRplItem);
     updateKpiAndChips();
     applyFilterAndPaginate();
     await loadRequestsTable();
@@ -396,23 +399,35 @@
     if (modalEl && window.bootstrap?.Modal) window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
   }
 
+  // Tampilan: 'dashboard' dan 'cart' khusus Mekanik/RPL, selain itu 'catalog'
   function applySubView(subView) {
-    state.subView = subView || 'catalog';
-    const kpiSec = document.getElementById('rplKpiSection');
-    const catCol = document.getElementById('rplCatalogCol');
-    const cartCol = document.getElementById('rplCartCol');
-
-    if (state.subView === 'cart') {
-      kpiSec?.classList.add('d-none');
-      catCol?.classList.add('d-none');
-      cartCol?.classList.remove('col-lg-4');
-      cartCol?.classList.add('col-12');
-    } else {
-      kpiSec?.classList.remove('d-none');
-      catCol?.classList.remove('d-none');
-      cartCol?.classList.remove('col-12');
-      cartCol?.classList.add('col-lg-4');
+    const mechanic = isRplRole(state.user);
+    state.subView = mechanic ? (subView || 'catalog') : 'catalog';
+    const section = document.getElementById('rplWorkspaceSection');
+    if (section) {
+      section.dataset.view = state.subView;
+      section.dataset.mechanic = mechanic ? 'yes' : 'no';
     }
+    const cartCol = document.getElementById('rplCartCol');
+    cartCol?.classList.toggle('col-12', state.subView === 'cart');
+    cartCol?.classList.toggle('col-lg-4', state.subView !== 'cart');
+
+    const titles = {
+      dashboard: ['Dashboard RPL', 'Ringkasan part RPL dan riwayat request'],
+      catalog: ['Katalog Barang RPL', 'Part yang terdaftar di Master dengan status RPL'],
+      cart: ['Keranjang Request', 'Periksa part lalu kirim request ke CS Gudang via WhatsApp']
+    };
+    const titleEl = document.getElementById('rplHeroTitle');
+    const subEl = document.getElementById('rplHeroSubtitle');
+    if (titleEl) titleEl.textContent = titles[state.subView][0];
+    if (subEl) subEl.textContent = titles[state.subView][1];
+  }
+
+  // Ringkasan RPL untuk dashboard Supervisor/Admin
+  function summarize(list) {
+    const items = onlyRpl(list).map(mapToRplItem);
+    const count = bucket => items.filter(i => i.bucket === bucket).length;
+    return { total: items.length, transit: count('TRANSIT'), baru: count('NEW'), aging: count('AGE_3') };
   }
 
   window.WmsRpl = {
@@ -433,18 +448,13 @@
       applyFilterAndPaginate();
     },
     resetCart: () => { state.cart = []; saveCart(); renderCart(); renderCatalog(); },
-    setSubView: applySubView
+    setSubView: applySubView,
+    summarize
   };
 
   window.initRplModule = function initRplModule(userSession, subView) {
     state.user = userSession || window.currentUser || null;
     const role = normalizeRole(state.user) || 'PART RPL';
-    const titleEl = document.getElementById('rplHeroTitle');
-    if (titleEl) {
-      titleEl.textContent = role === 'MEKANIK'
-        ? 'Katalog & Request Part RPL — MEKANIK'
-        : 'Katalog & Request Part RPL';
-    }
     const nameInp = document.getElementById('rplMechanicName');
     if (nameInp) {
       const baseName = state.user?.nama || state.user?.username || 'Pengguna RPL';

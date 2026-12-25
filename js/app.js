@@ -72,6 +72,19 @@ function isSupervisorRole(user) {
   return ['SUPERVISOR', 'SPV'].includes(roleStr);
 }
 
+function getStatusBarang_(item) {
+  return String((item && item.statusBarang) || '').toUpperCase() === 'RPL' ? 'RPL' : 'STOCK';
+}
+function statusBadge_(status) {
+  return status === 'RPL' ? '<span class="badge badge-rpl">RPL</span>' : '<span class="badge badge-stock">STOCK</span>';
+}
+function findMasterByPn_(partNumber) {
+  const pn = String(partNumber || '').trim().toUpperCase();
+  return masterCache.find(m => String(m.partNumber || '').trim().toUpperCase() === pn);
+}
+function getStockOnlyList_() { return masterCache.filter(m => getStatusBarang_(m) === 'STOCK'); }
+function getRplOnlyList_() { return masterCache.filter(m => getStatusBarang_(m) === 'RPL'); }
+
 function getPitStockValue_(item) {
   if (!item) return 0;
   const candidates = [
@@ -181,12 +194,12 @@ function applyRolePermissions(user) {
   const menuKasirSpan = document.querySelector('#menu-kasir span');
   const menuKatalogSpan = document.querySelector('#menu-katalog span');
   if (menuKasirSpan) menuKasirSpan.innerText = pitOnly ? 'Keluar Part Unit' : 'Transaksi / Kasir';
-  if (menuKatalogSpan) menuKatalogSpan.innerText = pitOnly ? 'Katalog Pitstop' : 'Katalog Barang';
+  if (menuKatalogSpan) menuKatalogSpan.innerText = pitOnly ? 'Katalog Pitstop' : 'Katalog Barang Stock';
 
   const katalogTitle = document.getElementById('katalogPageTitle');
   const katalogSub = document.getElementById('katalogPageSubtitle');
   if (katalogTitle && katalogSub) {
-    katalogTitle.innerText = pitOnly ? 'Katalog Barang Pitstop Tambang (Hasil Mutasi)' : 'Katalog Sparepart & Cek Lokasi';
+    katalogTitle.innerText = pitOnly ? 'Katalog Barang Pitstop Tambang (Hasil Mutasi)' : 'Katalog Barang Stock';
     katalogSub.innerText = pitOnly
       ? 'Barang yang sudah dimutasi ke Pitstop • Pengeluaran part akan memotong stok total & tercatat di sistem utama'
       : 'Cari barang, cek stok, dan lihat foto sparepart';
@@ -218,6 +231,8 @@ function applyRolePermissions(user) {
     }
     if (trxKepada) trxKepada.placeholder = 'Contoh: TCM - Melak / Gudang Tambang';
   }
+
+  document.getElementById('trxJenisWrap')?.classList.toggle('d-none', pitOnly);
 
   const opnameTitle = document.getElementById('opnamePageTitle');
   const opnameSub = document.getElementById('opnamePageSubtitle');
@@ -308,7 +323,6 @@ function registerBackToDashboardReload_() {
 
 function activateMainAppUI(user, targetPage) {
   currentUser = user;
-  window.currentUser = user;
   applyRolePermissions(currentUser);
   const userDisp = document.getElementById('userDisplay');
   if (userDisp) userDisp.innerText = currentUser.nama || currentUser.username || 'User';
@@ -902,7 +916,7 @@ function logout() {
   stopBarcodeScanner();
   toggleMobileSidebar(false);
   try { sessionStorage.removeItem(SESSION_USER_KEY); sessionStorage.removeItem(SESSION_PAGE_KEY); } catch (e) {}
-  currentUser = null; window.currentUser = null; cartItems = []; soItems = []; pendingTrxSummary = null;
+  currentUser = null; cartItems = []; soItems = []; pendingTrxSummary = null;
   document.getElementById('mainApp')?.classList.add('d-none');
   document.getElementById('loginSection')?.classList.remove('d-none');
   document.getElementById('loginForm')?.reset();
@@ -923,6 +937,8 @@ function switchPage(pageId, el, skipDataReload) {
   }
   if (safePage === 'setting' && !supervisor) safePage = rplOnly ? 'rpl' : (pitOnly ? 'katalog' : 'dashboard');
 
+  if (!rplOnly && (safePage === 'rpl_dashboard' || safePage === 'rpl_cart')) safePage = 'rpl';
+
   saveActivePage(safePage);
   syncBottomNav(safePage);
 
@@ -930,14 +946,14 @@ function switchPage(pageId, el, skipDataReload) {
 
   if (safePage === 'rpl' || safePage === 'rpl_dashboard' || safePage === 'rpl_cart') {
     document.getElementById('rplWorkspaceSection')?.classList.remove('d-none');
-    if (window.initRplModule) window.initRplModule(currentUser, safePage === 'rpl_cart' ? 'cart' : 'catalog');
+    if (window.initRplModule) window.initRplModule(currentUser, rplViewFor_(safePage));
   } else {
     document.getElementById('page-' + safePage)?.classList.remove('d-none');
   }
 
   document.querySelectorAll('.nav-link-custom').forEach(n => n.classList.remove('active'));
   const activeNav = (el && el.classList && el.classList.contains('nav-link-custom'))
-    ? el : document.querySelector(`.nav-link-custom[onclick*="'${safePage}'"]`);
+    ? el : (rplOnly && safePage === 'rpl' ? document.getElementById('menu-rpl-katalog') : document.querySelector(`.nav-link-custom[onclick*="'${safePage}'"]`));
   if (activeNav) activeNav.classList.add('active');
 
   if (safePage === 'kasir') handleTrxTipeChange();
@@ -950,6 +966,23 @@ function switchPage(pageId, el, skipDataReload) {
     if (safePage === 'katalog') renderKatalog(document.getElementById('katalogSearchInput')?.value || '');
     if (safePage === 'recap') loadRecap();
   }
+}
+
+function rplViewFor_(pageId) {
+  return pageId === 'rpl_cart' ? 'cart' : (pageId === 'rpl_dashboard' ? 'dashboard' : 'catalog');
+}
+
+// Klik kartu RPL di dashboard -> Katalog Barang RPL dengan filter terkait
+function openRplCatalog(filter) {
+  window.WmsRpl?.setFilter(filter);
+  switchPage('rpl');
+}
+
+function renderRplDashboardKpi() {
+  if (!window.WmsRpl || !window.WmsRpl.summarize) return;
+  const sum = window.WmsRpl.summarize(masterCache);
+  const map = { dashRplTotal: sum.total, dashRplTransit: sum.transit, dashRplNew: sum.baru, dashRplAging: sum.aging };
+  Object.keys(map).forEach(id => { const el = document.getElementById(id); if (el) el.innerText = map[id]; });
 }
 
 function openAlertFocus(mode, el) {
@@ -986,15 +1019,14 @@ async function initAppData() {
   if (supervisor) { loadSettingAccounts(); refreshSettingAccountsFromDb(); }
   await loadMasterCache();
   if (rplOnly && window.initRplModule) {
-    window.initRplModule(currentUser, activePageId === 'rpl_cart' ? 'cart' : 'catalog');
+    window.initRplModule(currentUser, rplViewFor_(activePageId));
     return;
   }
   handleTrxTipeChange();
   if (!pitOnly) { refreshDashboard(); loadDailyStock(); resetRecapFilter(); }
 }
 
-function renderTotalFisikBreakdown() {
-  const list = Array.isArray(masterCache) ? masterCache : [];
+function renderTfGroup_(prefix, list, tone) {
   let grandTotal = 0;
   const jenisMap = {};
   list.forEach(item => {
@@ -1005,23 +1037,39 @@ function renderTotalFisikBreakdown() {
     jenisMap[jenis].count += 1; jenisMap[jenis].total += total;
   });
   const jenisSorted = Object.values(jenisMap).sort((a, b) => b.total - a.total || b.count - a.count);
-  if (document.getElementById('tfGrandTotal')) document.getElementById('tfGrandTotal').innerText = grandTotal;
-  if (document.getElementById('tfJenisCount')) document.getElementById('tfJenisCount').innerText = jenisSorted.length;
+  const setText = (suffix, val) => { const el = document.getElementById(prefix + suffix); if (el) el.innerText = val; };
+  setText('GrandTotal', grandTotal);
+  setText('JenisCount', jenisSorted.length);
+  setText('ItemCount', list.length);
 
   const maxJenisVal = Math.max(1, ...jenisSorted.map(x => x.total));
-  const barColors = ['bg-primary', 'bg-success', 'bg-info', 'bg-warning', 'bg-danger', 'bg-dark'];
-  const chartListEl = document.getElementById('tfJenisChartList');
+  const chartListEl = document.getElementById(prefix + 'JenisChartList');
   if (chartListEl) {
     chartListEl.innerHTML = jenisSorted.length
-      ? jenisSorted.map((j, idx) => `<div class="mb-3"><div class="d-flex justify-content-between small fw-bold mb-1"><span>${escapeHtml(j.label)} <span class="text-muted fw-normal">(${j.count} item)</span></span><span>${j.total}</span></div><div class="chart-bar-track"><div class="chart-bar-fill ${barColors[idx % barColors.length]}" style="width:${Math.round((j.total / maxJenisVal) * 100)}%;"></div></div></div>`).join('')
+      ? jenisSorted.map(j => `<div class="mb-3"><div class="d-flex justify-content-between small fw-bold mb-1"><span>${escapeHtml(j.label)} <span class="text-muted fw-normal">(${j.count} item)</span></span><span>${j.total}</span></div><div class="chart-bar-track"><div class="chart-bar-fill tf-fill-${tone}" style="width:${Math.round((j.total / maxJenisVal) * 100)}%;"></div></div></div>`).join('')
       : '<div class="text-muted small">Belum ada data kategori jenis part.</div>';
   }
-  const tableBodyEl = document.getElementById('tfJenisTableBody');
+  const tableBodyEl = document.getElementById(prefix + 'JenisTableBody');
   if (tableBodyEl) {
     tableBodyEl.innerHTML = jenisSorted.length
-      ? jenisSorted.map(j => `<tr><td class="fw-bold">${escapeHtml(j.label)}</td><td class="text-center">${j.count}</td><td class="text-end fw-bold text-primary">${j.total}</td></tr>`).join('')
+      ? jenisSorted.map(j => `<tr><td class="fw-bold">${escapeHtml(j.label)}</td><td class="text-center">${j.count}</td><td class="text-end fw-bold">${j.total}</td></tr>`).join('')
       : '<tr><td colspan="3" class="text-center text-muted">Tidak ada data.</td></tr>';
   }
+  return grandTotal;
+}
+
+function renderTotalFisikBreakdown() {
+  const stock = renderTfGroup_('tf', getStockOnlyList_(), 'stock');
+  const rpl = renderTfGroup_('tfRpl', getRplOnlyList_(), 'rpl');
+  const all = stock + rpl;
+  const stockPct = all > 0 ? Math.round((stock / all) * 100) : 0;
+  const rplPct = all > 0 ? 100 - stockPct : 0;
+  const set = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+  set('tfSplitStockText', `Part Stock: ${stock} (${stockPct}%)`);
+  set('tfSplitRplText', `Part RPL: ${rpl} (${rplPct}%)`);
+  const s = document.getElementById('tfSplitStock'), r = document.getElementById('tfSplitRpl');
+  if (s) s.style.width = stockPct + '%';
+  if (r) r.style.width = rplPct + '%';
 }
 
 // ============================================================================
@@ -1105,7 +1153,7 @@ function dsGetShiftAndDateText_() {
 function dsNormalizeKey_(txt) { return String(txt || '').trim().toUpperCase().replace(/\s+/g, ' '); }
 
 function dsFindLiveStockPool_() {
-  if (Array.isArray(masterCache) && masterCache.length > 0) return masterCache;
+  if (Array.isArray(masterCache) && masterCache.length > 0) return getStockOnlyList_();
   return [];
 }
 
@@ -1277,11 +1325,11 @@ async function loadMasterCache() {
   try {
     const list = await window.WmsDb.getAllMasterBarang();
     masterCache = Array.isArray(list) ? list : [];
-    window.masterCache = masterCache;
     renderMasterTable(masterCache);
     renderKatalog(document.getElementById('katalogSearchInput')?.value || '');
     renderTotalFisikBreakdown();
     renderDailyStockOldStyle();
+    renderRplDashboardKpi();
   } catch (err) { showAppError(err); }
 }
 
@@ -1324,6 +1372,35 @@ function handleTrxTipeChange() {
   renderCart();
 }
 
+function getJenisBarangKasir_() {
+  return document.getElementById('trxJenis')?.value === 'RPL' ? 'RPL' : 'STOCK';
+}
+
+// Satu transaksi hanya untuk satu jenis barang
+function handleTrxJenisChange() {
+  const jenis = getJenisBarangKasir_();
+  if (cartItems.some(c => getStatusBarang_(c) !== jenis)) {
+    if (!confirm('Keranjang berisi jenis barang lain. Kosongkan keranjang?')) {
+      document.getElementById('trxJenis').value = jenis === 'RPL' ? 'STOCK' : 'RPL';
+      return;
+    }
+    cartItems = [];
+  }
+  const input = document.getElementById('kasirSearchInput');
+  if (input) input.value = '';
+  const drop = document.getElementById('kasirSearchDropdown');
+  if (drop) drop.innerHTML = '';
+  renderCart();
+}
+
+// Tombol keranjang dari katalog: jenis barang mengikuti part bila keranjang masih kosong
+function addPartFromCatalog(partNumber) {
+  const item = findMasterByPn_(partNumber);
+  const select = document.getElementById('trxJenis');
+  if (item && select && cartItems.length === 0) select.value = getStatusBarang_(item);
+  addPartToCart(partNumber);
+}
+
 function getPoolForKasir_() {
   const pitOnly = isPitStopRole(currentUser);
   const tipe = document.getElementById('trxTipe')?.value || 'OUT';
@@ -1331,7 +1408,7 @@ function getPoolForKasir_() {
     const inPit = masterCache.filter(i => isItemInPitstop_(i));
     return inPit.length > 0 ? inPit : masterCache.filter(i => getTotalStockValue_(i) > 0);
   }
-  return masterCache;
+  return getJenisBarangKasir_() === 'RPL' ? getRplOnlyList_() : getStockOnlyList_();
 }
 
 function searchPartForKasir(kw) {
@@ -1367,6 +1444,10 @@ function addPartToCart(partNumber) {
   const tipe = document.getElementById('trxTipe')?.value || 'OUT';
   if ((pitOnly || tipe === 'PIT_OUT') && getTotalStockValue_(item) <= 0) return alert(`Stok total untuk ${item.partNumber} sudah 0.`);
 
+  if (!pitOnly && getStatusBarang_(item) !== getJenisBarangKasir_()) {
+    return alert(`${item.partNumber} adalah part ${getStatusBarang_(item)}. Ubah pilihan Jenis Barang menjadi ${getStatusBarang_(item)} terlebih dahulu.`);
+  }
+
   const existing = cartItems.find(c => c.partNumber === item.partNumber);
   if (existing) existing.qty += 1;
   else cartItems.push({ ...item, stockTambang: getPitStockValue_(item), stock: getTotalStockValue_(item), stockGudangInduk: getIndukStockValue_(item), qty: 1, noPo: '' });
@@ -1392,8 +1473,8 @@ function renderCart() {
       : tipe === 'MUTASI'
         ? `<div class="fw-bold text-primary">Siap Mutasi: ${stokInduk} ${satuanStr}</div><div class="small text-muted">Pit: ${stokTambang} | Total: ${stokTotal}</div>`
         : `<div class="fw-bold">Induk: ${stokInduk} ${satuanStr}</div><div class="small text-muted">Pit: ${stokTambang} | Total: ${stokTotal}</div>`;
-    return `<tr><td><div class="fw-bold">${escapeHtml(c.partNumber)}</div><div class="small text-muted">${escapeHtml(c.namaPart)}</div></td><td><span class="badge bg-secondary">${escapeHtml(c.lokasi || '-')}</span></td><td>${stokDisplay}</td><td><input type="number" min="1" class="form-control form-control-sm" value="${toSafeNumber(c.qty, 1, 1)}" oninput="cartItems[${idx}].qty = toSafeNumber(this.value, 1, 1)"></td><td style="height:36px;"></td><td style="height:36px;"></td><td><button type="button" class="btn btn-sm btn-outline-danger" onclick="cartItems.splice(${idx},1); renderCart()"><i class="bi bi-trash"></i></button></td></tr>`;
-  }).join('') || '<tr><td colspan="8" class="text-center text-muted py-3">Keranjang masih kosong</td></tr>';
+    return `<tr><td><div class="fw-bold">${escapeHtml(c.partNumber)} ${statusBadge_(getStatusBarang_(c))}</div><div class="small text-muted">${escapeHtml(c.namaPart)}</div></td><td><span class="badge bg-secondary">${escapeHtml(c.lokasi || '-')}</span></td><td>${stokDisplay}</td><td><input type="number" min="1" class="form-control form-control-sm" value="${toSafeNumber(c.qty, 1, 1)}" oninput="cartItems[${idx}].qty = toSafeNumber(this.value, 1, 1)"></td><td style="height:36px;"></td><td style="height:36px;"></td><td><button type="button" class="btn btn-sm btn-outline-danger" onclick="cartItems.splice(${idx},1); renderCart()"><i class="bi bi-trash"></i></button></td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="text-center text-muted py-3">Keranjang masih kosong</td></tr>';
 }
 
 function buildOutboundFormHtml(trx) {
@@ -1405,7 +1486,7 @@ function buildOutboundFormHtml(trx) {
     return `<tr><td class="text-center">${idx + 1}</td><td class="fw-bold text-nowrap">${escapeHtml(item.partNumber || '-')}</td><td>${escapeHtml(item.namaPart || '-')}</td><td class="text-center text-nowrap">${escapeHtml(item.lokasi || (masterMatch && masterMatch.lokasi) || '-')}</td><td class="text-center fw-bold">${toSafeNumber(item.qty, 0, 0)}</td><td></td><td></td><td class="text-center">${escapeHtml(item.satuan || 'Pcs')}</td><td>${escapeHtml(item.keteranganItem || item.keterangan || safeTrx.keterangan || '-')}</td></tr>`;
   }).join('');
   const blankRows = Array.from({ length: itemList.length < 8 ? (8 - itemList.length) : 0 }, () => `<tr class="print-empty-row"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('');
-  return `<div class="print-form-sheet"><div class="print-header-grid"><div><div class="print-company-title">PT. Mitra Alam Persada</div><table class="print-meta-table"><tr><td class="print-meta-label">Untuk Alamat</td><td class="print-meta-sep">:</td><td>${escapeHtml(tujuanText)}</td></tr><tr><td class="print-meta-label">Nomor</td><td class="print-meta-sep">:</td><td><strong>${escapeHtml(safeTrx.noTransaksi || '-')}</strong></td></tr><tr><td class="print-meta-label">Tanggal</td><td class="print-meta-sep">:</td><td>${escapeHtml(safeTrx.tanggal || safeTrx.waktu || '-')}</td></tr><tr><td class="print-meta-label">Status</td><td class="print-meta-sep">:</td><td>${escapeHtml(safeTrx.statusLabel || safeTrx.tipe || 'OUT')}</td></tr><tr><td class="print-meta-label">Keterangan</td><td class="print-meta-sep">:</td><td>${escapeHtml(safeTrx.keterangan || '-')}</td></tr></table></div><div style="padding-top:22px;"><table class="print-meta-table"><tr><td class="print-meta-label">Kepada</td><td class="print-meta-sep">:</td><td>${escapeHtml(tujuanText)}</td></tr><tr><td class="print-meta-label">Karyawan</td><td class="print-meta-sep">:</td><td>${escapeHtml(safeTrx.karyawan || '-')}</td></tr></table></div></div><table class="print-main-table"><thead><tr><th style="width:32px">No</th><th style="width:125px">Part Number</th><th>Deskripsi Part</th><th style="width:72px">Lokasi</th><th style="width:48px">Qty</th><th style="width:78px">Qty Diterima</th><th style="width:55px">Selisih</th><th style="width:58px">Satuan</th><th style="width:120px">Keterangan</th></tr></thead><tbody>${itemRows}${blankRows}</tbody></table><table class="print-footer-table"><thead><tr><th rowspan="2" class="print-footer-note-cell"><div class="fw-bold mb-1">Catatan:</div></th><th class="print-footer-sign-head">Picker</th><th class="print-footer-sign-head">Pembukuan</th><th class="print-footer-sign-head">Pengirim</th><th class="print-footer-sign-head">Penerima</th></tr><tr><td class="print-footer-sign-body">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</td><td class="print-footer-sign-body">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</td><td class="print-footer-sign-body">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</td><td class="print-footer-sign-body">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</td></tr></thead></table></div>`;
+  return `<div class="print-form-sheet"><div class="print-header-grid"><div><div class="print-company-title">PT. Mitra Alam Persada</div><table class="print-meta-table"><tr><td class="print-meta-label">Untuk Alamat</td><td class="print-meta-sep">:</td><td>${escapeHtml(tujuanText)}</td></tr><tr><td class="print-meta-label">Nomor</td><td class="print-meta-sep">:</td><td><strong>${escapeHtml(safeTrx.noTransaksi || '-')}</strong></td></tr><tr><td class="print-meta-label">Tanggal</td><td class="print-meta-sep">:</td><td>${escapeHtml(safeTrx.tanggal || safeTrx.waktu || new Date().toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-'))}</td></tr><tr><td class="print-meta-label">Status</td><td class="print-meta-sep">:</td><td>${escapeHtml(safeTrx.statusLabel || safeTrx.tipe || 'OUT')}</td></tr><tr><td class="print-meta-label">Keterangan</td><td class="print-meta-sep">:</td><td>${escapeHtml(safeTrx.keterangan || '-')}</td></tr></table></div><div style="padding-top:22px;"><table class="print-meta-table"><tr><td class="print-meta-label">Kepada</td><td class="print-meta-sep">:</td><td>${escapeHtml(tujuanText)}</td></tr><tr><td class="print-meta-label">Karyawan</td><td class="print-meta-sep">:</td><td>${escapeHtml(safeTrx.karyawan || '-')}</td></tr></table></div></div><table class="print-main-table"><thead><tr><th style="width:4.6%">No</th><th style="width:17.8%">Part Number</th><th style="width:16.2%">Deskripsi Part</th><th style="width:10.3%">Lokasi</th><th style="width:6.9%">Qty</th><th style="width:11.1%">Qty Diterima</th><th style="width:7.8%">Selisih</th><th style="width:8.2%">Satuan</th><th style="width:17.1%">Keterangan</th></tr></thead><tbody>${itemRows}${blankRows}</tbody></table><table class="print-footer-table"><thead><tr><th rowspan="2" class="print-footer-note-cell"><div class="fw-bold mb-1">Catatan:</div></th><th class="print-footer-sign-head">Picker</th><th class="print-footer-sign-head">Pembukuan</th><th class="print-footer-sign-head">Pengirim</th><th class="print-footer-sign-head">Penerima</th></tr><tr><td class="print-footer-sign-body">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</td><td class="print-footer-sign-body">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</td><td class="print-footer-sign-body">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</td><td class="print-footer-sign-body">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</td></tr></thead></table></div>`;
 }
 
 function openTrxSummaryModal(trxData) {
@@ -1433,7 +1514,12 @@ function saveAndPrintTrxSummary() {
   if (modalEl) { printPreviewModalInstance = bootstrap.Modal.getOrCreateInstance(modalEl); printPreviewModalInstance.show(); }
 }
 
-function triggerActualPrint() { window.print(); }
+// Saat dicetak hanya form picking list yang keluar di kertas
+function triggerActualPrint() {
+  document.body.classList.add('printing-picklist');
+  document.getElementById('printPreviewModal')?.addEventListener('hidden.bs.modal', () => document.body.classList.remove('printing-picklist'), { once: true });
+  window.print();
+}
 
 function applyLocalStockDeltaToCache_(tipe, items) {
   if (!Array.isArray(masterCache) || !Array.isArray(items)) return;
@@ -1525,6 +1611,7 @@ async function handleSaveMaster(e) {
     const firstPhoto = addMasterNewPhotos[0] || { base64: '', name: '' };
     const res = await window.WmsDb.saveMasterBarang({
       partNumber: document.getElementById('mPartNum').value, namaPart: document.getElementById('mNama').value,
+      statusBarang: document.getElementById('mStatus')?.value || 'STOCK',
       typeUnit: document.getElementById('mUnit').value, jenisPart: document.getElementById('mJenis').value,
       lokasi: document.getElementById('mLokasi').value, satuan: document.getElementById('mSatuan').value,
       minStock: document.getElementById('mMinStock').value, maxStock: document.getElementById('mMaxStock').value,
@@ -1539,11 +1626,18 @@ async function handleSaveMaster(e) {
   } catch (err) { showAppError(err); } finally { if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-save me-1"></i> Simpan Part'; } }
 }
 
+let masterStatusFilter = 'ALL';
+function selectMasterStatus(value, btnEl) {
+  masterStatusFilter = value;
+  document.querySelectorAll('#masterStatusChips .filter-chip').forEach(b => b.classList.toggle('active', b === btnEl));
+  filterMasterTable(document.getElementById('masterSearchInput')?.value || '');
+}
+
 function renderMasterTable(list) {
   const tbody = document.getElementById('masterTableBody');
   const noteEl = document.getElementById('masterLimitNote');
   if (!tbody) return;
-  const items = Array.isArray(list) ? list : [];
+  const items = (Array.isArray(list) ? list : []).filter(m => masterStatusFilter === 'ALL' || getStatusBarang_(m) === masterStatusFilter);
   if (noteEl) noteEl.innerText = items.length > MASTER_VISIBLE_LIMIT ? `Tampil ${MASTER_VISIBLE_LIMIT} baris pertama di layar dari ${items.length} data • Scroll ke bawah untuk lainnya` : `Menampilkan ${items.length} data master barang`;
   tbody.innerHTML = items.length ? items.map(m => {
     const editIdx = Math.max(0, masterCache.findIndex(item => item.partNumber === m.partNumber));
@@ -1551,8 +1645,8 @@ function renderMasterTable(list) {
     let badge = '<span class="badge bg-success">Aman</span>';
     if (stokVal <= minVal) badge = '<span class="badge bg-warning text-dark">Reorder</span>';
     if (maxVal > 0 && stokVal > maxVal) badge = '<span class="badge bg-info text-dark">Over</span>';
-    return `<tr><td class="fw-bold text-primary">${escapeHtml(m.partNumber)}</td><td>${escapeHtml(m.namaPart)}</td><td>${escapeHtml(m.typeUnit)}</td><td><span class="badge bg-secondary">${escapeHtml(m.lokasi)}</span></td><td class="fw-bold">${stokVal} ${escapeHtml(m.satuan)}</td><td>${minVal}</td><td>${maxVal > 0 ? maxVal : '-'}</td><td>${badge}</td><td class="text-center"><button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="openEditMasterModal(${editIdx})"><i class="bi bi-pencil-square"></i></button></td></tr>`;
-  }).join('') : '<tr><td colspan="9" class="text-center text-muted py-3">Belum ada data</td></tr>';
+    return `<tr><td class="fw-bold text-primary">${escapeHtml(m.partNumber)}</td><td>${escapeHtml(m.namaPart)}</td><td>${escapeHtml(m.typeUnit)}</td><td><span class="badge bg-secondary">${escapeHtml(m.lokasi)}</span></td><td class="fw-bold">${stokVal} ${escapeHtml(m.satuan)}</td><td>${minVal}</td><td>${maxVal > 0 ? maxVal : '-'}</td><td>${badge}</td><td>${statusBadge_(getStatusBarang_(m))}</td><td class="text-center"><button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="openEditMasterModal(${editIdx})"><i class="bi bi-pencil-square"></i></button></td></tr>`;
+  }).join('') : '<tr><td colspan="10" class="text-center text-muted py-3">Belum ada data</td></tr>';
 }
 
 function filterMasterTable(kw) {
@@ -1571,6 +1665,7 @@ function openEditMasterModal(index) {
   document.getElementById('editMinStock').value = item.minStock; document.getElementById('editMaxStock').value = item.maxStock;
   document.getElementById('editStock').value = getTotalStockValue_(item); document.getElementById('editDimensi').value = item.dimensi;
   document.getElementById('editDeskripsi').value = item.deskripsi; document.getElementById('editFoto').value = '';
+  if (document.getElementById('editStatus')) document.getElementById('editStatus').value = getStatusBarang_(item);
   editMasterExistingUrls = getItemPhotoUrls_(item); editMasterNewPhotos = []; renderMasterPhotoDrafts('edit');
   editMasterModalInstance = bootstrap.Modal.getOrCreateInstance(document.getElementById('editMasterModal'));
   editMasterModalInstance.show();
@@ -1585,6 +1680,7 @@ async function handleUpdateMaster(e) {
     const res = await window.WmsDb.updateMasterBarang({
       originalPartNumber: document.getElementById('editOrigPartNum').value, row: document.getElementById('editRowNum').value,
       partNumber: document.getElementById('editPartNum').value, namaPart: document.getElementById('editNama').value,
+      statusBarang: document.getElementById('editStatus')?.value || '',
       typeUnit: document.getElementById('editUnit').value, jenisPart: document.getElementById('editJenis').value,
       lokasi: document.getElementById('editLokasi').value, satuan: document.getElementById('editSatuan').value,
       minStock: document.getElementById('editMinStock').value, maxStock: document.getElementById('editMaxStock').value,
@@ -1618,7 +1714,7 @@ function openKatalogDetailModal(partNumber) {
   document.getElementById('katDetailDimensi').innerText = item.dimensi || '-';
   document.getElementById('katDetailDeskripsi').innerText = item.deskripsi || '-';
   const addBtn = document.getElementById('katDetailAddCartBtn');
-  if (addBtn) addBtn.onclick = () => { katalogDetailModalInstance?.hide(); addPartToCart(item.partNumber); switchPage('kasir'); };
+  if (addBtn) addBtn.onclick = () => { katalogDetailModalInstance?.hide(); addPartFromCatalog(item.partNumber); switchPage('kasir'); };
   katalogDetailModalInstance = bootstrap.Modal.getOrCreateInstance(document.getElementById('katalogDetailModal'));
   katalogDetailModalInstance.show();
 }
@@ -1635,7 +1731,7 @@ function renderKatalog(kw) {
   if (!grid) return;
   const q = String(kw || '').toLowerCase().trim();
   const pitOnly = isPitStopRole(currentUser);
-  const pool = pitOnly ? masterCache.filter(m => isItemInPitstop_(m)) : masterCache;
+  const pool = pitOnly ? masterCache.filter(m => isItemInPitstop_(m)) : getStockOnlyList_();
   const filtered = q ? pool.filter(m => [m.partNumber, m.namaPart, m.typeUnit, m.jenisPart, m.lokasi].some(v => String(v || '').toLowerCase().includes(q))) : pool;
   grid.innerHTML = filtered.slice(0, 60).map(m => {
     const photos = getItemPhotoUrls_(m);
@@ -1643,7 +1739,7 @@ function renderKatalog(kw) {
     const stokPit = toSafeNumber(getPitStockValue_(m), 0, 0), stokTotal = toSafeNumber(getTotalStockValue_(m), 0, 0);
     const safePartAttr = escapeHtml(String(m.partNumber || '').replace(/'/g, ''));
     const stokInfo = pitOnly ? `<span class="badge bg-info text-dark">Pit: ${stokPit} | Total: ${stokTotal} ${escapeHtml(m.satuan || 'Pcs')}</span>` : `<span class="badge bg-primary">Stok: ${stokTotal} ${escapeHtml(m.satuan || 'Pcs')}</span>`;
-    return `<div class="col-sm-6 col-md-4 col-lg-3"><div class="card catalog-card h-100 bg-white"><div class="position-relative" style="cursor:pointer;" onclick="openKatalogDetailModal('${safePartAttr}')"><img src="${escapeHtml(imgSrc)}" class="card-img-top catalog-img" alt="${escapeHtml(m.namaPart)}" loading="lazy">${photos.length > 1 ? `<span class="badge bg-dark bg-opacity-75 position-absolute top-0 end-0 m-2"><i class="bi bi-images me-1"></i>${photos.length}</span>` : ''}</div><div class="card-body d-flex flex-column justify-content-between"><div style="cursor:pointer;" onclick="openKatalogDetailModal('${safePartAttr}')"><div class="d-flex justify-content-between align-items-start gap-1 mb-1"><span class="fw-bold text-primary small">${escapeHtml(m.partNumber)}</span><span class="badge bg-secondary">${escapeHtml(m.lokasi || '-')}</span></div><h6 class="fw-bold mb-1">${escapeHtml(m.namaPart)}</h6><div class="small text-muted mb-2">${escapeHtml(m.typeUnit || '-')} • ${escapeHtml(m.jenisPart || '-')}</div></div><div class="d-flex justify-content-between align-items-center pt-2 border-top gap-1">${stokInfo}<button type="button" class="btn btn-sm btn-outline-success" onclick="addPartToCart('${safePartAttr}'); switchPage('kasir')">${pitOnly ? '<i class="bi bi-box-arrow-up-right me-1"></i> Pakai' : '<i class="bi bi-cart-plus"></i>'}</button></div></div></div></div>`;
+    return `<div class="col-sm-6 col-md-4 col-lg-3"><div class="card catalog-card h-100 bg-white"><div class="position-relative" style="cursor:pointer;" onclick="openKatalogDetailModal('${safePartAttr}')"><img src="${escapeHtml(imgSrc)}" class="card-img-top catalog-img" alt="${escapeHtml(m.namaPart)}" loading="lazy">${photos.length > 1 ? `<span class="badge bg-dark bg-opacity-75 position-absolute top-0 end-0 m-2"><i class="bi bi-images me-1"></i>${photos.length}</span>` : ''}</div><div class="card-body d-flex flex-column justify-content-between"><div style="cursor:pointer;" onclick="openKatalogDetailModal('${safePartAttr}')"><div class="d-flex justify-content-between align-items-start gap-1 mb-1"><span class="fw-bold text-primary small">${escapeHtml(m.partNumber)}</span><span class="badge bg-secondary">${escapeHtml(m.lokasi || '-')}</span></div><h6 class="fw-bold mb-1">${escapeHtml(m.namaPart)}</h6><div class="small text-muted mb-2">${escapeHtml(m.typeUnit || '-')} • ${escapeHtml(m.jenisPart || '-')}</div></div><div class="d-flex justify-content-between align-items-center pt-2 border-top gap-1">${stokInfo}<button type="button" class="btn btn-sm btn-outline-success" onclick="addPartFromCatalog('${safePartAttr}'); switchPage('kasir')">${pitOnly ? '<i class="bi bi-box-arrow-up-right me-1"></i> Pakai' : '<i class="bi bi-cart-plus"></i>'}</button></div></div></div></div>`;
   }).join('') || `<div class="col-12 text-center text-muted py-4">${escapeHtml(pitOnly ? 'Belum ada barang hasil mutasi di Pitstop Tambang.' : 'Tidak ada barang yang cocok.')}</div>`;
 }
 
@@ -1731,6 +1827,7 @@ function resetRecapFilter() {
   if (document.getElementById('recapStartDate')) document.getElementById('recapStartDate').value = todayStr;
   if (document.getElementById('recapEndDate')) document.getElementById('recapEndDate').value = todayStr;
   if (document.getElementById('recapTipe')) document.getElementById('recapTipe').value = 'ALL';
+  if (document.getElementById('recapStatus')) document.getElementById('recapStatus').value = 'ALL';
   if (document.getElementById('recapUnit')) document.getElementById('recapUnit').value = '';
   if (document.getElementById('recapKeyword')) document.getElementById('recapKeyword').value = '';
   const summaryEl = document.getElementById('recapUnitSummary');
@@ -1752,7 +1849,13 @@ async function loadRecap() {
       tipe: document.getElementById('recapTipe')?.value || 'ALL',
       keyword: document.getElementById('recapKeyword')?.value || ''
     });
-    let list = (Array.isArray(rows) ? rows : []).map(r => ({ ...r, unitLabel: resolveRowUnitLabel(r) }));
+    let list = (Array.isArray(rows) ? rows : []).map(r => ({
+      ...r,
+      unitLabel: resolveRowUnitLabel(r),
+      statusBarang: r.statusBarang || getStatusBarang_(findMasterByPn_(r.partNumber))
+    }));
+    const statusFilter = document.getElementById('recapStatus')?.value || 'ALL';
+    if (statusFilter !== 'ALL') list = list.filter(r => r.statusBarang === statusFilter);
     if (unitTokens.length > 0) {
       list = list.filter(r => {
         const masterMatch = masterCache.find(m => String(m.partNumber || '').trim().toUpperCase() === String(r.partNumber || '').trim().toUpperCase());
@@ -1765,13 +1868,13 @@ async function loadRecap() {
       summaryEl.className = unitTokens.length > 0 ? 'mt-2 px-2 py-1 rounded bg-light border small text-dark' : 'small text-muted mt-1';
       summaryEl.innerHTML = unitTokens.length > 0 ? buildUnitTrackSummaryHtml(rawUnitInput, recapCache) : '';
     }
-    tbody.innerHTML = recapCache.length ? recapCache.map(r => `<tr><td class="fw-bold text-nowrap">${escapeHtml(r.noTrx)}</td><td class="text-nowrap">${escapeHtml(r.waktu)}</td><td><span class="badge bg-primary">${escapeHtml(r.tipe)}</span></td><td class="fw-bold">${escapeHtml(r.partNumber)}</td><td>${escapeHtml(r.namaPart)}</td><td><span class="badge bg-light text-dark border">${escapeHtml(r.unitLabel)}</span></td><td>${escapeHtml(r.lokasi)}</td><td class="text-end">${toSafeNumber(r.qty, 0, 0)}</td><td class="text-end">${toSafeNumber(r.qtyDiterima, 0, 0)}</td><td class="text-end">${toSafeNumber(r.selisihTerima, 0, 0)}</td><td>${escapeHtml(r.satuan)}</td><td class="text-end">${toSafeNumber(r.stockSebelum, 0, 0)}</td><td class="text-end fw-bold">${toSafeNumber(r.stockSesudah, 0, 0)}</td><td>${escapeHtml(r.keterangan)}</td><td>${escapeHtml(r.user)}</td></tr>`).join('') : '<tr><td colspan="15" class="text-center text-muted py-3">Tidak ada data transaksi pada filter ini.</td></tr>';
+    tbody.innerHTML = recapCache.length ? recapCache.map(r => `<tr><td class="fw-bold text-nowrap">${escapeHtml(r.noTrx)}</td><td class="text-nowrap">${escapeHtml(r.waktu)}</td><td><span class="badge bg-primary">${escapeHtml(r.tipe)}</span></td><td>${statusBadge_(r.statusBarang)}</td><td class="fw-bold">${escapeHtml(r.partNumber)}</td><td>${escapeHtml(r.namaPart)}</td><td><span class="badge bg-light text-dark border">${escapeHtml(r.unitLabel)}</span></td><td>${escapeHtml(r.lokasi)}</td><td class="text-end">${toSafeNumber(r.qty, 0, 0)}</td><td class="text-end">${toSafeNumber(r.qtyDiterima, 0, 0)}</td><td class="text-end">${toSafeNumber(r.selisihTerima, 0, 0)}</td><td>${escapeHtml(r.satuan)}</td><td class="text-end">${toSafeNumber(r.stockSebelum, 0, 0)}</td><td class="text-end fw-bold">${toSafeNumber(r.stockSesudah, 0, 0)}</td><td>${escapeHtml(r.keterangan)}</td><td>${escapeHtml(r.user)}</td></tr>`).join('') : '<tr><td colspan="16" class="text-center text-muted py-3">Tidak ada data transaksi pada filter ini.</td></tr>';
   } catch (err) { showAppError(err); }
 }
 
 function exportRecapExcel() {
   if (!recapCache || recapCache.length === 0) return alert('Belum ada data recap untuk diunduh.');
-  const ws = XLSX.utils.json_to_sheet(recapCache.map(r => ({ No_Transaksi: r.noTrx, Waktu: r.waktu, Tipe: r.tipe, Part_Number: r.partNumber, Nama_Part: r.namaPart, No_Lambung_Unit: r.unitLabel || resolveRowUnitLabel(r), Lokasi: r.lokasi, Qty: r.qty, Qty_Diterima: r.qtyDiterima, Selisih_Terima: r.selisihTerima, Satuan: r.satuan, Stock_Sebelum: r.stockSebelum, Stock_Sesudah: r.stockSesudah, Keterangan: r.keterangan, User: r.user })));
+  const ws = XLSX.utils.json_to_sheet(recapCache.map(r => ({ No_Transaksi: r.noTrx, Waktu: r.waktu, Tipe: r.tipe, Status: r.statusBarang, Part_Number: r.partNumber, Nama_Part: r.namaPart, No_Lambung_Unit: r.unitLabel || resolveRowUnitLabel(r), Lokasi: r.lokasi, Qty: r.qty, Qty_Diterima: r.qtyDiterima, Selisih_Terima: r.selisihTerima, Satuan: r.satuan, Stock_Sebelum: r.stockSebelum, Stock_Sesudah: r.stockSesudah, Keterangan: r.keterangan, User: r.user })));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Recap_Transaksi');
   XLSX.writeFile(wb, `Recap_WMS_MAP_TCM_${formatLocalDateInput(new Date())}.xlsx`);
@@ -1784,7 +1887,7 @@ function exportRecapPDF() {
   const doc = new jsPDF({ orientation: 'landscape' });
   doc.setFontSize(13);
   doc.text('RECAP TRANSAKSI WMS - PT MITRA ALAM PERSADA (SITE TCM)', 14, 14);
-  doc.autoTable({ startY: 20, head: [['No. Trx', 'Waktu', 'Tipe', 'Part Number', 'Nama Part', 'No. Lambung', 'Lokasi', 'Qty', 'Terima', 'Selisih', 'Sebelum', 'Sesudah', 'Keterangan', 'User']], body: recapCache.map(r => [r.noTrx, r.waktu, r.tipe, r.partNumber, r.namaPart, r.unitLabel || resolveRowUnitLabel(r), r.lokasi, r.qty, r.qtyDiterima, r.selisihTerima, r.stockSebelum, r.stockSesudah, r.keterangan, r.user]), styles: { fontSize: 7.5 } });
+  doc.autoTable({ startY: 20, head: [['No. Trx', 'Waktu', 'Tipe', 'Status', 'Part Number', 'Nama Part', 'No. Lambung', 'Lokasi', 'Qty', 'Terima', 'Selisih', 'Sebelum', 'Sesudah', 'Keterangan', 'User']], body: recapCache.map(r => [r.noTrx, r.waktu, r.tipe, r.statusBarang, r.partNumber, r.namaPart, r.unitLabel || resolveRowUnitLabel(r), r.lokasi, r.qty, r.qtyDiterima, r.selisihTerima, r.stockSebelum, r.stockSesudah, r.keterangan, r.user]), styles: { fontSize: 7.5 } });
   doc.save(`Recap_WMS_MAP_TCM_${formatLocalDateInput(new Date())}.pdf`);
 }
 
